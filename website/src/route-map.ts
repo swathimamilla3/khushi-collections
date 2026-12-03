@@ -21,5 +21,6 @@ export const paths = {
 const withQuery = (key: string, value: string) =>
   `${paths.products}?${new URLSearchParams({ [key]: value }).toString()}`;
 
+export const productPath = (slug: string) => `/product/${slug}`;
 export const categoryPath = (slug: string) => withQuery('category', slug);
 export const searchPath = (term: string) => withQuery('search', term);

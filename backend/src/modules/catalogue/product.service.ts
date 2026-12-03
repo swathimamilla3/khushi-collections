@@ -166,6 +166,7 @@ export async function listProducts(query: unknown) {
 
   return {
     items: products.map((p) => ({
+      id: p._id.toHexString(),
       name: p.name,
       slug: p.slug,
       fabric: p.fabric,
@@ -194,6 +195,7 @@ export async function getProduct(productSlug: unknown) {
     product.category ? categoryPath(product.category) : [],
   ]);
   return {
+    id: product._id.toHexString(),
     name: product.name,
     slug: product.slug,
     sku: product.sku,

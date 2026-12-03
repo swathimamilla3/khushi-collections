@@ -87,11 +87,14 @@ function DialogBase({ open, onClose, title, children, className }: BaseProps) {
   );
 }
 
-export function Modal(props: Props) {
+export function Modal({ wide = false, ...props }: Props & { wide?: boolean }) {
   return (
     <DialogBase
       {...props}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] rounded-3xl shadow-soft"
+      className={cx(
+        'm-auto max-h-[calc(100dvh-2rem)] rounded-3xl shadow-soft',
+        wide ? 'w-[min(64rem,calc(100vw-2rem))]' : 'w-[min(32rem,calc(100vw-2rem))]',
+      )}
     />
   );
 }

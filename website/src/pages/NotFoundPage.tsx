@@ -1,8 +1,10 @@
 import { buttonClass } from '@shared/ui/Button';
 import { Link } from 'react-router';
+import { usePageTitle } from '../page-title';
 import { paths } from '../route-map';
 
 export function NotFoundPage() {
+  usePageTitle('Page not found');
   return (
     <div className="page-container py-16 text-center">
       <p className="eyebrow text-brown">404</p>

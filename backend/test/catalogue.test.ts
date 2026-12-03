@@ -273,7 +273,7 @@ describe('product list', () => {
     await createProduct(product({ description: 'long text', images: [{ url: '/a.svg' }, { url: '/b.svg' }] }));
     const [item] = (await list('')).items;
     expect(Object.keys(item ?? {}).sort()).toEqual([
-      'fabric', 'flags', 'image', 'inStock', 'mrp', 'name', 'price', 'rating', 'slug',
+      'fabric', 'flags', 'id', 'image', 'inStock', 'mrp', 'name', 'price', 'rating', 'slug',
     ]);
     expect(item).toMatchObject({ image: { url: '/a.svg', alt: '' }, inStock: true });
   });

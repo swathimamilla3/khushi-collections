@@ -1,7 +1,7 @@
-import { ImageOff } from 'lucide-react';
 import { Link } from 'react-router';
 import { Badge } from './Badge';
 import { Price } from './Price';
+import { SafeImage } from './SafeImage';
 
 export interface ProductCardData {
   name: string;
@@ -19,13 +19,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   return (
     <article className="reveal relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-white shadow-soft">
       <div className="relative aspect-3/4 bg-line">
-        {product.imageUrl ? (
-          <img src={product.imageUrl} alt="" loading="lazy" className="size-full object-cover" />
-        ) : (
-          <span className="flex size-full items-center justify-center text-brown">
-            <ImageOff aria-hidden className="size-10" />
-          </span>
-        )}
+        <SafeImage src={product.imageUrl} alt="" className="size-full object-cover" />
         <div className="absolute top-4 left-4 flex max-w-[80%] flex-wrap gap-1">
           {!product.inStock && <Badge tone="dark">Out of stock</Badge>}
           {product.badges?.map((badge) => <Badge key={badge}>{badge}</Badge>)}

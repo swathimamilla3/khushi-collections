@@ -1,7 +1,6 @@
 import { usePublicConfig } from '@shared/api/public-config';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { SkipLink } from '@shared/ui/SkipLink';
-import { useEffect } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router';
 import { useStoreData } from '../store-data';
 import { Footer } from './Footer';
@@ -11,10 +10,6 @@ import { FloatingSocial } from './social';
 export function Layout() {
   const data = useStoreData();
   const config = usePublicConfig();
-  const storeName = config.data?.storeName;
-  useEffect(() => {
-    if (storeName) document.title = storeName;
-  }, [storeName]);
 
   return (
     <div className="flex min-h-dvh flex-col">

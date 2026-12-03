@@ -36,6 +36,50 @@ const at = <T>(list: readonly T[], n: number): T => {
 };
 const slugOf = (name: string) => name.toLowerCase().replace(/ /g, '-');
 
+interface Special {
+  label: string;
+  fields: (sku: string) => Record<string, unknown>;
+}
+
+/** One product for each unusual shape a product page has to handle. Index 0 has 55 variants. */
+const specials: Partial<Record<number, Special>> = {
+  2: { label: 'Single Variant', fields: (sku) => ({ variants: [{ sku: `${sku}-1`, stock: 4 }] }) },
+  3: {
+    label: 'Sizes Without Colour',
+    fields: (sku) => ({ variants: sizes.map((size, s) => ({ sku: `${sku}-${size}`, size, stock: s })) }),
+  },
+  4: {
+    label: 'Two Colours Without Size',
+    fields: (sku) => ({
+      variants: [0, 1].map((c) => ({ sku: `${sku}-${c + 1}`, colour: at(colours, c), stock: 3 + c, image: image(c) })),
+    }),
+  },
+  5: {
+    label: 'Without Image',
+    fields: (sku) => ({ images: [], variants: [{ sku: `${sku}-1`, stock: 6 }] }),
+  },
+  6: {
+    label: 'Missing Image File',
+    fields: (sku) => ({
+      images: [{ url: '/placeholders/missing.svg', alt: '' }],
+      variants: [{ sku: `${sku}-1`, stock: 6 }],
+    }),
+  },
+  7: { label: 'Without Category', fields: () => ({ category: null }) },
+  8: { label: 'With Video', fields: () => ({ videoUrl: '/placeholders/sample.webm' }) },
+  9: {
+    label: 'Uneven Options',
+    fields: (sku) => ({
+      variants: [
+        { sku: `${sku}-1`, colour: at(colours, 0), size: 'S', stock: 2 },
+        { sku: `${sku}-2`, colour: at(colours, 0), size: 'M', stock: 0 },
+        { sku: `${sku}-3`, colour: at(colours, 1), size: 'M', stock: 5, price: 99_900, mrp: 149_900 },
+        { sku: `${sku}-4`, colour: at(colours, 2), size: 'L', stock: 0 },
+      ],
+    }),
+  },
+};
+
 /** Adds what is missing and changes nothing that exists, so it can run repeatedly. */
 export async function seedCatalogue(env: string): Promise<{ created: number }> {
   if (env === 'production') throw new Error('Seeding refused: it never runs in production');
@@ -72,6 +116,7 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
     const sku = `SAMPLE-${String(n + 1).padStart(3, '0')}`;
     if (await ProductModel.exists({ sku })) continue;
     const fabric = at(fabrics, n);
+    const special = specials[n];
     const price = 19_900 + ((n * 37_000) % 980_000);
     // One product has 55 variants, one is sold out, two are not public.
     const variants =
@@ -84,7 +129,7 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
             ...(c === 2 ? { price: price + 10_000, mrp: price + 60_000 } : {}),
           }));
     await createProduct({
-      name: `Sample ${fabric} Product ${n + 1}`,
+      name: special ? `Sample ${special.label}` : `Sample ${fabric} Product ${n + 1}`,
       slug: `sample-${fabric.toLowerCase()}-product-${n + 1}`,
       sku,
       brand: 'Sample Brand',
@@ -101,6 +146,7 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
       flags: [at(FLAGS, n), at(FLAGS, n + 2)],
       status: n === 58 ? 'draft' : n === 59 ? 'inactive' : 'active',
       variants,
+      ...special?.fields(sku),
     });
     created += 1;
   }

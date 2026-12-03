@@ -1,9 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
-import { ApiError, apiRequest, isRecord } from '@shared/api/client';
+import { apiRequest, isRecord } from '@shared/api/client';
+import { unexpected } from '@shared/api/parse';
 import type { CategoryNode, SocialNetwork } from '../store-data';
-
-const unexpected = () =>
-  new ApiError(200, 'UNEXPECTED_RESPONSE', 'The server returned an unexpected response');
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 

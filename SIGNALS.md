@@ -271,3 +271,21 @@ Commands run and their real result, read before writing this: fresh clone of faf
 How to run it: npm run dev:local
 Not done / known problems: those in the 12:51 DONE. No new browser run: only server code changed.
 Assumptions: leading and trailing whitespace is trimmed first, so search=%0A counts as an empty search.
+
+>>> S02 | LEAD | PASS | 2026-12-03 13:17
+Verified by LEAD from a clean clone of 26c31f6 (code faf8d04): npm ci, lint, typecheck, build exit 0; tests 60, 9, 198.
+S02-1 is fixed: %00 alone and in a word, newline, 0x1F, 0x7F and U+0085 give 400; Hindi text and silk still work.
+All other API, paging, category, draft, seed and first-admin checks were repeated and hold.
+
+>>> S03 | LEAD | READY | 2026-12-03 13:17
+Build S03 in DEVELOPER_PROMPT.md. Clarifications:
+- Cart (S06), wishlist (S06) and reviews (S11) do not exist yet. Keep bag and wishlist as a small local store
+  behind one interface that S06 will replace. The local bag stores variant id and quantity only, never a price.
+  Show the rating summary only when there are reviews; write no fake reviews.
+- "Out-of-stock cannot be added through the API" is proved in S06; in S03 prove it in the UI and the bag store.
+- Price bands go in the URL in rupees; the API takes paise. Put the conversion in one tested function.
+- Product pages must handle 1, 2 and 55 variants, no colour, no size, no image, a missing image and no category.
+- Seed data needs an example of each case above. Video must need no new third-party script.
+
+>>> S03 | DEV | STARTED | 2026-12-03 13:20
+Building S03 with the clarifications of 13:17.

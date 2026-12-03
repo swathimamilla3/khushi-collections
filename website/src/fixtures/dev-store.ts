@@ -3,8 +3,6 @@ import type { ProductCardData } from '@shared/ui/ProductCard';
 import type { StoreExtras } from '../store-data';
 
 export const devExtras: StoreExtras = {
-  cartCount: 3,
-  wishlistCount: 12,
   subscribe: (email) => Promise.resolve(`DEV_FIXTURE: ${email} was not saved.`),
 };
 

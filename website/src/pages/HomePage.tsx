@@ -1,6 +1,8 @@
 import { StoreName } from '@shared/ui/StoreName';
+import { usePageTitle } from '../page-title';
 
 export function HomePage() {
+  usePageTitle();
   return (
     <div className="page-container py-16 text-center md:py-24">
       <p className="eyebrow text-brown">Welcome to</p>

@@ -47,6 +47,7 @@ function renderLayout() {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   categoriesResponse = () => Response.json({ items: categories });
   vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(
     url.endsWith('/categories') ? categoriesResponse()
@@ -97,6 +98,7 @@ describe('store data', () => {
 
 describe('header', () => {
   it('lists only the first six categories, between All Products and Bestsellers', async () => {
+    localStorage.setItem('store.bag', JSON.stringify([{ variantId: 'a'.repeat(24), quantity: 3 }]));
     renderLayout();
     await screen.findByRole('link', { name: 'Silk' });
     const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link');
@@ -109,7 +111,7 @@ describe('header', () => {
   it('searches through the URL, encoded, and ignores blank terms', async () => {
     renderLayout();
     await screen.findByRole('link', { name: 'Silk' });
-    const box = screen.getByRole('searchbox');
+    const box = screen.getByRole('combobox');
     await userEvent.type(box, '   {enter}');
     expect(screen.getByTestId('where').textContent).toBe('/');
     await userEvent.clear(box);

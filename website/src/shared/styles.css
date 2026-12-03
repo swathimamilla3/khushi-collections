@@ -38,6 +38,18 @@
     scroll-padding-top: 8rem; /* keeps focused content clear of the sticky header */
   }
 
+  /* Space for a fixed bottom bar, so it never hides the end of the page. */
+  @media (width < 64rem) {
+    body:has([data-bottom-bar]) {
+      --bottom-bar: 5.5rem;
+      padding-bottom: var(--bottom-bar);
+    }
+
+    html:has([data-bottom-bar]) {
+      scroll-padding-bottom: 6rem;
+    }
+  }
+
   html:has(dialog[open]) {
     overflow: hidden;
   }

@@ -1,0 +1,249 @@
+import { usePublicConfig } from '@shared/api/public-config';
+import { cx } from '@shared/cx';
+import { Breadcrumb } from '@shared/ui/Breadcrumb';
+import { Button, buttonClass } from '@shared/ui/Button';
+import { Modal } from '@shared/ui/Dialog';
+import { ErrorState } from '@shared/ui/ErrorState';
+import { IconButton } from '@shared/ui/IconButton';
+import { Price } from '@shared/ui/Price';
+import { Skeleton } from '@shared/ui/Skeleton';
+import { useToast } from '@shared/ui/toast-context';
+import { useQuery } from '@tanstack/react-query';
+import { Heart, Minus, Plus, Star } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
+import { isNotFound, type ProductDetail, productQuery, type Variant } from '../api/products';
+import { Gallery } from '../catalogue/Gallery';
+import { OptionGroup } from '../catalogue/OptionGroup';
+import { ProductRow } from '../catalogue/ProductRow';
+import { chooseColour, chooseSize, colourOptions, pickVariant, sizeOptions } from '../catalogue/variants';
+import { usePageTitle } from '../page-title';
+import { categoryPath, paths } from '../route-map';
+import { bag } from '../store/bag';
+import { useBagLines, useWishlistIds } from '../store/hooks';
+import { wishlist } from '../store/wishlist';
+import { NotFoundPage } from './NotFoundPage';
+
+export function ProductPage() {
+  const { slug = '' } = useParams();
+  const { data, error, refetch } = useQuery(productQuery(slug));
+  if (data) return <ProductView key={data.id} product={data} />;
+  if (isNotFound(error)) return <NotFoundPage />;
+  if (error) {
+    return (
+      <ErrorState
+        title="This product could not be loaded"
+        message="Please try again."
+        actionLabel="Try again"
+        onAction={() => void refetch()}
+      />
+    );
+  }
+  return (
+    <div role="status" aria-label="Loading product" className="page-container grid gap-10 py-8 lg:grid-cols-2">
+      <Skeleton className="aspect-3/4 rounded-card" />
+      <div className="space-y-4">
+        <Skeleton className="h-8 w-3/4" />
+        <Skeleton className="h-6 w-1/3" />
+        <Skeleton className="h-32" />
+      </div>
+    </div>
+  );
+}
+
+function ProductView({ product }: { product: ProductDetail }) {
+  const [params, setParams] = useSearchParams();
+  usePageTitle(product.name);
+  const variant = pickVariant(product.variants, params.get('variant'));
+
+  const crumbs = [
+    { label: 'Home', href: paths.home },
+    { label: 'Products', href: paths.products },
+    ...product.categories.map((c) => ({ label: c.name, href: categoryPath(c.slug) })),
+    { label: product.name },
+  ];
+  const images =
+    variant?.image && !product.images.some((i) => i.url === variant.image)
+      ? [...product.images, { url: variant.image, alt: '' }]
+      : product.images;
+  const select = (next: Variant) =>
+    setParams({ variant: next.sku }, { replace: true, preventScrollReset: true });
+
+  return (
+    <div className="page-container py-8">
+      <Breadcrumb items={crumbs} />
+      <div className="mt-6 gap-10 lg:grid lg:grid-cols-2">
+        <div className="min-w-0">
+          <Gallery
+            key={variant?.image ?? ''}
+            name={product.name}
+            images={images}
+            initialUrl={variant?.image ?? null}
+            videoUrl={product.videoUrl}
+          />
+        </div>
+        <div className="mt-8 min-w-0 lg:mt-0">
+          {product.brand && <p className="eyebrow text-brown">{product.brand}</p>}
+          <h1 className="mt-1 text-3xl font-semibold wrap-anywhere">{product.name}</h1>
+          {product.rating.count > 0 && (
+            <p className="mt-2 flex items-center gap-2">
+              <Star aria-hidden className="size-5 fill-gold text-gold-deep" />
+              {product.rating.average.toFixed(1)} out of 5 ({product.rating.count}{' '}
+              {product.rating.count === 1 ? 'review' : 'reviews'})
+            </p>
+          )}
+          {variant ? (
+            <Purchase product={product} variant={variant} onSelect={select} />
+          ) : (
+            <p className="mt-6">This product is not available at the moment.</p>
+          )}
+          <Details product={product} />
+        </div>
+      </div>
+      <ProductRow title="Bestsellers" flag="bestseller" excludeId={product.id} />
+      <ProductRow title="Trending" flag="trending" excludeId={product.id} />
+    </div>
+  );
+}
+
+interface PurchaseProps {
+  product: ProductDetail;
+  variant: Variant;
+  onSelect: (variant: Variant) => void;
+}
+
+const problems = {
+  'out-of-stock': 'This option is out of stock.',
+  limit: 'There is not enough stock for that quantity.',
+  full: 'Your bag is full.',
+};
+
+function Purchase({ product, variant, onSelect }: PurchaseProps) {
+  const [wanted, setWanted] = useState(1);
+  const [addedOpen, setAddedOpen] = useState(false);
+  const toast = useToast();
+  const currency = usePublicConfig().data?.currency;
+  const inBag = useBagLines().find((l) => l.variantId === variant.id)?.quantity ?? 0;
+  const wished = useWishlistIds().includes(product.id);
+
+  const remaining = Math.max(0, variant.stock - inBag);
+  const quantity = Math.min(wanted, Math.max(1, remaining));
+  const canAdd = remaining > 0;
+
+  const add = () => {
+    const result = bag.add(variant, quantity);
+    if (!result.ok) {
+      toast(problems[result.reason], 'error');
+      return;
+    }
+    setWanted(1);
+    setAddedOpen(true);
+  };
+  const addLabel = variant.stock === 0 ? 'Out of stock' : canAdd ? 'Add to Bag' : 'All stock is in your bag';
+
+  return (
+    <>
+      <p className="mt-2 text-sm text-muted">SKU: {variant.sku}</p>
+      <div className="mt-4">
+        <Price price={variant.price} mrp={variant.mrp} currency={currency} />
+      </div>
+      <OptionGroup
+        title="Colour"
+        options={colourOptions(product.variants, variant)}
+        onChoose={(key) => onSelect(chooseColour(product.variants, variant, key))}
+      />
+      <OptionGroup
+        title="Size"
+        options={sizeOptions(product.variants, variant)}
+        onChoose={(key) => onSelect(chooseSize(product.variants, variant, key))}
+      />
+      <p role="status" className={cx('mt-6 font-semibold', variant.stock > 0 ? 'text-success' : 'text-danger')}>
+        {variant.stock === 0 ? 'Out of stock' : variant.stock <= 5 ? `Only ${variant.stock} left` : 'In stock'}
+        {inBag > 0 && <span className="text-muted"> ({inBag} in your bag)</span>}
+      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div role="group" aria-label="Quantity" className="inline-flex items-center rounded-full border border-brown bg-white">
+          <IconButton label="Decrease quantity" disabled={!canAdd || quantity <= 1} onClick={() => setWanted(quantity - 1)} className="disabled:opacity-40">
+            <Minus aria-hidden className="size-4" />
+          </IconButton>
+          <output aria-live="polite" className="min-w-8 text-center">
+            {quantity}
+          </output>
+          <IconButton label="Increase quantity" disabled={quantity >= remaining} onClick={() => setWanted(quantity + 1)} className="disabled:opacity-40">
+            <Plus aria-hidden className="size-4" />
+          </IconButton>
+        </div>
+        <Button disabled={!canAdd} onClick={add} className="hidden lg:inline-flex">
+          {addLabel}
+        </Button>
+        <Button variant="secondary" aria-pressed={wished} onClick={() => wishlist.toggle(product.id)}>
+          <Heart aria-hidden className={cx('size-5', wished && 'fill-current')} />
+          {wished ? 'In your wishlist' : 'Add to wishlist'}
+        </Button>
+      </div>
+      <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-line bg-white px-4 py-3 lg:hidden">
+        <Price price={variant.price} mrp={variant.mrp} currency={currency} />
+        <Button disabled={!canAdd} onClick={add} className="shrink-0">
+          {addLabel}
+        </Button>
+      </div>
+      <Modal open={addedOpen} onClose={() => setAddedOpen(false)} title="Added to your bag">
+        <p className="wrap-anywhere">{product.name}</p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Button variant="secondary" onClick={() => setAddedOpen(false)}>
+            Continue Shopping
+          </Button>
+          <Link to={paths.cart} className={buttonClass()}>
+            Go to Cart
+          </Link>
+        </div>
+      </Modal>
+    </>
+  );
+}
+
+const trust = [
+  { label: 'Shipping information', href: paths.shipping },
+  { label: 'Returns policy', href: paths.returns },
+  { label: 'Fabric care', href: paths.fabricCare },
+];
+
+function Details({ product }: { product: ProductDetail }) {
+  const rows = [
+    ['Fabric', product.fabric],
+    ['Zari type', product.zariType],
+    ['Saree length', product.sareeLength],
+    ['Blouse length', product.blouseLength],
+    ['Blouse piece', product.hasBlousePiece ? 'Included' : 'Not included'],
+  ].filter(([, value]) => value);
+  return (
+    <>
+      <section className="mt-8">
+        <h2 className="text-xl font-semibold">Technical details</h2>
+        <dl className="mt-3 divide-y divide-line border-y border-line">
+          {rows.map(([label, value]) => (
+            <div key={label} className="grid grid-cols-2 gap-4 py-2">
+              <dt className="text-muted">{label}</dt>
+              <dd className="wrap-anywhere">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      {product.description && (
+        <section className="mt-8">
+          <h2 className="text-xl font-semibold">Description</h2>
+          <p className="mt-3 whitespace-pre-line wrap-anywhere">{product.description}</p>
+        </section>
+      )}
+      <ul className="mt-8 flex flex-wrap gap-3">
+        {trust.map((item) => (
+          <li key={item.href}>
+            <Link to={item.href} className="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 hover:underline">
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
