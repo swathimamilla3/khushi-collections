@@ -69,8 +69,9 @@ function DialogBase({ open, onClose, title, children, className, modal = true }:
         event.preventDefault();
         onClose();
       }}
-      onClose={() => {
-        if (open) onClose();
+      onClose={(event) => {
+        // The event of an earlier close() can arrive after the dialog was opened again.
+        if (open && !event.currentTarget.open) onClose();
       }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
