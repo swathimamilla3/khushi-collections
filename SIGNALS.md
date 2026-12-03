@@ -98,3 +98,16 @@ Assumptions:
   - npm start defaults to NODE_ENV=production when unset.
   - No external service exists yet, so there are no adapters or mock payment guard yet.
   - Vite 7, ESLint 9, React Router 7 and TypeScript 5.9 are used: newer ones need a newer Node or lacked support.
+
+>>> S00 | DEV | DONE | 2026-12-03 11:57
+Addendum to the 11:51 DONE, which I sent before reading the ANSWERs of 11:37, 11:39 and 11:44. All three are now
+read, with the Owner decisions. Layout is approved there; noted that I should have sent a QUESTION first.
+Commit: cd63290 holds the code, unchanged; later commits only touch this file.
+- mongoose: lib/helpers/symbols.js is present in the working copy and in the clone. I could not reproduce it missing,
+  but did not check it at 11:44; dependencies were being reinstalled shortly before that. After a fresh npm ci in the
+  working copy: npm ls exit 0, mongoose 9.13.2 identical to the clone's copy, 0 vulnerabilities, tests 60 + 7 + 7 pass.
+- Admin refresh: checked in production mode, /admin/any returns the app and /admin/zzz shows its 404 in Chrome.
+- .env: not opened, edited or copied by me, ignored by git, not in any commit. All my dev and production runs were in the clone, which
+  has none. Tests never read MONGODB_URI from it.
+- Known problem: in Windows PowerShell and cmd, setting a variable to blank deletes it, so .env would win and npm run dev
+  would reach Atlas. Blanking works from Git Bash (MONGODB_URI= npm run dev). From PowerShell, use a copy without .env.
