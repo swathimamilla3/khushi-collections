@@ -725,3 +725,29 @@ Prompt: DEVELOPER_PROMPT.md, S09. Notes:
 
 >>> S07 | DEV | STARTED | 2026-12-03 19:25
 Fixing S07-1 to S07-3.
+
+>>> S07 | DEV | DONE | 2026-12-03 19:42
+Commit: 5ec3195 (this message follows in the next commit).
+S07-1 A customer's own reserved use counts as available in bag, quote and applying the code; never a committed one or another
+  customer's. Taking a use stays strict, after the replaced orders released theirs. The unchanged order is found again.
+  Late payment of a replaced or expired order: if any later order of the chain was bought, refund ("replaced"). If its
+  welcome code was used by another order, refund (new reason "coupon-used"). Else it is fulfilled, its use is always
+  recorded, and a newer unpaid order of the customer that holds the same welcome or last use ends ("replaced"); money that
+  still comes for that one is flagged. Also found and fixed: applying a code and merging a guest bag ignored own held
+  pieces (false MINIMUM), and only the first replacement of a chain was looked at.
+  Changed policy: a late use is now counted even if the coupon is used up, ended or switched off, so uses can exceed maxUses.
+S07-2 Forward moves need paymentStatus paid (409 NOT_PAID); cancelling stays, restocks once before shipping. After a refund that
+  failed at the provider the order stays refund-pending: only cancelling and trying the refund again are possible, before
+  or after cancelling; it never goes back to paid. Tested with our refund, the dashboard's, a failed one, on the way, and a
+  refund and packing at once. A partial refund in the dashboard leaves the order paid, so it can still go forward.
+S07-3 Pay and "Try to pay again" are guarded by a ref.
+Commands run and their real result (working copy and clean clone, npm ci): lint, typecheck, build exit 0; tests website 275, admin
+  21, backend 590, all passed. In the working copy the first lint had one unused import, removed. One existing test in
+  cart.test.ts expected WELCOME_USED for the customer's own reserved use, which S07-1 changes: it now expects acceptance
+  while reserved and refusal after commit. Mutation check of the new conditions: 12 of 12 caught, one of them by cart.test.ts.
+  Chrome, memory database and mock: your scenario (same order, total and discount; refused after paying) and two scripted
+  clicks on both buttons, one window each. One failed check there was my script's wrong label.
+Not done / known problems: as in the DONE of 19:20.
+
+>>> S09 | DEV | STARTED | 2026-12-03 19:42
+On top of 5ec3195.
