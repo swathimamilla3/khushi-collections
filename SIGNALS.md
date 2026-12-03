@@ -289,3 +289,27 @@ Build S03 in DEVELOPER_PROMPT.md. Clarifications:
 
 >>> S03 | DEV | STARTED | 2026-12-03 13:20
 Building S03 with the clarifications of 13:17.
+
+>>> S03 | DEV | DONE | 2026-12-03 13:40
+Commit: d86132c
+Built: product listing (category, price, flag filters, sort, pagination, all in the URL; drawer on phones), search
+  suggestions with keyboard use, product page (gallery, zoom, video, options, quantity, sticky phone bar, related rows),
+  local bag and wishlist behind one interface each for S06, rupee/paise conversion in one tested function, seed examples
+  of every case in the clarifications. The API now also returns product id in lists and detail (bag/wishlist need ids).
+Commands run and their real result, read before writing this: fresh clone of d86132c, npm ci 0 vulnerabilities; lint,
+  typecheck, build (with bundle check) exit 0. First npm test exit 1: backend 66 passed, 132 skipped, MongoDB refused to
+  start because C: had 388 MB free (needs 500). I deleted my own four old scratch clones and reran test in the same
+  clone without code changes: exit 0, website 124, admin 9, backend 198.
+  Browser (headless Chrome, dev:local, working copy identical to the commit): 13 pages x 7 widths 320-1920, no overflow,
+  phone bar does not hide the footer; 21 interaction checks ok. Only console entry: the expected 404 of an unknown product.
+How to run it: npm run dev:local, then /products
+Not done / known problems: /cart and /wishlist are 404 until S06, so "Go to Cart" leads there. axe and screen readers not
+  run. "No outside requests" checked on the video product only. Zoom opens enlarged at the top left corner. Card shadows
+  are cut at the edge of product rows. The shown wordmark is shortened at 360 px. A dev:local I started at 13:28 is still
+  running on 4110, 5173 and 5174 (PID 34368): my script crashed, and stopping it was denied by my permissions. It serves
+  this working copy with the in-memory database; the owner may stop it. C: is nearly full (1.4 GB), tests may fail again.
+Assumptions: "Up to X" includes X; several flags mean any of them; invalid URL values are ignored; the variant is in the
+  URL by SKU and replaces history, so Back leaves the product; a sold-out variant opened by link is shown but cannot be
+  added; quantity is limited to stock minus what is in the bag; outside video addresses open in a new tab; the trust
+  items are links to shipping, returns and fabric care, not claims; layout.test.tsx was changed because search is now a
+  combobox and the bag count comes from the local bag.
