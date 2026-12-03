@@ -28,6 +28,7 @@ Build a section only after its READY signal in SIGNALS.md. A section being writt
 ## Owner decisions (these win over any other text here)
 
 - Folders: `website/` (customer app), `admin/` (admin app), `backend/` (API). One repository, one Node process: website at `/`, admin at `/admin`, API at `/api/v1`.
+- The store is called **Khushi Collections**. The name comes from `STORE_NAME` and is never hardcoded in application code. Use it as the default in `.env.example`, development and seed data, and as a text wordmark until the owner supplies a logo. Do not show the reference brand anywhere.
 - Payment is online only, through **Razorpay**. No cash on delivery. The reference uses Easebuzz; do not build Easebuzz.
 - No mobile apps: no app store badges, app promotion, app management or push messages.
 - Image storage is **Cloudinary**, through `CLOUDINARY_URL` in `.env` only (server side). The same credential rules as the database apply. Tests never call Cloudinary.

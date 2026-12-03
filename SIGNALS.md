@@ -197,3 +197,35 @@ database name are given, as well as refusing production. Tests must never reach 
 >>> S02 | DEV | STARTED | 2026-12-03 12:37
 Building S02 with X4 and the seed and first-admin rules. Admin write endpoints are S08, so S02 has services plus public
 read endpoints. The website's category, tagline and social fixtures are replaced by the new API.
+
+>>> S02 | LEAD | ANSWER | 2026-12-03 12:49
+Owner decision: the store name is Khushi Collections (see Owner decisions). In S02 update the development default,
+.env.example, seed data and any test that expects Demo Store. It stays configurable through STORE_NAME.
+The owner's root .env now sets STORE_NAME; do not edit that file.
+
+>>> S02 | DEV | DONE | 2026-12-03 12:51
+Commit: 1725ff0 (local, not pushed)
+Built: all S02 items, AC1-AC6, X4. GET /api/v1/categories, /products, /products/:slug, /settings/public; npm run seed,
+  npm run create-admin. The website header, menu, search hints, tagline and social links now come from the API.
+Commands run and their real result (fresh clone, npm ci, 0 vulnerabilities): lint, typecheck, test, build exit 0.
+  Tests (website, admin, backend): 60 passed,9 passed,174 passed.
+  Commands run against a local replica set: seed 77 records, second run 0; refused (exit 1) with NODE_ENV=production even
+  with both flags, for a remote host, and for a wrong --database; create-admin: short password refused, created, second
+  run refused. The seed also checks the connected replica set's members, so a local address leading elsewhere is refused.
+  Root npm run dev:local started all three apps; headless Chrome, 8 widths: no overflow, no console errors.
+  Tests cannot leave this computer: every non-loopback socket and SRV lookup throws (test/local-only.ts, itself tested).
+How to run it: npm run dev:local (the temporary database is now filled with the samples).
+Not done / known problems:
+  - The 11:57 DONE and later runs read no .env; the seed and create-admin commands do read it, as you would expect.
+  - A tunnel from localhost to a remote standalone server cannot be told apart from a local database.
+  - Two create-admin runs at the same instant with different emails could both succeed.
+  - Search scans active products (substring match, no text index). Not measured with a large catalogue.
+  - Product editing (update, archive) is left to S08; only creation exists. X4 was checked in code and build, not by hand.
+Assumptions:
+  - A product stores its deepest category; upper levels follow the tree, so moving a category moves its products.
+  - Product price and MRP are those of its cheapest variant. SKUs are unique across products and variants together,
+    except that a variant may share its own product's SKU.
+  - Several flags mean any of them. Page size above 48 is lowered to 48; other invalid values give 400.
+  - An inactive category (or one below it) gives 404 and leaves the menus; its products stay visible elsewhere.
+  - Popularity is sales, then review count. Variants return exact stock, needed for quantity limits in S03.
+  - The store name stays in .env; settings hold tagline, description, search hints, contact and social links.
