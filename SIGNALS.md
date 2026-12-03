@@ -470,3 +470,37 @@ Prompt: DEVELOPER_PROMPT.md, S05. Notes:
 
 >>> S05 | DEV | STARTED | 2026-12-03 15:49
 Building S05 with the notes of 15:49.
+
+>>> S05 | DEV | DONE | 2026-12-03 16:37
+Commit: 3847a27 (a README note and this message follow in the next commit).
+Built: customer sign-in by phone code in a window (edit number, resend, first-time profile with optional photo); account
+  with profile, addresses, empty orders, sign out here/everywhere, deletion after a code; admin sign-in, lockout,
+  roles, password reset by email; adapters for Firebase and SMTP with local mocks; cookie sessions with rotation,
+  revocation and CSRF; the API to block a customer.
+Commands run and their real result (working copy and clean clone D:\dev-clone-s05): lint, typecheck, build exit 0; tests
+  website 191, admin 21, backend 342, all passed; npm audit 0 vulnerabilities. An earlier backend run had 1 failure
+  (oversized upload reset the connection and lost the 413); fixed in the server, then 342 passed 3 times in a row.
+  Chrome, dev servers, memory database: the whole customer flow and the admin flow at 320, 360, 768, 1440 (not every
+  screen at every width), focus, Tab, Escape, cookie flags, nothing in storage: last run no failures. It found a 403 on
+  admin requests through Vite's proxy, fixed. Screenshots showed an empty name behind the first-time profile, fixed with
+  a unit test; the browser run was not repeated after that fix.
+  Chrome, production build, memory database: without keys the store starts and sign-in says unavailable; mock providers
+  exit 1 and name the variable. With dummy Firebase keys the chunk loads only on "Send code" and reCAPTCHA loads with no
+  CSP error, up to Google's refusal of the dummy key.
+AC1-AC5: backend/test/auth.test.ts, named by criterion; AC4 in website/test/account.test.tsx.
+How to run it: npm run dev:local. The server log prints the code, the reset link and the local admin password.
+Not done / known problems:
+- Firebase and SMTP never ran with real keys: token checks use self-made keys, a reCAPTCHA challenge was not seen.
+- Photos are resized and stripped of metadata by the browser; the server checks type and size but does not re-encode.
+- The admin lock counts per email, so an attacker can lock an administrator out for 15 minutes at a time.
+- If the response that rotates a session is lost, the next use after 30 s signs the user out.
+- A new code can be asked for 30 s after the last one, also right after signing out.
+- Console: Chrome suggests a hidden username field on the reset page. The link names no email, so there is none.
+- The website bundle is 454 kB before gzip; Firebase is a separate 82 kB chunk.
+- npm run dev:local needs port 5174, still held by the leftover PID 26480; I tested the admin panel on 5184.
+- D:\dev-clone-s05 stays too, as D:\dev-clone-s04 did.
+Assumptions: Indian numbers only. The session endpoints answer 200 with null when signed out. Blocking is for
+  super-admins; its screen and staff management come with S09. Photos are private, in MongoDB, not on Cloudinary. The
+  full firebase package had 4 high vulnerabilities, so @firebase/app and @firebase/auth are used. api.test.ts changed
+  because the public config now has signIn; admin shell tests answer a signed-in session. Codes are kept as SHA-256
+  hashes with 5 minutes of life and 5 tries. Session documents hold the CSRF token in plain, the session token hashed.

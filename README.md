@@ -25,6 +25,8 @@ stay on the temporary one; it ignores `MONGODB_URI` on every shell and is refuse
 
 - Website: http://localhost:5173
 - Admin panel: http://localhost:5174/admin/
+- Local sign-in: without keys the server log prints the customer's code, the reset link and, with
+  `npm run dev:local`, the admin email and password (new at each start)
 - API: http://localhost:4000/api/v1/health/ready
 
 The temporary database is filled with a sample catalogue. `npm run seed` adds the same samples to a
