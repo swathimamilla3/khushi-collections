@@ -650,3 +650,43 @@ Prompt: DEVELOPER_PROMPT.md, S07. Notes:
 
 >>> S07 | DEV | STARTED | 2026-12-03 18:15
 Building S07 with the notes of 18:14.
+
+>>> S07 | DEV | DONE | 2026-12-03 19:20
+Commit: 73a688c (this message follows in the next commit). Nothing of DEV2 was touched. Shared files: settings.ts, seed.ts,
+  app.ts, config.ts, indexes.ts, middleware.ts. `isProductInAnyOrder(productId, session)` is in modules/orders/held.ts.
+Built: checkout (address, location, methods, Rapido, quote), orders with snapshots, stock holds, Razorpay and mock adapters,
+  webhook, reconciliation, expiry and refund jobs, statuses with history, order mails, tracking, invoice, order pages,
+  guarded admin endpoints (order, status, refunds due, refund; screens in S09).
+If the process dies between two steps (each tested in orders.test.ts, "when the process dies ..."):
+  1 order+stock+coupon are one transaction: all or nothing. 2 before or after Razorpay's order is created: the retry looks
+  it up by receipt (= order number) under a lease; otherwise the 30 minute hold ends and stock and coupon return. 3 before
+  the browser heard: same. 4 paid, nothing came back: webhook, reconciliation (2 minutes to 6 days) or the expiry's last
+  look finds it. 5 before or after capture: the payment is read again and collected once. 6 provider reached, our change
+  not made: payment, order, coupon, sales count, bag and mail queue are one transaction, repeated. 7 webhook saved, not
+  handled: a job does it (saved before we answer 200). 8 before or after the refund reached Razorpay: same idempotency key,
+  asked again. 9 mails: at least once, a duplicate is possible. Two processes at once: tested.
+Defined ends: second, wrong-amount, unknown-order and unfulfillable payments, and ones after cancellation or account
+  deletion, are flagged for refund. Late with stock is fulfilled with its price. A changed bag replaces the unpaid order.
+Commands run and their real result (working copy and clean clone, npm ci): lint, typecheck, build exit 0; tests website
+  273, admin 21, backend 557, all passed. Earlier one website run failed once in shell.test.tsx ("shows the configured store
+  name") under load; I did not find a cause; it passed alone and in every later run. Mutation check on the money code: 13 of
+  17 caught; 2 gaps were closed, the other survivors are redundant second checks (payment.orderId, jobs claim).
+  Chrome, dev servers on my ports 4110/5273, memory database and mock: guest to sign-in, address, location found and refused,
+  double click, close, fail, retry, collected later, never returned, thank-you, list, detail, invoice in print, tracking,
+  two tabs, sign-out; 320, 360, 768, 1440 for checkout, failure, thank-you, detail, invoice, list, tracking. Last runs: no
+  failures. Three failures before were my script: a second Enter pressed the mock's "Pay" button; and a press
+  while the total was being re-read, which Pay ignores on purpose (two related checks).
+  Production build: refuses PAYMENT_PROVIDER=mock; starts without keys (webhook 401, no mock route).
+  Real checkout.js with a dummy key under our CSP: the frame and test-mode window display. Two inline styles of Razorpay are
+  blocked by style-src; the window is laid out correctly, so I did not loosen it.
+How to run it: npm run dev:local, add a product, check out; OTP codes are in the log; the mock window offers each outcome.
+Not done / known problems: no real Razorpay key, so no real order, payment, capture, refund, webhook or bank popup has ever
+  run; the adapter is tested against a fake HTTP server. The "payment unavailable" text in production is covered by tests;
+  the browser there showed only sign-in. Price changes between summary and payment are tested in tests, not in Chrome.
+  The address hosts api. and lumberjack.razorpay.com were observed, not documented; further hosts may appear with real
+  keys. The rzp_test_/rzp_live_ prefixes are not on the documentation pages I read.
+  No real location service was called (LOCATION_URL). Methods, cities and tax screens are S10. No GST invoice serial:
+  the invoice uses the order number.
+Assumptions: 30 minute hold; 30 orders an hour per customer; tracking 20 an hour per IP and per order; totals under Rs 1
+  refused; expired orders are not retried; refunds are for the whole remainder, super-admin only; cancelling before shipping
+  restocks, later does not; Rapido skips Shipped; open orders of a deleted account keep the address until they end.
