@@ -74,6 +74,10 @@ export interface Order {
   /** The provider's order, and the payment that belongs to this order. */
   gatewayOrder: string | null;
   charge: string | null;
+  /** A payment for it failed before it was paid. */
+  payFailed: boolean;
+  /** Counts what administrators changed, so that two do not overwrite each other. */
+  revision: number;
   /** Only one process at a time asks the provider for an order. */
   startLease: Date;
   starts: number;
@@ -125,6 +129,8 @@ const schema = new Schema<Order>(
     tracking: string,
     gatewayOrder: { type: String, default: null },
     charge: { type: String, default: null },
+    payFailed: { type: Boolean, default: false },
+    revision: { type: Number, default: 0 },
     startLease: { type: Date, default: () => new Date(0) },
     starts: { type: Number, default: 0 },
     nextCheckAt: { type: Date, default: null },
@@ -146,7 +152,14 @@ schema.index({ customer: 1, createdAt: -1 });
 schema.index({ gatewayOrder: 1 }, { unique: true, partialFilterExpression: { gatewayOrder: { $type: 'string' } } });
 schema.index({ paymentStatus: 1, expiresAt: 1 });
 schema.index({ nextCheckAt: 1 }, { partialFilterExpression: { nextCheckAt: { $type: 'date' } } });
-schema.index({ status: 1, placedAt: -1 });
+schema.index({ status: 1, placedAt: -1, _id: -1 });
+schema.index({ placedAt: -1, _id: -1 });
+schema.index({ 'fulfilment.type': 1, placedAt: -1, _id: -1 });
+// Checkouts that were never paid.
+schema.index({ createdAt: -1, _id: -1 }, { name: 'unplaced', partialFilterExpression: { placedAt: null } });
+schema.index({ 'contact.phone': 1, placedAt: -1 });
+schema.index({ 'address.phone': 1, placedAt: -1 });
+schema.index({ charge: 1 }, { partialFilterExpression: { charge: { $type: 'string' } } });
 schema.index({ 'lines.product': 1 });
 
 export const OrderModel = model('Order', schema);

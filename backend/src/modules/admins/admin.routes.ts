@@ -2,9 +2,9 @@ import { Router } from 'express';
 import { z } from 'zod';
 import type { Config } from '../../config/config.js';
 import { AppError, validate } from '../../http/errors.js';
-import { currentAdmin, noStore, requireAdmin, requireRole, signedInAdmin } from '../auth/guards.js';
+import { audit } from '../audit/audit.js';
+import { currentAdmin, noStore, requireAdmin, signedInAdmin } from '../auth/guards.js';
 import { clearSessionCookie, createSession, endSession, setSessionCookie } from '../auth/session.js';
-import { setBlocked } from '../customers/customer.service.js';
 import type { Mailer } from '../email/mailer.js';
 import { clearLimit, clientKey, countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
 import { type Admin, adminEmail, AdminModel, adminPassword } from './admin.js';
@@ -50,6 +50,7 @@ export function adminRoutes(config: Config, mailer: Mailer): Router {
     const admin = await checkPassword(data.email, data.password);
     const before = await currentAdmin(config, req, res);
     if (before) await endSession(before.session._id);
+    await audit(null, admin._id, 'admin.sign-in', admin._id.toHexString());
     const { token, session } = await createSession('admin', admin._id);
     setSessionCookie(config, 'admin', res, token, session);
     res.json({ admin: publicAdmin(admin), csrfToken: session.csrfToken });
@@ -80,12 +81,6 @@ export function adminRoutes(config: Config, mailer: Mailer): Router {
   router.post('/auth/sign-out', async (_req, res) => {
     await endSession(signedInAdmin(res).session._id);
     clearSessionCookie(config, 'admin', res);
-    res.status(204).end();
-  });
-
-  router.put('/customers/:id/blocked', requireRole('super-admin'), async (req, res) => {
-    const { blocked } = validate(z.object({ blocked: z.boolean() }), req.body);
-    await setBlocked(String(req.params.id), blocked);
     res.status(204).end();
   });
   return router;

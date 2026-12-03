@@ -4,6 +4,8 @@ import { model, Schema, type Types } from 'mongoose';
 export const REASONS = ['unknown-order', 'amount', 'second', 'no-stock', 'account-deleted', 'replaced', 'coupon-used', 'cancelled'] as const;
 export type RefundReason = (typeof REASONS)[number];
 
+export const PAYMENT_STATES = ['created', 'authorized', 'captured', 'refunded', 'failed'] as const;
+
 /** One payment at the provider, as last read from the provider. Holds no card or personal data. */
 export interface Payment {
   /** The provider's payment id. */
@@ -12,8 +14,10 @@ export interface Payment {
   gatewayOrder: string | null;
   amount: number;
   currency: string;
-  status: 'created' | 'authorized' | 'captured' | 'refunded' | 'failed';
+  status: (typeof PAYMENT_STATES)[number];
   amountRefunded: number;
+  /** When how much of it was seen to have gone back, and whether it had paid for an order. */
+  refunds: { amount: number; at: Date; ofSale: boolean }[];
   /** Whether it was decided what this money is for. Happens once. */
   settled: boolean;
   refundDue: RefundReason | null;
@@ -27,14 +31,21 @@ const schema = new Schema<Payment>(
     gatewayOrder: { type: String, default: null },
     amount: { type: Number, required: true },
     currency: { type: String, required: true },
-    status: { type: String, enum: ['created', 'authorized', 'captured', 'refunded', 'failed'], required: true },
+    status: { type: String, enum: PAYMENT_STATES, required: true },
     amountRefunded: { type: Number, required: true, default: 0 },
+    refunds: [
+      { _id: false, amount: { type: Number, required: true }, at: { type: Date, required: true }, ofSale: { type: Boolean, required: true } },
+    ],
     settled: { type: Boolean, required: true, default: false },
     refundDue: { type: String, enum: [...REASONS, null], default: null },
   },
   { timestamps: true },
 );
 schema.index({ refundDue: 1, createdAt: -1 });
+schema.index({ createdAt: -1, _id: -1 });
+schema.index({ status: 1, createdAt: -1, _id: -1 });
+schema.index({ gatewayOrder: 1 });
+schema.index({ 'refunds.at': 1 });
 
 export const PaymentModel = model('Payment', schema);
 

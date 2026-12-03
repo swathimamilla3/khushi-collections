@@ -29,5 +29,7 @@ const schema = new Schema<Customer>(
   { timestamps: true },
 );
 schema.index({ phone: 1 }, { unique: true });
+schema.index({ createdAt: -1, _id: -1 });
+schema.index({ blocked: 1, createdAt: -1, _id: -1 });
 
 export const CustomerModel = model('Customer', schema);

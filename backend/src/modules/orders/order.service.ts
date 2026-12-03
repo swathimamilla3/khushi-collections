@@ -2,6 +2,8 @@ import mongoose, { type ClientSession, type Types } from 'mongoose';
 import { z } from 'zod';
 import { AppError, validate } from '../../http/errors.js';
 import { text } from '../../validation/text.js';
+import { AdminModel } from '../admins/admin.js';
+import { audit } from '../audit/audit.js';
 import { onCustomerDeletion } from '../customers/customer.service.js';
 import { GatewayError, type PaymentGateway } from '../payments/gateway.js';
 import { PaymentModel, RefundModel } from '../payments/payment.model.js';
@@ -163,17 +165,31 @@ function following(order: Pick<Order, 'status' | 'fulfilment'>): Status[] {
   }
 }
 
-const statusInput = z.object({ status: z.enum(STATUSES), tracking: text(80).optional() });
+/** Changes with everything an administrator would want to know before acting. */
+const versionOf = (order: Pick<Order, 'history' | 'revision'>) => `${order.history.length}.${order.revision}`;
 
-/** Safe to repeat: asking for the current status changes nothing, except the tracking number. */
+const statusInput = z.object({
+  status: z.enum(STATUSES),
+  tracking: text(80).optional(),
+  /** Of the order as it was shown. */
+  version: z.string().max(40),
+});
+
+/** Safe to repeat: asking for what already is changes nothing. Anything else needs the version that was shown. */
 export async function changeStatus(number: string, input: unknown, admin: Types.ObjectId) {
-  const { status, tracking } = validate(statusInput, input);
+  const { status, tracking, version } = validate(statusInput, input);
   await mongoose.connection.transaction(async (session) => {
     const order = await OrderModel.findOne({ number }).session(session).lean();
     if (!order?.placedAt) throw missing();
-    const set = tracking === undefined ? {} : { tracking };
+    const retrack = tracking !== undefined && tracking !== order.tracking;
+    const set = retrack ? { tracking } : {};
+    if (order.status === status && !retrack) return;
+    if (version !== versionOf(order)) {
+      throw new AppError(409, 'ORDER_CHANGED', 'This order changed meanwhile. Please check it and try again');
+    }
+    if (retrack) await audit(session, admin, 'order.tracking', number);
     if (order.status === status) {
-      if (tracking !== undefined) await OrderModel.updateOne({ _id: order._id }, { $set: set }, { session });
+      await OrderModel.updateOne({ _id: order._id }, { $set: set, $inc: { revision: 1 } }, { session });
       return;
     }
     if (!nextOf(order).includes(status)) {
@@ -186,9 +202,10 @@ export async function changeStatus(number: string, input: unknown, admin: Types.
     const payment = cancelled && order.paymentStatus === 'paid' ? 'refund-pending' : order.paymentStatus;
     await OrderModel.updateOne(
       { _id: order._id },
-      { $set: { ...set, status, paymentStatus: payment }, $push: { history: entry(status, payment, admin) } },
+      { $set: { ...set, status, paymentStatus: payment }, $inc: { revision: 1 }, $push: { history: entry(status, payment, admin) } },
       { session },
     );
+    await audit(session, admin, 'order.status', number, { from: order.status, to: status });
     if (cancelled) await undo(session, order);
     if (status === 'delivered' || cancelled) await forgetPerson(session, order);
     await queueEmail(session, order._id, status === 'new' ? 'placed' : status);
@@ -213,9 +230,16 @@ export async function adminOrder(number: string) {
   if (!order) throw missing();
   const payments = await PaymentModel.find({ order: order._id }).sort({ createdAt: 1 }).lean();
   const refunds = await RefundModel.find({ _id: { $in: payments.map((p) => p._id) } }).lean();
+  const ids = order.history.flatMap((h) => (h.by ? [h.by] : []));
+  const people = await AdminModel.find({ _id: { $in: ids } }, 'name').lean();
   return {
     ...orderView(order),
-    next: nextOf(order),
+    version: versionOf(order),
+    customer: order.customer?.toHexString() ?? null,
+    history: order.history.map(({ at, status, payment, by }) => ({
+      at: at.toISOString(), status, payment, by: by ? (people.find((p) => p._id.equals(by))?.name ?? '') : null,
+    })),
+    next: order.placedAt ? nextOf(order) : [],
     payments: payments.map((p) => ({
       id: p._id, amount: p.amount, currency: p.currency, status: p.status, amountRefunded: p.amountRefunded, refundDue: p.refundDue,
       isCharge: p._id === order.charge,

@@ -1,3 +1,4 @@
+import { AuditModel } from '../modules/audit/audit.js';
 import { ResetModel } from '../modules/admins/password-reset.js';
 import { SessionModel } from '../modules/auth/session.js';
 import { CartModel, MergeClaimModel, WishlistModel } from '../modules/cart/cart.model.js';
@@ -18,6 +19,7 @@ import { ProductModel, SkuModel, VariantModel } from '../modules/catalogue/produ
 /** Creates missing indexes. Uniqueness rules depend on them. */
 export async function ensureIndexes(): Promise<void> {
   const models = [
+    AuditModel,
     AddressModel, CustomerModel, OtpModel, PhotoModel, RateModel, ResetModel, SessionModel,
     AdminModel, AttributeModel, CategoryModel, ProductModel, SkuModel, VariantModel,
     CartModel, CouponModel, CouponUseModel, MergeClaimModel, WelcomeMemoryModel, WishlistModel,

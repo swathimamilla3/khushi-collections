@@ -45,11 +45,14 @@ async function settle(session: ClientSession, p: GatewayPayment): Promise<void> 
   const before = await PaymentModel.findById(p.id).session(session).lean();
   // Reads can arrive out of order; a payment never goes back.
   const status = before && RANK[before.status] > RANK[p.status] ? before.status : p.status;
-  const amountRefunded = Math.max(before?.amountRefunded ?? 0, p.amountRefunded);
+  const known = before?.amountRefunded ?? 0;
+  const amountRefunded = Math.max(known, p.amountRefunded);
+  const returned = { amount: amountRefunded - known, at: new Date(), ofSale: order?.charge === p.id && order.placedAt !== null };
   await PaymentModel.updateOne(
     { _id: p.id },
     {
       $set: { status, amountRefunded },
+      ...(returned.amount > 0 ? { $push: { refunds: returned } } : {}),
       $setOnInsert: { order: order?._id ?? null, gatewayOrder: p.orderId, amount: p.amount, currency: p.currency },
     },
     { upsert: true, session },
@@ -62,6 +65,9 @@ async function settle(session: ClientSession, p: GatewayPayment): Promise<void> 
     const reason = reasonAgainst(order, p);
     if (reason) await flag(session, p.id, reason, false);
     return;
+  }
+  if (status === 'failed' && order && order.charge === null && !order.payFailed) {
+    await OrderModel.updateOne({ _id: order._id }, { $set: { payFailed: true } }, { session });
   }
   if (status !== 'captured') return;
   const reason = reasonAgainst(order, p) ?? (amountRefunded > 0 ? 'amount' : null);

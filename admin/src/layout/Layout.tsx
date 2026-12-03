@@ -21,13 +21,13 @@ export function Layout({ session = null }: { session?: AdminSession | null }) {
   }, [storeName]);
 
   return (
-    <div className="min-h-dvh bg-admin-page lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="min-h-dvh bg-admin-page lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] print:block">
       <SkipLink />
-      <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh overflow-y-auto bg-navy lg:block">
+      <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh overflow-y-auto bg-navy lg:block print:hidden">
         <Sidebar />
       </aside>
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-20 flex min-h-16 items-center gap-2 border-b border-admin-line bg-white px-4 lg:px-8">
+        <header className="sticky top-0 z-20 flex min-h-16 items-center gap-2 border-b border-admin-line bg-white px-4 lg:px-8 print:hidden">
           <IconButton label="Open menu" onClick={() => setMenuOpen(true)} className="-ml-2 lg:hidden">
             <Menu aria-hidden />
           </IconButton>

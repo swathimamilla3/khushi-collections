@@ -1,8 +1,8 @@
 import { RouteError } from '@shared/ui/RouteError';
 import type { RouteObject } from 'react-router';
 import { RequireAdmin } from './layout/RequireAdmin';
+import { operationsRoutes } from './operations/routes';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SignInPage } from './pages/SignInPage';
@@ -23,7 +23,7 @@ export const routes: RouteObject[] = [
       {
         errorElement: <RouteError />,
         children: [
-          { index: true, element: <HomePage /> },
+          ...operationsRoutes,
           { path: '*', element: <NotFoundPage /> },
         ],
       },

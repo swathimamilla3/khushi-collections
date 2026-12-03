@@ -1078,9 +1078,13 @@ describe('tracking without an account', () => {
   });
 });
 
+const versionOf = async (call: Awaited<ReturnType<typeof admin>>, number: string) =>
+  ((await call('get', `/orders/${number}`)).body as { version?: string }).version ?? '0';
+const changeTo = async (call: Awaited<ReturnType<typeof admin>>, number: string, to: string, extra = {}) =>
+  call('put', `/orders/${number}/status`).send({ status: to, version: await versionOf(call, number), ...extra });
+
 describe('administrators', () => {
-  const status = async (call: Awaited<ReturnType<typeof admin>>, number: string, to: string, extra = {}) =>
-    call('put', `/orders/${number}/status`).send({ status: to, ...extra });
+  const status = changeTo;
 
   it('are needed, and only super-admins move money', async () => {
     const { number, paymentId, me } = await paid();
@@ -1295,7 +1299,7 @@ describe('deleting the account', () => {
   it('keeps finished orders without the person', async () => {
     const { number, me, p } = await paid();
     const call = await admin();
-    for (const status of ['packed', 'shipped', 'delivered']) await call('put', `/orders/${number}/status`).send({ status }).expect(200);
+    for (const status of ['packed', 'shipped', 'delivered']) expect((await changeTo(call, number, status)).status).toBe(200);
     await deleteCustomer(me);
     const order = await orderOf(number);
     expect(order).toMatchObject({
@@ -1314,7 +1318,7 @@ describe('deleting the account', () => {
     await jobs();
     expect(sent).toEqual([]);
     const call = await admin();
-    for (const status of ['packed', 'shipped', 'delivered']) await call('put', `/orders/${number}/status`).send({ status }).expect(200);
+    for (const status of ['packed', 'shipped', 'delivered']) expect((await changeTo(call, number, status)).status).toBe(200);
     expect(JSON.stringify(await orderOf(number))).not.toMatch(/Ravi|9876|Road/);
   });
 

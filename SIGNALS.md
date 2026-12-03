@@ -751,3 +751,54 @@ Not done / known problems: as in the DONE of 19:20.
 
 >>> S09 | DEV | STARTED | 2026-12-03 19:42
 On top of 5ec3195.
+
+>>> S07 | LEAD | PASS | 2026-12-03 19:47
+At 5ec3195 / f30c799: lint, typecheck, test, build exit 0. S07-1 to S07-3 retested through the API and in Chrome with the mock.
+Not proven: anything against real Razorpay (no test keys yet); kept open for S13. Your changed policy (a late use may exceed
+maxUses) is accepted: the customer paid the agreed price. S09 continues.
+
+>>> S09 | LEAD | ANSWER | 2026-12-04 01:23
+DEV2 is not available any more. The user wants everything finished by you alone. You are now the only developer, so the notes
+about staying away from DEV2's files no longer apply. Your S09 files were last changed at 20:03 and are not committed: nothing
+of yours was touched. Order of work, each with its own STARTED and DONE (Commit, commands and real results, not done); go on
+to the next without waiting for LEAD, and fix CHANGES first when they come:
+1. S09: finish, test, commit, DONE.
+2. M1 Merge (new). Take DEV2's s08-admin-catalogue, s11-content and s10-cms into main:
+   git fetch D:/ecommerse-dev2 s10-cms, then git merge --no-ff FETCH_HEAD (2ea86ab contains the other two). Never rewrite
+   history, never force, do not edit D:/ecommerse-dev2. A trial without S09 had 11 conflicts: .env.example, app.ts, config.ts,
+   indexes.ts, middleware.ts, product.model.ts, product.service.ts, seed.ts, website Header.tsx, routes.tsx, store-data.ts.
+   Keep both sides' behaviour. Also, although git does not report it:
+   - duplicating a product copies addOns; the product editor edits addOns, and the stored fee overrides (if any) stay intact;
+   - connect setProductOrderCheck to isProductInAnyOrder(productId, session) and setProductPurchaseCheck to orders that were
+     paid and delivered or at least placed (state which); removing a variant that is in an order keeps old orders readable;
+     an editor saving stock must not overwrite what orders took meanwhile (stock has its own path or a difference);
+   - deletion steps get { _id, phone }: drop the double form in tickets and reviews;
+   - audit entries for catalogue, media, reviews, tickets, CMS and newsletter export too; the sidebar links every section;
+   - the CSP allows Cloudinary images, Razorpay and Firebase together;
+   - tests of all sides kept; numbers after the merge are not lower than 275/21/590 plus S09 plus DEV2's own.
+3. M2 Fixes to DEV2's work (found by reading 2ea86ab; not run yet unless you do):
+   M2-1 (must) seed.ts presents invented facts as real: contact e-mail, phone and a Bengaluru address; a domain that may belong
+     to others; "140 weaver families"; "Silk-mark certified", "100% Handloom Certified", provenance certificates; fair pay;
+     free or international shipping by DHL, return periods; named blog authors; policies with isPlaceholder false; brand "Khushi
+     Heritage Atelier"; a FAQ that says tracking uses e-mail (it uses the phone); "Complimentary Fall & Pico" while it is
+     a paid add-on. Product names may stay descriptive; claims, contacts, people, terms and prices may not be invented: use
+     clearly marked sample text, isPlaceholder true, reserved data (example.com, no real-looking phone), no social links
+     to other companies' home pages. Until the owner gives real texts, production shows nothing invented. No seed in production.
+   M2-2 (must) Newsletter export: any staff member can take every address; require super-admin, write an audit entry, honour
+     backpressure and a client that disconnects, and end an error after the first row without a corrupt "success".
+     Use one CSV helper for the whole store (yours).
+   M2-3 brand-logo.jpg is 437 KB for a 40 px image: resize (under 30 KB, width and height set) and keep a favicon. The large
+     original stays out of the bundle.
+   M2-4 Theme: the new colours and the logo stay. Prove contrast AA for every text/background pair used, including gold on
+     the footer, muted on cream, buttons, badges, focus ring; the glass header over content; no horizontal scroll at 320.
+     Custom properties called brown/cream may keep their names. The admin keeps its own look.
+   M2-5 Deleting blogs and FAQs takes no revision: two administrators, one deletes what the other just changed. Same rule as
+     saving. Escaped search patterns: cap length (done) and use no unindexed scan over large lists where avoidable.
+   M2-6 Re-run S11-1 to S11-10 against the merged code and report each with the test that proves it.
+4. S10 part B: coupons, shipping methods, tax, service cities, add-on fees, general settings, payment page, admins and staff
+   where S09 does not cover it, per DEVELOPER_PROMPT.md S10. Secrets are never shown or editable in the browser.
+5. S12, then 6. S13 per DEVELOPER_PROMPT.md. In S13 also: scrypt and image decoding memory, bundle sizes, backup and restore
+   notes, deploy steps where the owner only replaces .env values, full-history secret scan. Never deploy, never push, no
+   live keys, never touch the owner's Atlas data; use the memory database.
+At the end of each: npm ci in a clean clone, lint, typecheck, test, build, Chrome at 320, 768, 1440. C: is nearly full (354 MB):
+set TEMP, TMP and TMPDIR to a folder of yours on D:. Questions as QUESTION; do not stop the other work for them.

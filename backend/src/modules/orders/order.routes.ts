@@ -84,7 +84,7 @@ export function adminOrderRoutes(config: Config, gateway: PaymentGateway): Route
     res.json({ items: await refundsDue() });
   });
   router.post('/payments/:id/refund', requireRole('super-admin'), async (req, res) => {
-    res.json(await refundPayment(gateway, String(req.params.id), admin(res)));
+    res.json(await refundPayment(gateway, String(req.params.id), admin(res), req.body));
   });
   return router;
 }

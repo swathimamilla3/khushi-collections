@@ -40,12 +40,6 @@ export async function customerForPhone(phone: string): Promise<Customer> {
   return customer;
 }
 
-export async function setBlocked(id: string, blocked: boolean): Promise<void> {
-  const customer = /^[0-9a-f]{24}$/.test(id) ? await CustomerModel.findByIdAndUpdate(id, { blocked }).lean() : null;
-  if (!customer) throw new AppError(404, 'NOT_FOUND', 'The customer does not exist');
-  if (blocked) await endAllSessions('customer', customer._id);
-}
-
 type DeletionStep = (customer: Pick<Customer, '_id' | 'phone'>, session: ClientSession) => Promise<void>;
 const deletionSteps: DeletionStep[] = [];
 

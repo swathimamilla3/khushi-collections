@@ -1,5 +1,6 @@
 import { model, Schema, type Types } from 'mongoose';
 import { AppError } from '../../http/errors.js';
+import { audit } from '../audit/audit.js';
 import { endAllSessions, hashToken, randomToken } from '../auth/session.js';
 import type { Mailer } from '../email/mailer.js';
 import { clearLimit, countHit, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
@@ -55,6 +56,7 @@ export async function confirmReset(token: string, password: string): Promise<voi
   const admin = reset ? await AdminModel.findOne({ _id: reset._id, active: true }).lean() : null;
   if (!admin) throw new AppError(400, 'RESET_INVALID', 'This link is invalid or has expired');
   await AdminModel.updateOne({ _id: admin._id }, { passwordHash: await hashPassword(password) });
+  await audit(null, admin._id, 'admin.password-reset', admin._id.toHexString());
   await endAllSessions('admin', admin._id);
   await clearLimit(signInKey(admin.email));
 }

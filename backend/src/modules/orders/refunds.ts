@@ -1,6 +1,8 @@
 import mongoose, { type Types } from 'mongoose';
+import { z } from 'zod';
 import { isDuplicateKey } from '../../database/duplicates.js';
-import { AppError } from '../../http/errors.js';
+import { AppError, validate } from '../../http/errors.js';
+import { audit } from '../audit/audit.js';
 import { GatewayError, type GatewayRefund, type PaymentGateway } from '../payments/gateway.js';
 import { PaymentModel, type Refund, RefundModel } from '../payments/payment.model.js';
 import { MINUTE } from '../rate-limit/rate-limit.js';
@@ -10,13 +12,20 @@ import { entry } from './stock.js';
 
 const LEASE_MS = MINUTE;
 
+const refundInput = z.object({
+  /** What the administrator was shown: how much goes back, and how often it was tried. */
+  amount: z.number().int().optional(),
+  attempt: z.number().int().optional(),
+});
+
 const notRefundable = () => new AppError(409, 'NOT_REFUNDABLE', 'There is nothing to refund for this payment');
 
 /**
  * Refunds all that is left of a payment. Safe to repeat: there is one refund for each payment, and the provider gets the
  * same key until it certainly refused. Only then may an administrator try again.
  */
-export async function refundPayment(gateway: PaymentGateway, paymentId: string, admin: Types.ObjectId) {
+export async function refundPayment(gateway: PaymentGateway, paymentId: string, admin: Types.ObjectId, input: unknown = {}) {
+  const agreed = validate(refundInput, input ?? {});
   const payment = await PaymentModel.findById(paymentId).lean();
   if (!payment) throw new AppError(404, 'PAYMENT_NOT_FOUND', 'The payment does not exist');
   if (payment.status === 'refunded') return refundView(await RefundModel.findById(paymentId).lean());
@@ -25,13 +34,22 @@ export async function refundPayment(gateway: PaymentGateway, paymentId: string, 
   }
   const amount = payment.amount - payment.amountRefunded;
   if (payment.status !== 'captured' || !payment.settled || amount <= 0) throw notRefundable();
+  const earlier = await RefundModel.findById(paymentId).lean();
+  // Asked for already, also by a request whose answer was lost.
+  if (earlier && (earlier.status !== 'failed' || (agreed.attempt ?? earlier.attempt) !== earlier.attempt)) {
+    await workOnRefund(gateway, paymentId);
+    return refundView(await RefundModel.findById(paymentId).lean());
+  }
+  if ((agreed.amount ?? amount) !== amount) {
+    throw new AppError(409, 'AMOUNT_CHANGED', 'The amount that is left changed. Please check it again');
+  }
   if (gateway.kind === 'none') throw new AppError(503, 'PAYMENT_UNAVAILABLE', 'The payment provider is not set up');
 
   const request = () =>
     mongoose.connection.transaction(async (session) => {
       const now = new Date();
       const before = await RefundModel.findById(paymentId).session(session).lean();
-      if (before && before.status !== 'failed') return;
+      if (before && (before.status !== 'failed' || before.attempt !== earlier?.attempt)) return;
       if (before) {
         await RefundModel.updateOne(
           { _id: paymentId },
@@ -42,6 +60,7 @@ export async function refundPayment(gateway: PaymentGateway, paymentId: string, 
         await RefundModel.create([{ _id: paymentId, order: payment.order, amount, status: 'requested', admin, nextAt: now }], { session });
       }
       await PaymentModel.updateOne({ _id: paymentId }, { $set: { refundDue: null } }, { session });
+      await audit(session, admin, 'payment.refund', paymentId, { amount, attempt: (before?.attempt ?? 0) + 1 });
       const order = await OrderModel.findOne({ charge: paymentId, paymentStatus: 'paid' }).session(session).lean();
       if (!order) return;
       await OrderModel.updateOne(

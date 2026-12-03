@@ -12,6 +12,8 @@ export interface Admin {
   passwordHash: string;
   role: 'super-admin' | 'staff';
   active: boolean;
+  /** Written by every change of administrators, so concurrent changes conflict. */
+  revision: number;
 }
 
 const schema = new Schema<Admin>(
@@ -22,6 +24,7 @@ const schema = new Schema<Admin>(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ['super-admin', 'staff'], required: true },
     active: { type: Boolean, required: true, default: true },
+    revision: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

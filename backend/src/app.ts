@@ -17,6 +17,7 @@ import { catalogueRoutes } from './modules/catalogue/catalogue.routes.js';
 import { accountRoutes, authRoutes, photoRoutes } from './modules/customers/customer.routes.js';
 import { createMailer, type Mailer } from './modules/email/mailer.js';
 import { createGeocoder, type Geocoder } from './modules/location/geocoder.js';
+import { operationsRoutes } from './modules/operations/operations.routes.js';
 import { adminOrderRoutes, checkoutRoutes, mockPaymentRoutes, orderRoutes } from './modules/orders/order.routes.js';
 import { createGateway } from './modules/payments/create.js';
 import type { PaymentGateway } from './modules/payments/gateway.js';
@@ -73,7 +74,7 @@ export function createApp({
   app.use('/api/v1/checkout', checkoutRoutes(config, gateway, geocoder));
   app.use('/api/v1/orders', orderRoutes(config, gateway));
   if (isMock(gateway)) app.use('/api/v1/mock-payments', mockPaymentRoutes(config, gateway));
-  app.use('/api/v1/admin', adminRoutes(config, mailer), adminOrderRoutes(config, gateway));
+  app.use('/api/v1/admin', adminRoutes(config, mailer), operationsRoutes(config, mailer), adminOrderRoutes(config, gateway));
   app.use('/api/v1/home', homeRoutes());
   app.use('/api/v1', catalogueRoutes());
   app.use('/api', notFound);

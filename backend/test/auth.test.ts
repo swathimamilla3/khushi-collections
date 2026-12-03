@@ -14,6 +14,9 @@ import { onCustomerDeletion } from '../src/modules/customers/customer.service.js
 import { OtpModel } from '../src/modules/customers/otp.js';
 import { imageType, PhotoModel } from '../src/modules/customers/photo.js';
 import type { Email } from '../src/modules/email/mailer.js';
+import { operationsRoutes } from '../src/modules/operations/operations.routes.js';
+import { adminOrderRoutes } from '../src/modules/orders/order.routes.js';
+import { noGateway } from '../src/modules/payments/gateway.js';
 import { firebasePhoneProof, type PhoneProof } from '../src/modules/phone/phone.js';
 import { RateModel } from '../src/modules/rate-limit/rate-limit.js';
 import { loadConfig } from '../src/config/config.js';
@@ -578,8 +581,9 @@ const staff = async () =>
 
 /** Every route of the admin API, read from the router itself. */
 function adminEndpoints() {
-  const router: Router = adminRoutes(loadConfig({ NODE_ENV: 'test' }), mailer);
-  return router.stack.flatMap((layer) => {
+  const config = loadConfig({ NODE_ENV: 'test' });
+  const routers: Router[] = [adminRoutes(config, mailer), operationsRoutes(config, mailer), adminOrderRoutes(config, noGateway)];
+  return routers.flatMap((router) => router.stack).flatMap((layer) => {
     const { route } = layer as unknown as { route?: { path: string; methods: Record<string, boolean> } };
     return route ? Object.keys(route.methods).map((method) => [method, route.path] as const) : [];
   });
@@ -593,7 +597,7 @@ describe('customers on the admin API (AC3)', () => {
     const me = await signIn(A);
     const token = me.cookie.split('=')[1] ?? '';
     const endpoints = adminEndpoints().filter(([, path]) => !PUBLIC_ADMIN.includes(path));
-    expect(endpoints.length).toBeGreaterThanOrEqual(2);
+    expect(endpoints.length).toBeGreaterThanOrEqual(16);
     // Also with the customer's token under the name of the admin cookie.
     for (const cookie of [me.cookie, `admin-session=${token}`, `${me.cookie}; admin-session=${token}`]) {
       for (const [method, path] of [...endpoints, ['get', '/'], ['get', '/orders'], ['post', '/products']] as const) {
