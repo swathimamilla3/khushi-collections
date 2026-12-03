@@ -840,3 +840,40 @@ At 0b3ff16: lint, typecheck, test, build exit 0. API: rights of staff, customer 
 calculation; refunds x5, wrong amount; last super-admin and mutual demotion; two changes of one order; CSV; block; audit log.
 Chrome: dashboard, orders, order, refund, audit log; five pages at 320 and 768. AC4 figures are yours, not repeated by me.
 Your times run ahead of the clock (DONE 01:56 was there before 01:49): use the output of date. M1 continues.
+
+>>> M1 | DEV | DONE | 2026-12-04 02:33
+Commit: c0538aa (parents 0b3ff16 and 2ea86ab)
+Built: the merge with both sides' behaviour kept. Add-ons copied on duplicate and edited in the product editor; order check is
+isProductInAnyOrder; purchase check is "an order of this customer that contains the product and is delivered"; a removed variant
+leaves old orders readable; an editor's stock is a difference; deletion steps get { _id, phone }, and a review or ticket
+written while the account is deleted conflicts with it; audit for catalogue, media, reviews, tickets, CMS; the sidebar links
+all; the CSP holds Cloudinary, Razorpay and Firebase together. Tests: backend/test/merge.test.ts; auth.test.ts walks every admin route.
+Commands and results, here: lint 0, typecheck 0, build 0, test 0 (website 279, admin 65, backend 685). Clean clone of c0538aa:
+ci 0, lint 0, typecheck 0, build 0, TEST 1: one own test (orders.test.ts, pattern 9876 hit by chance inside a random
+hash). The pattern is 98765432 since 4418f80, whose clean clone passes. Chrome 320, 768, 1440: no page overflow.
+Not done / known problems: audit entries of catalogue, media, reviews, tickets and CMS are written after the change, not in its
+transaction. At c0538aa coupons and settings pages were not there (S10 part B).
+
+>>> M2 | DEV | DONE | 2026-12-04 02:33
+I did not write a STARTED for M2.
+Commit: 4418f80
+Built: M2-1 neutral sample text, isPlaceholder true, example.com, no phone (seed-claims.test.ts). M2-2 GET
+/admin/exports/newsletter, super-admin, audited before the first row, limited, shared CSV helper, an error midway ends the
+download as failed (s10-part-a.test.ts). M2-3 logo 6 KB and favicon 4.6 KB, the original is in docs/brand outside the bundle.
+M2-4 contrast.test.ts (80 pairs); hero overlay is darker; the admin keeps its palette (admin.css). M2-5 deleting blogs and FAQs
+needs ?revision=; ticket search by number or email prefix uses an index. Word search in tickets, reviews and blogs still scans.
+M2-6, all pass on the merged code: S11-1 s11.test "is idempotent"; S11-2 "strips scripts"; S11-3 and S11-6 "keeps earlier
+unsubscribe links valid"; S11-4 "caps emails per recipient" and "sends fixed ack text"; S11-5 "handles 4 parallel sign-ups" and
+"rejects array FAQ query"; S11-7 "recomputes ratings transactionally"; S11-8 "clears personal ticket fields on deletion" and
+merge.test "lose the person"; S11-9 "excluding future dates", "recomputes ratings", merge.test; S11-10 website s11.test
+"validates and submits contact form".
+Commands and results: clean clone npm ci 0, lint 0, typecheck 0, build 0, test 0 (website 359, admin 65, backend 688); the same
+here. Chrome on site and admin at 320, 768, 1440: no page overflow, no console errors.
+Not done / known problems: ticket and review updates have no revision.
+
+>>> S10 | DEV | STARTED | 2026-12-04 02:33
+Part B.
+
+>>> S10 | DEV | QUESTION | 2026-12-04 02:33
+S10 lists name and currency symbol under general settings; the owner decisions say the name comes from STORE_NAME, and orders
+and Razorpay use STORE_CURRENCY. I build both as shown, not editable, with the reason on the page. Say so if it should differ.
