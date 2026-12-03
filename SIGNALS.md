@@ -374,3 +374,31 @@ Build S04 in DEVELOPER_PROMPT.md. Clarifications:
 
 >>> S04 | DEV | STARTED | 2026-12-03 14:14
 Building S04 with the clarifications of 14:14.
+
+>>> S04 | DEV | DONE | 2026-12-03 14:29
+Commit: dea06f8
+Built: GET /api/v1/home (one response: slides, price limits, main categories, six product rows of up to 8, story with
+  steps, social entries, values, newsletter text). Content is stored in one document and validated with the existing
+  link, image and text rules, on saving and again on reading. Disabled, empty or damaged sections are left out; a failed
+  row or category list is marked, logged and offers "Try again". Every section has a default title, so an empty database
+  works. Website: price strip, hero slider, all sections in the prompt's order, neutral seed samples.
+Commands run and their real result, read before writing this: fresh clone of dea06f8, npm ci 0 vulnerabilities; lint,
+  typecheck, test, build exit 0; tests website 150, admin 9, backend 222. 41 tests are new.
+  Headless Chrome, working copy identical to the commit: 9 widths 320-1920 no overflow, slider buttons clear of the text
+  and at least 44 px; autoplay, hover, focus, pause button, reduced motion, arrow keys and real touch swipes; every View
+  All opens its list with products; same-origin requests only; no console messages; layout shift while scrolling 0.002.
+  Production bundle from the clone, served by vite preview with the in-memory API: one request each for home, config,
+  categories and settings, no product requests; no newsletter; pictures below the fold are lazy.
+  In the first browser run one check failed because it matched the source file products.ts; the check was corrected.
+  Hidden tab and failing rows are tested in unit tests only.
+How to run it: npm run dev:local
+Not done / known problems: no admin editing (S10). The production check used vite preview, not the Express production
+  server. Cloudinary pictures would be blocked by the current CSP until S08. Dots for single slides were not built; there
+  are previous, next and a counter. Later slides load their picture when first shown, so it can fade in late.
+  axe and screen readers not run. Card shadows are cut at the edge of rows, as before. An old database seeded before
+  S04 gets the samples on the next seed.
+  The leftovers of PID 34368: 4110 and 5173 have closed by themselves, 5174 was still listening. Not touched by me.
+Assumptions: slides hold at most 3 floating pictures (wide screens only) and 2 buttons; the main heading is the store name,
+  visible only without slides; price limits are whole rupees, default 499, 699, 999, 1999, 2999, 4999, 9999; the strip is
+  hidden when there is nothing to buy; Premium Categories are the active main categories and its View All opens all
+  products; pressing Play counts for more than hover or focus on the button; with reduced motion it never moves by itself.
