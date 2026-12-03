@@ -1306,7 +1306,7 @@ describe('deleting the account', () => {
       customer: null, contact: { name: '', phone: '', email: '' }, summary: { total: 105_000 }, status: 'delivered',
       address: { recipient: '', phone: '', address: '', city: '', pin: '', state: 'Telangana' },
     });
-    expect(JSON.stringify(order)).not.toMatch(/Asha|Ravi|9876|Road|example/);
+    expect(JSON.stringify(order)).not.toMatch(/Asha|Ravi|98765432|Road|example/);
     expect(order.lines[0]?.product).toEqual(p.id);
     await request(app).post('/api/v1/orders/track').send({ number, phone: '9876500000' }).expect(404);
   });

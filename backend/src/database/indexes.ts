@@ -15,15 +15,21 @@ import { AdminModel } from '../modules/admins/admin.js';
 import { AttributeModel } from '../modules/catalogue/attribute.js';
 import { CategoryModel } from '../modules/catalogue/category.model.js';
 import { ProductModel, SkuModel, VariantModel } from '../modules/catalogue/product.model.js';
+import { AboutPageModel, BlogModel, FaqModel, StaticPageModel } from '../modules/content/content.model.js';
+import { MediaAssetModel } from '../modules/media/media.model.js';
+import { NewsletterKeyModel, NewsletterSubscriberModel } from '../modules/newsletter/newsletter.model.js';
+import { ReviewModel } from '../modules/reviews/review.model.js';
+import { TicketModel } from '../modules/support/ticket.model.js';
 
 /** Creates missing indexes. Uniqueness rules depend on them. */
 export async function ensureIndexes(): Promise<void> {
   const models = [
     AuditModel,
     AddressModel, CustomerModel, OtpModel, PhotoModel, RateModel, ResetModel, SessionModel,
-    AdminModel, AttributeModel, CategoryModel, ProductModel, SkuModel, VariantModel,
     CartModel, CouponModel, CouponUseModel, MergeClaimModel, WelcomeMemoryModel, WishlistModel,
     OrderEmailModel, OrderModel, PaymentModel, RefundModel, ShippingMethodModel, WebhookEventModel,
+    AdminModel, AttributeModel, CategoryModel, ProductModel, SkuModel, VariantModel, MediaAssetModel,
+    StaticPageModel, AboutPageModel, BlogModel, FaqModel, NewsletterKeyModel, NewsletterSubscriberModel, TicketModel, ReviewModel,
   ];
   for (const model of models) await model.createIndexes();
 }

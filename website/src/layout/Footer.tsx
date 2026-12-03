@@ -29,9 +29,16 @@ export function Footer({ data }: { data: StoreData }) {
     <footer className="print:hidden on-dark bg-footer text-line">
       <div className="page-container grid grid-cols-[repeat(auto-fit,minmax(min(14rem,100%),1fr))] gap-10 py-12">
         <div>
-          <p className="font-heading text-2xl font-semibold text-gold">
-            <StoreName />
-          </p>
+          <div className="flex items-center gap-3">
+            <img
+              src="/images/brand-logo.jpg"
+              alt=""
+              className="h-11 w-11 shrink-0 rounded-full border border-gold/60 object-cover shadow-md"
+            />
+            <p className="font-heading text-2xl font-semibold text-gold">
+              <StoreName />
+            </p>
+          </div>
           {data.tagline && <p className="eyebrow mt-2">{data.tagline}</p>}
           {data.description && <p className="mt-4">{data.description}</p>}
           <div className="mt-4 flex gap-3 empty:hidden">

@@ -1,8 +1,15 @@
+import type { Response } from 'express';
 import { type ClientSession, model, Schema, type Types } from 'mongoose';
+import { signedInAdmin } from '../auth/guards.js';
 
 export const ACTIONS = [
   'admin.sign-in', 'admin.password-reset', 'admin.create', 'admin.change', 'customer.block', 'customer.unblock',
   'order.status', 'order.tracking', 'payment.refund', 'export.orders', 'export.transactions',
+  'product.create', 'product.change', 'product.duplicate', 'product.archive', 'product.delete', 'product.stock',
+  'category.create', 'category.change', 'category.delete', 'attribute.create', 'attribute.change', 'attribute.delete',
+  'media.upload', 'media.delete', 'media.cleanup', 'review.approve', 'review.reject', 'review.delete', 'ticket.change',
+  'home.change', 'about.change', 'page.change', 'blog.create', 'blog.change', 'blog.delete', 'faq.create', 'faq.change', 'faq.delete',
+  'export.newsletter',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -14,7 +21,7 @@ export interface AuditEntry {
   at: Date;
   admin: Types.ObjectId;
   action: Action;
-  /** The id of what was changed: an order number, a payment, a customer or an administrator. */
+  /** The id of what was changed: an order number, a payment, a product, a page. */
   target: string | null;
   details: Details;
 }
@@ -57,4 +64,9 @@ export async function audit(
   details: Details = {},
 ): Promise<void> {
   await AuditModel.create([{ at: new Date(), admin, action, target, details }], session ? { session } : {});
+}
+
+/** For changes without a transaction of their own: written after the change, before the answer. */
+export function record(res: Response, action: Action, target: string | null, details: Details = {}): Promise<void> {
+  return audit(null, signedInAdmin(res).admin._id, action, target, details);
 }

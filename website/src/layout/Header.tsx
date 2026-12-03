@@ -24,12 +24,17 @@ export function Header({ data }: { data: StoreData }) {
   );
 
   return (
-    <header className="print:hidden sticky top-0 z-20 border-b border-line bg-cream">
+    <header className="print:hidden sticky top-0 z-20 border-b border-line/80 bg-cream/85 backdrop-blur-xl">
       <div className="page-container flex min-h-16 items-center py-2 max-sm:px-1 sm:gap-1 lg:gap-8">
         <IconButton label="Open menu" onClick={() => setMenuOpen(true)} className="sm:-ml-2 lg:hidden">
           <Menu aria-hidden />
         </IconButton>
-        <Link to={paths.home} className="flex min-h-11 min-w-0 flex-1 items-center font-heading text-[clamp(0.75rem,0.1rem+3.3vw,1.125rem)] leading-tight font-semibold max-sm:tracking-tight lg:max-w-72 lg:flex-none lg:text-2xl">
+        <Link to={paths.home} className="group flex min-h-11 min-w-0 flex-1 items-center gap-2.5 font-heading text-[clamp(0.75rem,0.1rem+3.3vw,1.125rem)] leading-tight font-semibold max-sm:tracking-tight lg:max-w-80 lg:flex-none lg:text-2xl">
+          <img
+            src="/images/brand-logo.jpg"
+            alt=""
+            className="h-9 w-9 shrink-0 rounded-full border border-gold/50 object-cover shadow-sm transition-transform duration-300 group-hover:scale-105 sm:h-10 sm:w-10"
+          />
           {/* Two lines on phones, where the icons leave little room. */}
           <span className="line-clamp-2 min-w-0 sm:line-clamp-1">
             <StoreName />

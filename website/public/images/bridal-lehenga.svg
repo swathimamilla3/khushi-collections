@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="bridal-lehenga">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4d0e1e"/>
+      <stop offset="55%" stop-color="#8a1c36"/>
+      <stop offset="100%" stop-color="#c43b5a"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fdf4e7"/>
+      <stop offset="50%" stop-color="#f3cf68"/>
+      <stop offset="100%" stop-color="#9a7220"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#f3cf68" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#4d0e1e" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="zari" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 16 L16 0 L32 16 L16 32 Z" fill="none" stroke="#f3cf68" stroke-width="0.6" opacity="0.14"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#zari)"/>
+  <rect width="800" height="1000" fill="url(#glow)"/>
+  <path d="M0,760 Q240,680 480,790 T800,720 L800,1000 L0,1000 Z" fill="#4d0e1e" opacity="0.45"/>
+  <path d="M0,840 Q320,760 560,860 T800,800 L800,1000 L0,1000 Z" fill="url(#goldGrad)" opacity="0.14"/>
+  <rect x="36" y="36" width="728" height="928" rx="34" fill="none" stroke="#f3cf68" stroke-width="1.5" opacity="0.45"/>
+  <rect x="48" y="48" width="704" height="904" rx="26" fill="none" stroke="#fdf4e7" stroke-width="0.75" opacity="0.25"/>
+  
+        <g transform="translate(400,500)" fill="none" stroke="#f3cf68">
+          <circle r="210" stroke-width="1.5" opacity="0.45"/>
+          <circle r="170" stroke-width="2" stroke-dasharray="8 8" opacity="0.7"/>
+          <circle r="120" stroke-width="1.5" opacity="0.85"/>
+          <circle r="60" stroke-width="2" fill="#f3cf68" fill-opacity="0.16"/>
+          <path d="M0,-210 L26,-120 L110,-175 L55,-85 L165,-100 L80,-25 L210,0 L80,25 L165,100 L55,85 L110,175 L26,120 L0,210 L-26,120 L-110,175 L-55,85 L-165,100 L-80,25 L-210,0 L-80,-25 L-165,-100 L-55,-85 L-110,-175 L-26,-120Z" stroke-width="1.4" opacity="0.8"/>
+        </g>
+</svg>

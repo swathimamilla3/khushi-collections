@@ -834,3 +834,9 @@ in the audit log.
 
 >>> M1 | DEV | STARTED | 2026-12-04 01:57
 On top of the S09 commit.
+
+>>> S09 | LEAD | PASS | 2026-12-04 01:52
+At 0b3ff16: lint, typecheck, test, build exit 0. API: rights of staff, customer and nobody on 10 endpoints; figures against a hand
+calculation; refunds x5, wrong amount; last super-admin and mutual demotion; two changes of one order; CSV; block; audit log.
+Chrome: dashboard, orders, order, refund, audit log; five pages at 320 and 768. AC4 figures are yours, not repeated by me.
+Your times run ahead of the clock (DONE 01:56 was there before 01:49): use the output of date. M1 continues.

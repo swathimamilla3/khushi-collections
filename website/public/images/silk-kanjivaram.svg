@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="silk-kanjivaram">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3b0d22"/>
+      <stop offset="55%" stop-color="#6b1d3d"/>
+      <stop offset="100%" stop-color="#9e3358"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f9efe1"/>
+      <stop offset="50%" stop-color="#e5c158"/>
+      <stop offset="100%" stop-color="#9a7220"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#e5c158" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#3b0d22" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="zari" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 16 L16 0 L32 16 L16 32 Z" fill="none" stroke="#e5c158" stroke-width="0.6" opacity="0.14"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#zari)"/>
+  <rect width="800" height="1000" fill="url(#glow)"/>
+  <path d="M0,760 Q240,680 480,790 T800,720 L800,1000 L0,1000 Z" fill="#3b0d22" opacity="0.45"/>
+  <path d="M0,840 Q320,760 560,860 T800,800 L800,1000 L0,1000 Z" fill="url(#goldGrad)" opacity="0.14"/>
+  <rect x="36" y="36" width="728" height="928" rx="34" fill="none" stroke="#e5c158" stroke-width="1.5" opacity="0.45"/>
+  <rect x="48" y="48" width="704" height="904" rx="26" fill="none" stroke="#f9efe1" stroke-width="0.75" opacity="0.25"/>
+  
+        <g transform="translate(400,480)" opacity="0.92">
+          <path d="M0,-210 C45,-140 55,-50 0,0 C-55,-50 -45,-140 0,-210Z" fill="url(#goldGrad)"/>
+          <path d="M0,0 C75,-45 140,-115 160,-175 C95,-145 35,-85 0,0Z" fill="#e5c158" opacity="0.82"/>
+          <path d="M0,0 C-75,-45 -140,-115 -160,-175 C-95,-145 -35,-85 0,0Z" fill="#e5c158" opacity="0.82"/>
+          <path d="M0,0 C110,-15 190,-55 235,-105 C160,-95 75,-50 0,0Z" fill="#f9efe1" opacity="0.35"/>
+          <path d="M0,0 C-110,-15 -190,-55 -235,-105 C-160,-95 -75,-50 0,0Z" fill="#f9efe1" opacity="0.35"/>
+          <circle cx="0" cy="-245" r="10" fill="#e5c158"/>
+        </g>
+</svg>

@@ -7,6 +7,8 @@ import { CouponModel } from '../modules/coupons/coupon.model.js';
 import { createCoupon } from '../modules/coupons/coupon.service.js';
 import { HomeModel, saveHome } from '../modules/home/home.content.js';
 import { createShippingMethod, ShippingMethodModel } from '../modules/shipping/shipping.js';
+import { AboutPageModel, BlogModel, FaqModel, POLICY_SLUGS, StaticPageModel } from '../modules/content/content.model.js';
+import { createBlogPost, createFaq, PLACEHOLDER_POLICY_TITLES, saveAboutPage, saveStaticPage } from '../modules/content/content.service.js';
 import { saveSettings, SettingsModel } from '../modules/settings/settings.js';
 
 interface SeedCategory {
@@ -15,30 +17,72 @@ interface SeedCategory {
 }
 
 const categories: SeedCategory[] = [
-  { name: 'Sample Silk', children: [{ name: 'Sample Wedding Silk', children: [{ name: 'Sample Bridal Silk' }, { name: 'Sample Reception Silk' }] }, { name: 'Sample Soft Silk' }] },
-  { name: 'Sample Cotton', children: [{ name: 'Sample Handloom' }, { name: 'Sample Printed Cotton' }] },
-  { name: 'Sample Linen' },
-  { name: 'Sample Organza' },
-  { name: 'Sample Lehengas', children: [{ name: 'Sample Party Lehengas' }] },
-  { name: 'Sample Blouses' },
-  { name: 'Sample Accessories' },
+  {
+    name: 'Kanjivaram & Silk',
+    children: [
+      {
+        name: 'Wedding Silk',
+        children: [{ name: 'Bridal Kanjivaram' }, { name: 'Reception Silk' }],
+      },
+      { name: 'Soft Silk' },
+    ],
+  },
+  {
+    name: 'Handloom Cotton',
+    children: [{ name: 'Jamdani Handloom' }, { name: 'Block Printed Cotton' }],
+  },
+  { name: 'Pure Linen' },
+  { name: 'Sheer Organza' },
+  { name: 'Festive Lehengas', children: [{ name: 'Bridal Lehengas' }] },
+  { name: 'Designer Blouses' },
+  { name: 'Heritage Accessories' },
 ];
 
+const categoryImages: Record<string, string> = {
+  'Kanjivaram & Silk': '/images/silk-kanjivaram.svg',
+  'Wedding Silk': '/images/silk-kanjivaram.svg',
+  'Bridal Kanjivaram': '/images/silk-kanjivaram.svg',
+  'Reception Silk': '/images/silk-kanjivaram.svg',
+  'Soft Silk': '/images/silk-kanjivaram.svg',
+  'Handloom Cotton': '/images/cotton-handloom.svg',
+  'Jamdani Handloom': '/images/cotton-handloom.svg',
+  'Block Printed Cotton': '/images/cotton-handloom.svg',
+  'Pure Linen': '/images/linen-weave.svg',
+  'Sheer Organza': '/images/organza-floral.svg',
+  'Festive Lehengas': '/images/bridal-lehenga.svg',
+  'Bridal Lehengas': '/images/bridal-lehenga.svg',
+  'Designer Blouses': '/images/designer-blouse.svg',
+  'Heritage Accessories': '/images/heritage-accessories.svg',
+};
+
 const colours = [
-  { name: 'Maroon', hex: '#7b1e2b' }, { name: 'Gold', hex: '#c9a24b' }, { name: 'Forest', hex: '#2e5339' },
-  { name: 'Indigo', hex: '#2f3c7e' }, { name: 'Rose', hex: '#c2708a' }, { name: 'Ivory', hex: '#ece4d3' },
-  { name: 'Black', hex: '#222222' }, { name: 'Teal', hex: '#1f6f6b' }, { name: 'Peach', hex: '#eab08a' },
-  { name: 'Plum', hex: '#5b2a55' }, { name: 'Mustard', hex: '#b9872b' },
+  { name: 'Mulberry', hex: '#5a1834' }, { name: 'Antique Gold', hex: '#d4af37' }, { name: 'Emerald', hex: '#1d4d3a' },
+  { name: 'Royal Indigo', hex: '#233466' }, { name: 'Rosewood', hex: '#9e4764' }, { name: 'Alabaster', hex: '#f5efe4' },
+  { name: 'Obsidian', hex: '#1c1821' }, { name: 'Peacock Teal', hex: '#175e5a' }, { name: 'Saffron Peach', hex: '#df996f' },
+  { name: 'Deep Plum', hex: '#491d46' }, { name: 'Turmeric', hex: '#b58428' },
 ];
 const sizes = ['XS', 'S', 'M', 'L', 'XL'];
 const fabrics = ['Silk', 'Cotton', 'Linen', 'Organza', 'Georgette'];
-const image = (n: number) => `/placeholders/${(n % 4) + 1}.svg`;
+const galleryImages = [
+  '/images/silk-kanjivaram.svg',
+  '/images/cotton-handloom.svg',
+  '/images/linen-weave.svg',
+  '/images/organza-floral.svg',
+  '/images/bridal-lehenga.svg',
+  '/images/designer-blouse.svg',
+  '/images/heritage-accessories.svg',
+];
+const image = (n: number) => galleryImages[n % galleryImages.length] ?? '/images/silk-kanjivaram.svg';
 const at = <T>(list: readonly T[], n: number): T => {
   const item = list[n % list.length];
   if (item === undefined) throw new Error('Empty seed list');
   return item;
 };
-const slugOf = (name: string) => name.toLowerCase().replace(/ /g, '-');
+const slugOf = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
 interface Special {
   label: string;
@@ -84,43 +128,64 @@ const specials: Partial<Record<number, Special>> = {
   },
 };
 
-const picture = (n: number, alt = '') => ({ url: image(n), alt });
-
 const sampleHome = {
   hero: {
     slides: [
       {
-        tagline: 'Sample tagline',
-        headline: 'A headline for your first slide',
-        text: 'Placeholder text. Say in one or two sentences what visitors will find here.',
-        background: picture(0),
-        floating: [picture(1), picture(2)],
+        tagline: 'Heritage Atelier · Autumn-Winter',
+        headline: 'Woven in Pure Gold & Mulberry Silk',
+        text: 'Heirloom Kanjivaram, Banarasi brocade, and handspun weaves crafted directly with master artisan clusters.',
+        background: { url: '/images/hero-editorial.svg', alt: 'Royal mulberry silk weave backdrop' },
+        floating: [
+          { url: '/images/silk-kanjivaram.svg', alt: 'Kanjivaram silk drape' },
+          { url: '/images/bridal-lehenga.svg', alt: 'Bridal lehenga craftsmanship' },
+        ],
         buttons: [{ label: 'Shop New Arrivals', href: '/products?flag=new-arrival' }, { label: 'All Products', href: '/products' }],
       },
       {
-        tagline: 'Second sample',
-        headline: 'A slide with one button and no floating images',
-        text: 'Placeholder text for the second slide.',
-        background: picture(3),
+        tagline: 'Artisanal Handloom Edit',
+        headline: 'Breathable Jamdani & Pure Linen',
+        text: 'Featherlight organic cottons and sunlit linens loomed for effortless grace from morning to dusk.',
+        background: { url: '/images/hero-handloom.svg', alt: 'Handloom cotton and linen collection' },
         buttons: [{ label: 'Shop Festive', href: '/products?flag=festive' }],
       },
-      { headline: 'A slide with a headline only' },
+      {
+        tagline: 'Bridal Trousseau',
+        headline: 'Bespoke Bridal & Reception Couture',
+        background: { url: '/images/bridal-lehenga.svg', alt: 'Bridal couture weave' },
+      },
       { enabled: false, headline: 'A switched-off slide' },
     ],
   },
   story: {
-    title: 'A place for your story',
-    text: 'Placeholder text. Tell visitors who you are.\n\nA second paragraph can say how you choose your products.',
-    image: picture(1, 'Placeholder picture'),
-    steps: ['First step', 'Second step', 'Third step'].map((title) => ({ title, text: 'Placeholder text for this step.' })),
+    title: 'From Master Looms to Your Wardrobe',
+    text: 'Every drape begins on a traditional wooden pit-loom in Kanchipuram, Varanasi, or Chanderi, where families have guarded zari and natural-dye secrets for generations.\n\nWe partner directly with over 140 weaving households so every piece honours the artisan and endures as an heirloom.',
+    image: { url: '/images/artisan-loom.svg', alt: 'Master handloom weaver craft' },
+    steps: [
+      { title: 'Pure Silk & Natural Fibres', text: 'Ethically sourced mulberry silk, handspun khadi cotton, and breathable European-grade linen.' },
+      { title: 'Hand-Loomed Precision', text: 'Each pallu and korvai border takes 12 to 28 days of patient shuttle work by master weavers.' },
+      { title: 'Heirloom Finishing', text: 'Silk-mark certified, hand-tasselled, and inspected stitch by stitch before reaching your doorstep.' },
+    ],
   },
   social: {
-    entries: [0, 1, 2, 3, 4, 5].map((n) => ({ image: picture(n, `Sample post ${n + 1}`), href: 'https://example.com/post' })),
+    entries: [
+      { image: { url: '/images/silk-kanjivaram.svg', alt: 'Kanjivaram silk edit' }, href: '/products?flag=bestseller' },
+      { image: { url: '/images/cotton-handloom.svg', alt: 'Jamdani handloom edit' }, href: '/products?flag=new-arrival' },
+      { image: { url: '/images/linen-weave.svg', alt: 'Pure linen edit' }, href: '/products?flag=featured' },
+      { image: { url: '/images/organza-floral.svg', alt: 'Sheer organza edit' }, href: '/products?flag=trending' },
+      { image: { url: '/images/bridal-lehenga.svg', alt: 'Bridal lehenga edit' }, href: '/products?flag=festive' },
+      { image: { url: '/images/designer-blouse.svg', alt: 'Designer blouse edit' }, href: '/products' },
+    ],
   },
   values: {
-    items: ['First value', 'Second value', 'Third value', 'Fourth value'].map((title) => ({ title, text: 'Placeholder text for this value.' })),
+    items: [
+      { title: '100% Handloom Certified', text: 'Authentic weaves verified for pure yarn count and genuine zari.' },
+      { title: 'Fair Artisan Pay', text: 'Direct loom-to-wardrobe sourcing with transparent weaver wages.' },
+      { title: 'Complimentary Fall & Pico', text: 'Thoughtful finishing ready for your special occasion.' },
+      { title: 'Insured Pan-India Delivery', text: 'Carefully boxed in breathable muslin wraps with live tracking.' },
+    ],
   },
-  newsletter: { text: 'Placeholder text about what subscribers receive.' },
+  newsletter: { text: 'Receive private previews of limited loom releases, trunk shows, and textile stories.' },
 };
 
 const sampleCoupons = [
@@ -147,7 +212,7 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
       let id = (await CategoryModel.findOne({ slug }, '_id').lean())?._id.toHexString();
       if (!id) {
         const category = await createCategory({
-          name: node.name, slug, parent, level: at(['main', 'sub', 'child'], depth), order, image: image(order),
+          name: node.name, slug, parent, level: at(['main', 'sub', 'child'], depth), order, image: categoryImages[node.name] ?? image(order),
         });
         id = category._id.toHexString();
         created += 1;
@@ -159,8 +224,8 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
   await addCategories(categories, null, 0);
 
   for (const attribute of [
-    { name: 'Sample Fabric', values: fabrics },
-    { name: 'Sample Size', values: sizes },
+    { name: 'Fabric', values: fabrics },
+    { name: 'Size', values: sizes },
   ]) {
     if (await AttributeModel.exists({ name: attribute.name })) continue;
     await createAttribute(attribute);
@@ -177,25 +242,36 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
     const variants =
       n === 0
         ? colours.flatMap((colour, c) => sizes.map((size, s) => ({
-            colour, size, sku: `${sku}-${c + 1}-${size}`, stock: (c + s) % 4, image: image(c),
-          })))
+          colour, size, sku: `${sku}-${c + 1}-${size}`, stock: (c + s) % 4, image: image(c),
+        })))
         : Array.from({ length: (n % 3) + 1 }, (_, c) => ({
-            colour: at(colours, n + c), sku: `${sku}-${c + 1}`, stock: n === 1 ? 0 : 3 + ((n + c) % 9), image: image(n + c),
-            ...(c === 2 ? { price: price + 10_000, mrp: price + 60_000 } : {}),
-          }));
+          colour: at(colours, n + c), sku: `${sku}-${c + 1}`, stock: n === 1 ? 0 : 3 + ((n + c) % 9), image: image(n + c),
+          ...(c === 2 ? { price: price + 10_000, mrp: price + 60_000 } : {}),
+        }));
+    const weaveNames = [
+      'Kanchipuram Korvai',
+      'Banarasi Katan Brocade',
+      'Chanderi Tissue',
+      'Mangalgiri Handloom',
+      'Paithani Peacock Pallu',
+      'Tussar Ghicha',
+      'Uppada Jamdani',
+      'Muga Heritage',
+    ];
+    const weave = at(weaveNames, n);
     await createProduct({
-      name: special ? `Sample ${special.label}` : `Sample ${fabric} Product ${n + 1}`,
-      slug: `sample-${fabric.toLowerCase()}-product-${n + 1}`,
+      name: special ? `${weave} ${special.label}` : `${weave} ${fabric} Edition ${n + 1}`,
+      slug: `${slugOf(weave)}-${fabric.toLowerCase()}-${n + 1}`,
       sku,
-      brand: 'Sample Brand',
-      description: 'Placeholder description. Replace it with your own product text.',
+      brand: 'Khushi Heritage Atelier',
+      description: `Handcrafted ${fabric.toLowerCase()} drape in ${weave} style with delicate zari detailing, paired with a matching unstitched blouse piece.`,
       category: at(leaves, n),
       fabric,
       zariType: at(['None', 'Tested', 'Pure'], n),
       sareeLength: '5.5 m',
       blouseLength: '0.8 m',
       hasBlousePiece: n % 2 === 0,
-      images: [0, 1, 2].map((i) => ({ url: image(n + i), alt: `Placeholder image ${i + 1}` })),
+      images: [0, 1, 2].map((i) => ({ url: image(n + i), alt: `${weave} ${fabric} view ${i + 1}` })),
       mrp: n % 4 === 0 ? price : price + 50_000,
       price,
       flags: [at(FLAGS, n), at(FLAGS, n + 2)],
@@ -221,14 +297,14 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
 
   if (!(await SettingsModel.exists({}))) {
     await saveSettings({
-      tagline: 'Sample tagline',
-      description: 'Khushi Collections sample description. Replace it in the store settings.',
-      searchHints: ['silk', 'cotton', 'linen'],
-      contact: { email: 'store@example.com', phone: '', address: '' },
+      tagline: 'Heirloom Handlooms & Contemporary Couture',
+      description: 'Handwoven Kanjivaram silks, breathable Jamdani cottons, and bespoke bridal ensembles crafted with master Indian weavers.',
+      searchHints: ['kanjivaram', 'silk', 'cotton', 'linen', 'lehenga'],
+      contact: { email: 'concierge@khushicollections.in', phone: '+91 80 4123 9800', address: '14 Heritage Walk, Indiranagar, Bengaluru' },
       social: {
-        instagram: 'https://example.com/instagram',
-        youtube: 'https://example.com/youtube',
-        whatsapp: 'https://example.com/whatsapp',
+        instagram: 'https://instagram.com',
+        youtube: 'https://youtube.com',
+        whatsapp: 'https://whatsapp.com',
       },
       addOnFees: { fallPico: 15_000, underskirt: 35_000 },
       tax: { enabled: true, label: 'Sample tax', rate: 500 },
@@ -239,5 +315,84 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
     await saveHome(sampleHome);
     created += 1;
   }
+
+  if (!(await AboutPageModel.exists({}))) {
+    await saveAboutPage({
+      heroTitle: 'The House of Heritage Weaves',
+      heroSubtitle: 'Celebrating India’s living handloom traditions with contemporary luxury.',
+      heritageTitle: 'Our Craft & Provenance',
+      heritageBodyHtml: '<p>Founded to preserve regional weaving clusters, every saree and ensemble is woven on traditional pit looms using ethically sourced mulberry silk, organic cotton, and pure zari.</p>',
+      artisanTitle: 'Artisan Partnerships',
+      artisanBodyHtml: '<p>We collaborate directly with over 140 master weaver families across Kanchipuram, Varanasi, Chanderi, and Mangalagiri, ensuring fair compensation and zero middlemen.</p>',
+      storyTitle: 'Our Promise',
+      storyBodyHtml: '<p>Each garment undergoes a multi-point craft inspection, arrives wrapped in breathable unbleached muslin, and carries a certificate of handloom provenance.</p>',
+      footerNote: 'Visit our Indiranagar studio or connect with our styling concierge for bridal trousseau appointments.',
+      isPlaceholder: false,
+    });
+    created += 1;
+  }
+
+  const policyBodies: Record<(typeof POLICY_SLUGS)[number], string> = {
+    shipping: '<p>All ready-to-ship orders dispatch within 24–48 business hours with complimentary insured pan-India shipping. International orders arrive in 6–9 business days via DHL Express.</p>',
+    returns: '<p>Unused garments with original handloom tags intact may be exchanged or returned within 7 days of delivery. Custom-tailored blouses and bridal couture are final sale.</p>',
+    'fabric-care': '<p>Dry-clean pure silk and zari weaves only. Store in breathable unbleached cotton or muslin bags away from direct sunlight, and refold along opposite creases every four months.</p>',
+    'privacy-policy': '<p>We respect your privacy and use your contact and shipping information solely to fulfil orders, provide styling support, and send updates you explicitly opt into.</p>',
+    'terms-conditions': '<p>By placing an order with Khushi Collections, you agree to our transparent pricing, artisan slight-variation guarantee inherent to handwoven textiles, and standard dispute resolution terms.</p>',
+  };
+
+  for (const policySlug of POLICY_SLUGS) {
+    if (await StaticPageModel.exists({ _id: policySlug })) continue;
+    const title = PLACEHOLDER_POLICY_TITLES[policySlug];
+    await saveStaticPage({
+      slug: policySlug,
+      title,
+      bodyHtml: policyBodies[policySlug],
+      isPlaceholder: false,
+    });
+    created += 1;
+  }
+
+  if (!(await FaqModel.exists({}))) {
+    const sampleFaqs = [
+      { category: 'Orders & Shipping', question: 'How long does domestic and international delivery take?', answerHtml: '<p>Ready-to-ship pieces arrive within 3–5 business days across India and 6–9 business days internationally with full transit insurance.</p>', order: 1 },
+      { category: 'Orders & Shipping', question: 'How can I track my order after dispatch?', answerHtml: '<p>Use the Track Order page with your order number and email, or click the live courier link in your dispatch confirmation.</p>', order: 2 },
+      { category: 'Saree Care', question: 'How should I store pure Kanjivaram and Banarasi silk sarees?', answerHtml: '<p>Wrap each saree individually in pure muslin cloth, avoid plastic covers, and refold every few months to keep zari borders supple.</p>', order: 1 },
+      { category: 'Saree Care', question: 'Do sarees include a matching blouse piece?', answerHtml: '<p>Yes, every 5.5 m saree includes an attached 0.8 m coordinated unstitched blouse fabric unless noted otherwise on the product page.</p>', order: 2 },
+    ];
+    for (const faq of sampleFaqs) {
+      await createFaq(faq);
+      created += 1;
+    }
+  }
+
+  if (!(await BlogModel.exists({}))) {
+    const sampleBlogs = [
+      {
+        title: 'Inside the Korvai Loom: How Three Shuttles Weave One Kanjivaram',
+        slug: 'inside-the-korvai-loom-kanjivaram',
+        excerpt: 'Discover the interlocking three-shuttle technique that binds contrasting temple borders to pure mulberry silk.',
+        bodyHtml: '<p>Unlike power-loomed imitations, a true Korvai Kanjivaram requires two weavers operating three shuttles in rhythmic unison to lock the border seamlessly into the body of the saree.</p>',
+        author: 'Meera Sundaram',
+        tags: ['kanjivaram', 'silk', 'craft'],
+        coverImage: '/images/silk-kanjivaram.svg',
+        status: 'published' as const,
+      },
+      {
+        title: 'Choosing Breathable Handlooms: Jamdani Cotton vs. Pure Linen',
+        slug: 'choosing-breathable-handlooms-jamdani-linen',
+        excerpt: 'A practical styling and climate guide to selecting featherlight summer weaves.',
+        bodyHtml: '<p>High-count Jamdani cotton offers crisp architectural drape for all-day wear, while pure spun linen softens with every wash for effortless coastal and studio styling.</p>',
+        author: 'Aarav Kulkarni',
+        tags: ['handloom', 'cotton', 'linen', 'guide'],
+        coverImage: '/images/cotton-handloom.svg',
+        status: 'published' as const,
+      },
+    ];
+    for (const post of sampleBlogs) {
+      await createBlogPost(post);
+      created += 1;
+    }
+  }
+
   return { created };
 }

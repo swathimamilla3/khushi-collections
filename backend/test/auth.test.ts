@@ -19,6 +19,13 @@ import { adminOrderRoutes } from '../src/modules/orders/order.routes.js';
 import { noGateway } from '../src/modules/payments/gateway.js';
 import { firebasePhoneProof, type PhoneProof } from '../src/modules/phone/phone.js';
 import { RateModel } from '../src/modules/rate-limit/rate-limit.js';
+import { adminCatalogueRoutes } from '../src/modules/catalogue/admin-catalogue.routes.js';
+import { adminContentRoutes } from '../src/modules/content/admin-content.routes.js';
+import { mediaUploadRoutes } from '../src/modules/media/media.routes.js';
+import { createUnavailableStorage } from '../src/modules/media/storage.js';
+import { adminNewsletterRoutes } from '../src/modules/newsletter/newsletter.routes.js';
+import { adminReviewRoutes } from '../src/modules/reviews/review.routes.js';
+import { adminSupportRoutes } from '../src/modules/support/ticket.routes.js';
 import { loadConfig } from '../src/config/config.js';
 import { testApp } from './helpers.js';
 import { useDatabase } from './with-database.js';
@@ -73,9 +80,9 @@ interface Client {
 }
 
 function as({ cookie, csrf }: Client, to: Express = app) {
-  const call = (method: 'get' | 'post' | 'put' | 'delete') => (path: string) =>
+  const call = (method: 'get' | 'post' | 'put' | 'patch' | 'delete') => (path: string) =>
     request(to)[method](`/api/v1${path}`).set('Cookie', cookie).set('X-CSRF-Token', csrf);
-  return { get: call('get'), post: call('post'), put: call('put'), del: call('delete') };
+  return { get: call('get'), post: call('post'), put: call('put'), patch: call('patch'), del: call('delete') };
 }
 
 async function signIn(phone: string): Promise<Client> {
@@ -582,11 +589,18 @@ const staff = async () =>
 /** Every route of the admin API, read from the router itself. */
 function adminEndpoints() {
   const config = loadConfig({ NODE_ENV: 'test' });
-  const routers: Router[] = [adminRoutes(config, mailer), operationsRoutes(config, mailer), adminOrderRoutes(config, noGateway)];
-  return routers.flatMap((router) => router.stack).flatMap((layer) => {
-    const { route } = layer as unknown as { route?: { path: string; methods: Record<string, boolean> } };
-    return route ? Object.keys(route.methods).map((method) => [method, route.path] as const) : [];
-  });
+  const storage = createUnavailableStorage();
+  const routers: [string, Router][] = [
+    ['', adminRoutes(config, mailer)], ['', operationsRoutes(config, mailer)], ['', adminOrderRoutes(config, noGateway)],
+    ['', adminCatalogueRoutes(storage)], ['/content', adminContentRoutes(storage)], ['/reviews', adminReviewRoutes()],
+    ['/support', adminSupportRoutes()], ['/newsletter', adminNewsletterRoutes()], ['/media', mediaUploadRoutes(config, storage)],
+  ];
+  return routers.flatMap(([prefix, router]) =>
+    router.stack.flatMap((layer) => {
+      const { route } = layer as unknown as { route?: { path: string; methods: Record<string, boolean> } };
+      return route ? Object.keys(route.methods).map((method) => [method, `${prefix}${route.path}`] as const) : [];
+    }),
+  );
 }
 
 const PUBLIC_ADMIN = ['/auth/session', '/auth/sign-in', '/auth/password-reset/request', '/auth/password-reset/confirm'];
@@ -597,7 +611,7 @@ describe('customers on the admin API (AC3)', () => {
     const me = await signIn(A);
     const token = me.cookie.split('=')[1] ?? '';
     const endpoints = adminEndpoints().filter(([, path]) => !PUBLIC_ADMIN.includes(path));
-    expect(endpoints.length).toBeGreaterThanOrEqual(16);
+    expect(endpoints.length).toBeGreaterThanOrEqual(55);
     // Also with the customer's token under the name of the admin cookie.
     for (const cookie of [me.cookie, `admin-session=${token}`, `${me.cookie}; admin-session=${token}`]) {
       for (const [method, path] of [...endpoints, ['get', '/'], ['get', '/orders'], ['post', '/products']] as const) {

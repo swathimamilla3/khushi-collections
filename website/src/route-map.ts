@@ -33,5 +33,6 @@ export const successPath = result('/payment/success');
 export const failurePath = result('/payment/failure');
 
 export const productPath = (slug: string) => `/product/${slug}`;
+export const blogPath = (slug: string) => `/blog/${slug}`;
 export const categoryPath = (slug: string) => withQuery('category', slug);
 export const searchPath = (term: string) => withQuery('search', term);

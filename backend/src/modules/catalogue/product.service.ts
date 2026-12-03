@@ -2,8 +2,7 @@ import mongoose, { type QueryFilter, type SortOrder } from 'mongoose';
 import { z } from 'zod';
 import { unique } from '../../database/duplicates.js';
 import { AppError, validate } from '../../http/errors.js';
-import { CategoryModel } from './category.model.js';
-import { categoryPath, publicCategoryIds } from './category.service.js';
+import { categoryPath, claimCategory, publicCategoryIds } from './category.service.js';
 import { assetUrl, money, multilineText, objectId, requiredText, sku, slug, slugFrom, text } from './fields.js';
 import { pricingSettings } from '../settings/settings.js';
 import { offeredAddOns } from './add-ons.js';
@@ -69,7 +68,7 @@ export async function createProduct(input: unknown): Promise<Product> {
   );
 
   return mongoose.connection.transaction(async (session) => {
-    if (data.category && !(await CategoryModel.exists({ _id: data.category }).session(session))) {
+    if (!(await claimCategory(data.category, session))) {
       throw new AppError(400, 'INVALID_CATEGORY', 'The category does not exist');
     }
     const product = new ProductModel({
@@ -148,7 +147,7 @@ async function toCards(products: readonly Pick<Product, CardField>[]) {
     mrp: p.mrp,
     flags: p.flags,
     rating: p.rating,
-    image: p.images[0] ?? null,
+    image: p.images[0] ? { url: p.images[0].url, alt: p.images[0].alt } : null,
     inStock: inStock.has(p._id.toHexString()),
   }));
 }
@@ -222,7 +221,7 @@ export async function getProduct(productSlug: unknown) {
     sareeLength: product.sareeLength,
     blouseLength: product.blouseLength,
     hasBlousePiece: product.hasBlousePiece,
-    images: product.images,
+    images: product.images.map(({ url, alt }) => ({ url, alt })),
     videoUrl: product.videoUrl ?? null,
     price: product.price,
     mrp: product.mrp,

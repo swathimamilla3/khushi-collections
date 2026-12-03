@@ -40,6 +40,7 @@ export function securityHeaders(config: Config): RequestHandler {
   const firebase = config.otp.provider === 'firebase';
   // Razorpay's window is a frame. Its documentation names only the script's address; the others were observed.
   const razorpay = config.payment.provider === 'razorpay';
+  const cloudinary = config.storage.provider === 'cloudinary';
   const captcha = ['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/'];
   const frames = [
     ...(firebase ? ['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/'] : []),
@@ -55,7 +56,7 @@ export function securityHeaders(config: Config): RequestHandler {
         scriptSrc: ["'self'", ...(firebase ? captcha : []), ...(razorpay ? ['https://checkout.razorpay.com'] : [])],
         scriptSrcAttr: ["'none'"],
         styleSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:'],
+        imgSrc: ["'self'", 'data:', ...(cloudinary ? ['https://res.cloudinary.com'] : [])],
         fontSrc: ["'self'"],
         connectSrc: [
           "'self'",

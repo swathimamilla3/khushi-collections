@@ -5,8 +5,15 @@ import { AppError, validate } from '../../http/errors.js';
 import { audit } from '../audit/audit.js';
 import { currentAdmin, noStore, requireAdmin, signedInAdmin } from '../auth/guards.js';
 import { clearSessionCookie, createSession, endSession, setSessionCookie } from '../auth/session.js';
+import type { Logger } from '../../logger.js';
+import { adminCatalogueRoutes } from '../catalogue/admin-catalogue.routes.js';
+import { adminContentRoutes } from '../content/admin-content.routes.js';
 import type { Mailer } from '../email/mailer.js';
+import { createUnavailableStorage, type StorageAdapter } from '../media/storage.js';
+import { adminNewsletterRoutes } from '../newsletter/newsletter.routes.js';
 import { clearLimit, clientKey, countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
+import { adminReviewRoutes } from '../reviews/review.routes.js';
+import { adminSupportRoutes } from '../support/ticket.routes.js';
 import { type Admin, adminEmail, AdminModel, adminPassword } from './admin.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { confirmReset, sendReset, signInKey } from './password-reset.js';
@@ -32,7 +39,12 @@ async function checkPassword(email: string, password: string): Promise<Admin> {
   return admin;
 }
 
-export function adminRoutes(config: Config, mailer: Mailer): Router {
+export function adminRoutes(
+  config: Config,
+  mailer: Mailer,
+  storage: StorageAdapter = createUnavailableStorage(),
+  logger?: Logger,
+): Router {
   const router = Router();
   router.use(noStore);
 
@@ -83,5 +95,11 @@ export function adminRoutes(config: Config, mailer: Mailer): Router {
     clearSessionCookie(config, 'admin', res);
     res.status(204).end();
   });
+
+  router.use(adminCatalogueRoutes(storage, logger));
+  router.use('/reviews', adminReviewRoutes());
+  router.use('/support', adminSupportRoutes());
+  router.use('/content', adminContentRoutes(storage, logger));
+  router.use('/newsletter', adminNewsletterRoutes());
   return router;
 }

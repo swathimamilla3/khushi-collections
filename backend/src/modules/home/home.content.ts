@@ -1,11 +1,22 @@
 import { model, Schema } from 'mongoose';
 import { z } from 'zod';
-import { validate } from '../../http/errors.js';
+import { AppError, validate } from '../../http/errors.js';
+import type { Logger } from '../../logger.js';
 import { assetUrl, money, multilineText, requiredText, text } from '../catalogue/fields.js';
+import { removeUnreferencedMedia, verifyMediaRefs, type MediaRef } from '../media/media.service.js';
+import type { StorageAdapter } from '../media/storage.js';
 
 const HOME_ID = 'home';
 
-const image = z.object({ url: assetUrl, alt: text(200).default('') });
+const optionalPublicId = text(200)
+  .optional()
+  .transform((value) => (value ? value : undefined));
+
+const image = z.object({
+  url: assetUrl,
+  alt: text(200).default(''),
+  publicId: optionalPublicId,
+});
 const enabled = z.boolean().default(true);
 const title = (value: string) => requiredText(80).default(value);
 
@@ -72,16 +83,24 @@ export const homeSections = {
 };
 
 const homeInput = z.object(homeSections);
+const adminHomeInput = homeInput.extend({
+  revision: z.number().int().min(0),
+});
 export type HomeContent = z.infer<typeof homeInput>;
 type SectionName = keyof typeof homeSections;
 
 interface HomeDocument {
   _id: string;
   sections: Record<string, unknown>;
+  revision: number;
 }
 
 const schema = new Schema<HomeDocument>(
-  { _id: { type: String, required: true }, sections: { type: Schema.Types.Mixed, required: true } },
+  {
+    _id: { type: String, required: true },
+    sections: { type: Schema.Types.Mixed, required: true },
+    revision: { type: Number, required: true, default: 0 },
+  },
   { timestamps: true, minimize: false },
 );
 
@@ -92,14 +111,106 @@ export async function saveHome(input: unknown): Promise<void> {
   await HomeModel.updateOne({ _id: HOME_ID }, { $set: { sections } }, { upsert: true });
 }
 
+function collectHomeImages(sections: Partial<HomeContent>): MediaRef[] {
+  const refs: MediaRef[] = [];
+  for (const s of sections.hero?.slides ?? []) {
+    if (s.background) refs.push({ url: s.background.url, publicId: s.background.publicId });
+    for (const f of s.floating) refs.push({ url: f.url, publicId: f.publicId });
+  }
+  if (sections.story?.image) {
+    refs.push({ url: sections.story.image.url, publicId: sections.story.image.publicId });
+  }
+  for (const e of sections.social?.entries ?? []) {
+    refs.push({ url: e.image.url, publicId: e.image.publicId });
+  }
+  return refs;
+}
+
+function stripImagePublicId<T extends { url: string; alt: string; publicId?: string }>(img: T): { url: string; alt: string } {
+  return { url: img.url, alt: img.alt };
+}
+
 /** Stored content is checked again: a damaged section is left out and reported, the others stay. */
 export async function readHome(onDamaged: (section: string) => void): Promise<Partial<HomeContent>> {
   const stored = (await HomeModel.findById(HOME_ID).lean())?.sections ?? {};
-  const entries = (Object.keys(homeSections) as SectionName[]).flatMap((name) => {
+  const entries = (Object.keys(homeSections) as SectionName[]).flatMap<readonly [SectionName, unknown]>((name) => {
     const result = homeSections[name].safeParse(stored[name]);
-    if (result.success) return [[name, result.data] as const];
-    onDamaged(name);
-    return [];
+    if (!result.success) {
+      onDamaged(name);
+      return [];
+    }
+    if (name === 'hero') {
+      const hero = result.data as HomeContent['hero'];
+      return [[name, {
+        ...hero,
+        slides: hero.slides.map((s) => ({
+          ...s,
+          background: s.background ? stripImagePublicId(s.background) : null,
+          floating: s.floating.map(stripImagePublicId),
+        })),
+      }] as const];
+    }
+    if (name === 'story') {
+      const story = result.data as HomeContent['story'];
+      return [[name, { ...story, image: story.image ? stripImagePublicId(story.image) : null }] as const];
+    }
+    if (name === 'social') {
+      const social = result.data as HomeContent['social'];
+      return [[name, { ...social, entries: social.entries.map((e) => ({ ...e, image: stripImagePublicId(e.image) })) }] as const];
+    }
+    return [[name, result.data] as const];
   });
   return Object.fromEntries(entries);
+}
+
+export async function getAdminHome(): Promise<{ sections: HomeContent; revision: number }> {
+  const doc = await HomeModel.findById(HOME_ID).lean();
+  const sections = homeInput.parse(doc?.sections ?? {});
+  return { sections, revision: doc?.revision ?? 0 };
+}
+
+export async function saveAdminHome(input: unknown, storage?: StorageAdapter, logger?: Logger) {
+  const { revision, ...sections } = validate(adminHomeInput, input);
+  await verifyMediaRefs(storage, collectHomeImages(sections));
+
+  const existing = await HomeModel.findById(HOME_ID).lean();
+  const previousParsed = homeInput.safeParse(existing?.sections ?? {});
+  const previousIds = previousParsed.success
+    ? collectHomeImages(previousParsed.data).map((r) => r.publicId)
+    : [];
+
+  let updated: HomeDocument | null = null;
+  if (!existing) {
+    if (revision !== 0) {
+      throw new AppError(409, 'CONFLICT', 'Home page content was changed by someone else. Reload and try again.');
+    }
+    try {
+      const created = await HomeModel.create({ _id: HOME_ID, sections, revision: 1 });
+      updated = created.toObject();
+    } catch (err) {
+      const duplicate = err instanceof Error && 'code' in err && err.code === 11000;
+      if (duplicate) {
+        throw new AppError(409, 'CONFLICT', 'Home page content was changed by someone else. Reload and try again.');
+      }
+      throw err;
+    }
+  } else {
+    updated = await HomeModel.findOneAndUpdate(
+      { _id: HOME_ID, revision },
+      { $set: { sections }, $inc: { revision: 1 } },
+      { returnDocument: 'after' },
+    ).lean();
+  }
+
+  if (!updated) {
+    throw new AppError(409, 'CONFLICT', 'Home page content was changed by someone else. Reload and try again.');
+  }
+
+  const nextIds = new Set(collectHomeImages(sections).map((r) => r.publicId).filter(Boolean));
+  const removed = previousIds.filter((id): id is string => Boolean(id && !nextIds.has(id)));
+  if (storage && removed.length > 0) {
+    await removeUnreferencedMedia(storage, removed, logger);
+  }
+
+  return { sections: homeInput.parse(updated.sections), revision: updated.revision };
 }

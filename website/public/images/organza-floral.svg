@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="organza-floral">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6e3449"/>
+      <stop offset="55%" stop-color="#a85a73"/>
+      <stop offset="100%" stop-color="#d998ad"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff7f8"/>
+      <stop offset="50%" stop-color="#f0cf7b"/>
+      <stop offset="100%" stop-color="#9a7220"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#f0cf7b" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#6e3449" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="zari" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 16 L16 0 L32 16 L16 32 Z" fill="none" stroke="#f0cf7b" stroke-width="0.6" opacity="0.14"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#zari)"/>
+  <rect width="800" height="1000" fill="url(#glow)"/>
+  <path d="M0,760 Q240,680 480,790 T800,720 L800,1000 L0,1000 Z" fill="#6e3449" opacity="0.45"/>
+  <path d="M0,840 Q320,760 560,860 T800,800 L800,1000 L0,1000 Z" fill="url(#goldGrad)" opacity="0.14"/>
+  <rect x="36" y="36" width="728" height="928" rx="34" fill="none" stroke="#f0cf7b" stroke-width="1.5" opacity="0.45"/>
+  <rect x="48" y="48" width="704" height="904" rx="26" fill="none" stroke="#fff7f8" stroke-width="0.75" opacity="0.25"/>
+  
+        <g transform="translate(400,490)">
+          <ellipse cx="0" cy="-120" rx="75" ry="135" fill="#fff7f8" fill-opacity="0.22" stroke="#f0cf7b" stroke-width="1.5"/>
+          <ellipse cx="105" cy="-40" rx="70" ry="125" transform="rotate(55 105 -40)" fill="#fff7f8" fill-opacity="0.18" stroke="#f0cf7b" stroke-width="1.5"/>
+          <ellipse cx="-105" cy="-40" rx="70" ry="125" transform="rotate(-55 -105 -40)" fill="#fff7f8" fill-opacity="0.18" stroke="#f0cf7b" stroke-width="1.5"/>
+          <circle cx="0" cy="-20" r="24" fill="#f0cf7b" opacity="0.85"/>
+        </g>
+</svg>

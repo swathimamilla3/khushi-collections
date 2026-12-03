@@ -1,4 +1,4 @@
-import express, { type Express } from 'express';
+import express, { type Express, type RequestHandler } from 'express';
 import type { Config } from './config/config.js';
 import { errorHandler, notFound } from './http/errors.js';
 import { type FrontendBuilds, frontendRouter } from './http/frontend.js';
@@ -14,6 +14,7 @@ import { adminRoutes } from './modules/admins/admin.routes.js';
 import { cartRoutes, couponRoutes, wishlistRoutes } from './modules/cart/cart.routes.js';
 import { sameOriginOnly } from './modules/auth/guards.js';
 import { catalogueRoutes } from './modules/catalogue/catalogue.routes.js';
+import { contentRoutes } from './modules/content/content.routes.js';
 import { accountRoutes, authRoutes, photoRoutes } from './modules/customers/customer.routes.js';
 import { createMailer, type Mailer } from './modules/email/mailer.js';
 import { createGeocoder, type Geocoder } from './modules/location/geocoder.js';
@@ -25,9 +26,23 @@ import { isMock } from './modules/payments/mock.js';
 import { webhookRoutes } from './modules/payments/webhook.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { homeRoutes } from './modules/home/home.routes.js';
+import { localMediaRoutes, mediaUploadRoutes } from './modules/media/media.routes.js';
+import { createStorage, type StorageAdapter } from './modules/media/storage.js';
+import { newsletterRoutes } from './modules/newsletter/newsletter.routes.js';
 import { createPhoneProof, type PhoneProof } from './modules/phone/phone.js';
 import { publicConfigRoutes } from './modules/public-config/public-config.routes.js';
+import { reviewRoutes } from './modules/reviews/review.routes.js';
 import { settingsRoutes } from './modules/settings/settings.js';
+import { supportRoutes } from './modules/support/ticket.routes.js';
+
+/** Saving one product: 250 variants, 20 images and the longest description fit in well under this. */
+export const ADMIN_PRODUCT_BODY_BYTES = 1024 * 1024;
+
+const isAdminProductPath = (url: string) => /^\/api\/v1\/admin\/products(\/|$)/.test(url.split('?')[0] ?? '');
+
+function skipFor(skip: (url: string) => boolean, middleware: RequestHandler): RequestHandler {
+  return (req, res, next) => (skip(req.originalUrl) ? next() : middleware(req, res, next));
+}
 
 export interface AppDependencies {
   config: Config;
@@ -40,6 +55,7 @@ export interface AppDependencies {
   mailer?: Mailer;
   gateway?: PaymentGateway;
   geocoder?: Geocoder;
+  storage?: StorageAdapter;
 }
 
 export function createApp({
@@ -51,6 +67,7 @@ export function createApp({
   mailer = createMailer(config, logger),
   gateway = createGateway(config),
   geocoder = createGeocoder(config),
+  storage = createStorage(config, logger),
 }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -60,10 +77,15 @@ export function createApp({
   // Health checks stay outside the rate limit so monitoring is never throttled.
   app.use('/api/v1/health', healthRoutes(database));
   app.use('/api/v1/payments/webhook', webhookRoutes(gateway, config.bodyLimitBytes));
+  app.use('/api/v1/media/local', localMediaRoutes(storage));
   app.use('/api', apiRateLimit(config), sameOriginOnly(config));
   app.use('/api/v1/account/photo', photoRoutes(config));
-  app.use('/api', bodySizeLimit(config.bodyLimitBytes));
-  app.use('/api', express.json({ limit: config.bodyLimitBytes }));
+  app.use('/api/v1/admin/media', mediaUploadRoutes(config, storage, logger));
+  app.use('/api', skipFor(isAdminProductPath, bodySizeLimit(config.bodyLimitBytes)));
+  app.use('/api', skipFor(isAdminProductPath, express.json({ limit: config.bodyLimitBytes })));
+  // A product with 250 variants, 20 images and a long description needs more than the general limit.
+  app.use('/api/v1/admin/products', bodySizeLimit(ADMIN_PRODUCT_BODY_BYTES));
+  app.use('/api/v1/admin/products', express.json({ limit: ADMIN_PRODUCT_BODY_BYTES }));
   app.use('/api/v1/config', publicConfigRoutes(config));
   app.use('/api/v1/settings', settingsRoutes());
   app.use('/api/v1/auth', authRoutes(config, phoneProof));
@@ -74,8 +96,12 @@ export function createApp({
   app.use('/api/v1/checkout', checkoutRoutes(config, gateway, geocoder));
   app.use('/api/v1/orders', orderRoutes(config, gateway));
   if (isMock(gateway)) app.use('/api/v1/mock-payments', mockPaymentRoutes(config, gateway));
-  app.use('/api/v1/admin', adminRoutes(config, mailer), operationsRoutes(config, mailer), adminOrderRoutes(config, gateway));
+  app.use('/api/v1/admin', adminRoutes(config, mailer, storage, logger), operationsRoutes(config, mailer), adminOrderRoutes(config, gateway));
   app.use('/api/v1/home', homeRoutes());
+  app.use('/api/v1/content', contentRoutes());
+  app.use('/api/v1/newsletter', newsletterRoutes(config, mailer, logger));
+  app.use('/api/v1/support', supportRoutes(config, mailer, logger));
+  app.use('/api/v1', reviewRoutes(config));
   app.use('/api/v1', catalogueRoutes());
   app.use('/api', notFound);
 
