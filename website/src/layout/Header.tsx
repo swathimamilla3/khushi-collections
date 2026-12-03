@@ -1,4 +1,5 @@
 import { IconButton, iconButtonClass } from '@shared/ui/IconButton';
+import { Skeleton } from '@shared/ui/Skeleton';
 import { StoreName } from '@shared/ui/StoreName';
 import { Heart, Menu, Search, ShoppingBag, User } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
@@ -55,10 +56,18 @@ export function Header({ data }: { data: StoreData }) {
       )}
       <nav aria-label="Main" className="hidden border-t border-line lg:block">
         <div className="page-container">
-          <PriorityNav items={items} />
+          {data.categoriesStatus === 'loading' ? (
+            <div role="status" aria-label="Loading categories" className="flex min-h-11 items-center gap-6">
+              {[0, 1, 2, 3, 4].map((n) => (
+                <Skeleton key={n} className="h-4 w-24" />
+              ))}
+            </div>
+          ) : (
+            <PriorityNav items={items} />
+          )}
         </div>
       </nav>
-      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} categories={data.categories} />
+      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} data={data} />
     </header>
   );
 }

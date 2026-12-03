@@ -3,9 +3,11 @@ import { createApp } from './app.js';
 import { ConfigError, loadConfig } from './config/config.js';
 import { readEnvironment } from './config/env-file.js';
 import { createDatabase } from './database/database.js';
+import { ensureIndexes } from './database/indexes.js';
 import { startMemoryDatabase } from './database/memory-server.js';
 import { assertBuilt, defaultBuilds } from './http/frontend.js';
 import { createLogger } from './logger.js';
+import { seedCatalogue } from './seed/seed.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -72,6 +74,12 @@ async function main(): Promise<void> {
     logger.info({ host: config.host, port: config.port, env: config.env }, 'server listening');
   });
   await database.connect();
+  if (stopping) return;
+  await ensureIndexes();
+  if (memory && config.env === 'development') {
+    const { created } = await seedCatalogue(config.env);
+    logger.info({ created }, 'sample catalogue added to the in-memory database');
+  }
 }
 
 main().catch((err: unknown) => {

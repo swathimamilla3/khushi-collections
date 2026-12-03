@@ -27,6 +27,10 @@ stay on the temporary one; it ignores `MONGODB_URI` on every shell and is refuse
 - Admin panel: http://localhost:5174/admin/
 - API: http://localhost:4000/api/v1/health/ready
 
+The temporary database is filled with a sample catalogue. `npm run seed` adds the same samples to a
+local MongoDB given by `MONGODB_URI`; it changes nothing that exists, refuses production, and refuses
+any other database unless given `--allow-remote --database=<exact name>`.
+
 To change settings, copy `.env.example` to `.env` in this folder. Every variable is explained there.
 
 ## Scripts
@@ -46,6 +50,9 @@ To change settings, copy `.env.example` to `.env` in this folder. Every variable
 1. Set the variables marked `[required in production]` in `.env` or the real environment.
    Startup stops and names any that are missing.
 2. `npm ci`, `npm run build`, `npm start`.
+
+3. Set `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, run `npm run create-admin` once, then remove
+   the password. It refuses when an administrator already exists.
 
 Changing a value needs a restart, not a rebuild: the browser apps load their settings from
 `GET /api/v1/config/public`, an explicit allowlist in `backend/src/modules/public-config/`.

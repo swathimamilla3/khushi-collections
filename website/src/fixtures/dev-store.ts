@@ -1,32 +1,8 @@
 // DEVELOPMENT FIXTURE: invented values, removed from production builds.
 import type { ProductCardData } from '@shared/ui/ProductCard';
-import type { StoreData } from '../store-data';
+import type { StoreExtras } from '../store-data';
 
-export const devStoreData: StoreData = {
-  categories: [
-    {
-      name: 'Silk Weaves',
-      slug: 'silk-weaves',
-      children: [
-        { name: 'Wedding', slug: 'wedding', children: [{ name: 'Bridal Reds', slug: 'bridal-reds' }] },
-        { name: 'Everyday Silk', slug: 'everyday-silk' },
-      ],
-    },
-    { name: 'Cotton', slug: 'cotton', children: [{ name: 'Handloom', slug: 'handloom' }] },
-    { name: 'Ready to Wear', slug: 'ready-to-wear' },
-    { name: 'Contemporary Occasion Wear', slug: 'occasion' },
-    { name: 'Lehengas', slug: 'lehengas' },
-    { name: 'Blouses and Accessories', slug: 'blouses' },
-    { name: 'Seventh Category', slug: 'seventh' },
-  ],
-  tagline: 'Fixture tagline',
-  description: 'DEV_FIXTURE description. The owner replaces this text in store settings.',
-  searchHints: ['silk sarees', 'cotton weaves', 'festive wear'],
-  social: {
-    instagram: 'https://example.com/instagram',
-    youtube: 'https://example.com/youtube',
-    whatsapp: 'https://example.com/whatsapp',
-  },
+export const devExtras: StoreExtras = {
   cartCount: 3,
   wishlistCount: 12,
   subscribe: (email) => Promise.resolve(`DEV_FIXTURE: ${email} was not saved.`),

@@ -10,8 +10,10 @@ import {
   securityHeaders,
 } from './http/middleware.js';
 import type { Logger } from './logger.js';
+import { catalogueRoutes } from './modules/catalogue/catalogue.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { publicConfigRoutes } from './modules/public-config/public-config.routes.js';
+import { settingsRoutes } from './modules/settings/settings.js';
 
 export interface AppDependencies {
   config: Config;
@@ -32,6 +34,8 @@ export function createApp({ config, logger, database, frontend }: AppDependencie
   app.use('/api', apiRateLimit(config), bodySizeLimit(config.bodyLimitBytes));
   app.use('/api', express.json({ limit: config.bodyLimitBytes }));
   app.use('/api/v1/config', publicConfigRoutes(config));
+  app.use('/api/v1/settings', settingsRoutes());
+  app.use('/api/v1', catalogueRoutes());
   app.use('/api', notFound);
 
   if (frontend) app.use(frontendRouter(frontend));

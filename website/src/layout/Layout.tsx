@@ -3,12 +3,13 @@ import { ErrorState } from '@shared/ui/ErrorState';
 import { SkipLink } from '@shared/ui/SkipLink';
 import { useEffect } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router';
-import { type StoreData, storeData } from '../store-data';
+import { useStoreData } from '../store-data';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { FloatingSocial } from './social';
 
-export function Layout({ data = storeData }: { data?: StoreData }) {
+export function Layout() {
+  const data = useStoreData();
   const config = usePublicConfig();
   const storeName = config.data?.storeName;
   useEffect(() => {

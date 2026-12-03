@@ -1,19 +1,20 @@
+import { Button } from '@shared/ui/Button';
 import { Drawer } from '@shared/ui/Dialog';
 import { ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { categoryPath, paths } from '../route-map';
-import type { CategoryNode } from '../store-data';
+import type { CategoryNode, StoreData } from '../store-data';
 
 const row = 'flex min-h-11 flex-1 items-center py-2 wrap-anywhere';
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  categories: readonly CategoryNode[];
+  data: StoreData;
 }
 
-export function MobileMenu({ open, onClose, categories }: Props) {
+export function MobileMenu({ open, onClose, data }: Props) {
   return (
     <Drawer open={open} onClose={onClose} title="Menu">
       <nav aria-label="Mobile">
@@ -23,7 +24,20 @@ export function MobileMenu({ open, onClose, categories }: Props) {
               All Products
             </Link>
           </li>
-          {categories.map((category) => (
+          {data.categoriesStatus === 'loading' && (
+            <li role="status" className={`${row} text-muted`}>
+              Loading categories…
+            </li>
+          )}
+          {data.categoriesStatus === 'error' && (
+            <li className="py-2">
+              <p>Categories could not be loaded.</p>
+              <Button variant="secondary" className="mt-2" onClick={data.retryCategories}>
+                Try again
+              </Button>
+            </li>
+          )}
+          {data.categories.map((category) => (
             <Branch key={category.slug} node={category} onNavigate={onClose} />
           ))}
           <li>
@@ -50,7 +64,7 @@ export function MobileMenu({ open, onClose, categories }: Props) {
 function Branch({ node, onNavigate }: { node: CategoryNode; onNavigate: () => void }) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const children = node.children ?? [];
+  const { children } = node;
   return (
     <li>
       <div className="flex items-center">

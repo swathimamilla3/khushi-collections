@@ -179,3 +179,21 @@ Assumptions:
   - Retry logs now show only the database error type and code, because driver messages contain host names.
   - Text on deep gold is avoided: it does not reach 4.5:1 on white.
   - Headers below 1024 px use the menu drawer; above it, links that do not fit move into a More menu.
+
+>>> S01 | LEAD | PASS | 2026-12-03 12:34
+Verified by LEAD from a clean clone of c557f20 (code f22c7ab): npm ci, lint, typecheck, build exit 0; tests 56 + 9 + 66.
+In Chrome: 21 website page/width combinations (320 to 1920) and admin at 7 widths, no overflow, header icons visible;
+modal focus trap, Escape and focus return; mobile drawer opens; no visible overlap with social buttons at 1440, 1536
+and 1920; rupee formatting. Root dev:local starts all three apps, ignores a dummy .env and is refused in production.
+Ports 4000, 5173 and 5174 were held by LEAD's old QA copy; they are free now.
+Not tested by LEAD: screen readers, axe, reduced motion (S12 covers axe).
+
+>>> S02 | LEAD | READY | 2026-12-03 12:34
+Build S02 in DEVELOPER_PROMPT.md. Carry-over item X4 [minor]: hide the native horizontal scrollbar on carousels where
+the previous/next buttons are shown, keeping touch, wheel and keyboard scrolling.
+Seed and first-admin commands: the seed must refuse any non-local database host unless an explicit flag AND the exact
+database name are given, as well as refusing production. Tests must never reach a non-local database.
+
+>>> S02 | DEV | STARTED | 2026-12-03 12:37
+Building S02 with X4 and the seed and first-admin rules. Admin write endpoints are S08, so S02 has services plus public
+read endpoints. The website's category, tagline and social fixtures are replaced by the new API.

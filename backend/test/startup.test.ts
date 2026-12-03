@@ -64,7 +64,7 @@ it.each([
 ])('logs an %s database without host or credentials', async (kind, args) => {
   const { child, output } = start(file('../src/main.ts'), args, {
     NODE_ENV: 'development',
-    MONGODB_URI: 'mongodb://someuser:hunter2@canary-host.invalid:1/x',
+    MONGODB_URI: 'mongodb://someuser:hunter2@127.0.0.2:1/x',
   });
   const closed = once(child, 'close');
   const done = kind === 'in-memory' ? 'database connected' : 'will retry';
@@ -78,5 +78,5 @@ it.each([
   await closed;
   expect(output.text).toContain(done);
   expect(output.text).toContain(`"database":"${kind}"`);
-  expect(output.text).not.toMatch(/hunter2|someuser|canary-host/);
+  expect(output.text).not.toMatch(/hunter2|someuser|127.0.0.2/);
 });

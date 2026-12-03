@@ -87,6 +87,14 @@
   }
 }
 
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @utility eyebrow {
   font-size: 0.75rem;
   font-weight: 600;

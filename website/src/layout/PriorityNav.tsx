@@ -15,7 +15,8 @@ const linkClass = 'inline-flex min-h-11 items-center whitespace-nowrap hover:und
 export function PriorityNav({ items }: { items: readonly NavItem[] }) {
   const frame = useRef<HTMLDivElement>(null);
   const measure = useRef<HTMLDivElement>(null);
-  const [count, setCount] = useState(items.length);
+  const [fit, setFit] = useState<number | null>(null);
+  const count = fit ?? items.length;
 
   useLayoutEffect(() => {
     const frameEl = frame.current;
@@ -24,7 +25,7 @@ export function PriorityNav({ items }: { items: readonly NavItem[] }) {
     const update = () => {
       const widths = [...measureEl.children].map((child) => child.getBoundingClientRect().width);
       const more = widths.pop() ?? 0;
-      setCount(fitCount(widths, frameEl.clientWidth, more, GAP));
+      setFit(fitCount(widths, frameEl.clientWidth, more, GAP));
     };
     const observer = new ResizeObserver(update);
     observer.observe(frameEl);

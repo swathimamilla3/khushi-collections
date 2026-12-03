@@ -9,6 +9,8 @@ export interface Database {
   readonly connection: mongoose.Connection;
   /** Keeps trying until connected or closed. */
   connect(): Promise<void>;
+  /** For one-off commands: fails instead of retrying. */
+  connectOnce(): Promise<void>;
   isReady(): Promise<boolean>;
   close(): Promise<void>;
 }
@@ -19,6 +21,13 @@ function errorReason(err: unknown): string {
   const code = 'code' in err ? err.code : undefined;
   return typeof code === 'string' || typeof code === 'number' ? `${err.name} (${code})` : err.name;
 }
+
+const OPTIONS = {
+  serverSelectionTimeoutMS: 5_000,
+  // Indexes are created explicitly after connecting, see indexes.ts.
+  autoIndex: false,
+  autoCreate: false,
+};
 
 export function createDatabase(uri: string, logger: Logger): Database {
   mongoose.set('bufferCommands', false); // fail fast while disconnected
@@ -58,7 +67,7 @@ export function createDatabase(uri: string, logger: Logger): Database {
     async connect() {
       for (let attempt = 1; !abort.signal.aborted; attempt++) {
         try {
-          await mongoose.connect(uri, { serverSelectionTimeoutMS: 5_000 });
+          await mongoose.connect(uri, OPTIONS);
           return;
         } catch (err) {
           if (abort.signal.aborted) return;
@@ -68,6 +77,10 @@ export function createDatabase(uri: string, logger: Logger): Database {
           await delay(retryInMs, undefined, { signal: abort.signal }).catch(() => undefined);
         }
       }
+    },
+
+    async connectOnce() {
+      await mongoose.connect(uri, OPTIONS);
     },
 
     isReady() {
