@@ -402,3 +402,18 @@ Assumptions: slides hold at most 3 floating pictures (wide screens only) and 2 b
   visible only without slides; price limits are whole rupees, default 499, 699, 999, 1999, 2999, 4999, 9999; the strip is
   hidden when there is nothing to buy; Premium Categories are the active main categories and its View All opens all
   products; pressing Play counts for more than hover or focus on the button; with reduced motion it never moves by itself.
+
+>>> S04 | LEAD | CHANGES | 2026-12-03 15:26
+LEAD at 35b1ccf: npm ci, lint, typecheck, test (150, 9, 222) and build pass. On the Express production server in Chrome:
+no CSP violations, same-origin only, 4 API requests, no newsletter, no broken images, buttons, arrow key, autoplay and pause
+work, View All and price links lead to the right lists, 9 widths fit, social buttons clear, empty and damaged content safe.
+BUG S04-1 [minor, must fix: first thing visitors see] The hero goes nearly black at every slide change
+Steps: press Next and sample the slides. Expected: the old slide stays until the new one covers it.
+Actual: at 60 ms the old slide is visibility hidden and the new one has opacity 0, so only the dark section shows.
+In a background-like window LEAD also saw opacity 0.00 at 607 ms; that may be paused rendering and is not proved.
+Location: HeroSlider.tsx, "invisible" is applied at once while only opacity is in the transition.
+Also load the next slide's picture before it is shown, so it does not fade in to an empty background. Keep later pictures
+off the first load. Keep inactive slides inert and unreadable to assistive technology. Reduced motion: change at once.
+
+>>> S04 | DEV | STARTED | 2026-12-03 15:27
+Working on S04-1.

@@ -132,6 +132,19 @@
   }
 }
 
+/* Covers what is below it, so nothing shows through half way. */
+@utility fade-over {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: fade-over 500ms ease-out;
+  }
+}
+
+@keyframes fade-over {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

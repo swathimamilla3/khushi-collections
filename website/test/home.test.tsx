@@ -145,12 +145,16 @@ describe('home page', () => {
 });
 
 describe('hero slider', () => {
-  const setup = (slides = [slide(1), slide(2), slide(3)]) => {
+  const plain = (n: number) => slide(n, { background: null });
+  const setup = (slides = [plain(1), plain(2), plain(3)]) => {
     vi.useFakeTimers();
     render(<MemoryRouter><HeroSlider slides={slides} /></MemoryRouter>);
     return screen.getByRole('region', { name: 'Highlights' });
   };
-  const shown = () => screen.getAllByRole('group').findIndex((g) => !g.hasAttribute('inert')) + 1;
+  const shown = () => {
+    act(() => void vi.advanceTimersByTime(0));
+    return screen.getAllByRole('group').findIndex((g) => !g.hasAttribute('inert')) + 1;
+  };
   const wait = (ms = 6100) => { act(() => void vi.advanceTimersByTime(ms)); };
   const pointer = (type: string, el: Element, init: Record<string, unknown>) => {
     const event = new MouseEvent(type, { bubbles: true, ...init });
@@ -253,5 +257,53 @@ describe('hero slider', () => {
   it('has no controls for one slide', () => {
     setup([slide(1)]);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  const groups = () => screen.getAllByRole('group');
+  const picture = (n: number) => document.querySelector(`img[src="/bg${n}.svg"]`);
+  const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+
+  it('keeps the old slide underneath until the new one covers it', () => {
+    setup();
+    expect(groups()[0]?.className).not.toContain('fade-over');
+    next();
+    expect(shown()).toBe(2);
+    const [first, second, third] = groups();
+    expect(first?.className).not.toContain('invisible');
+    expect(first?.hasAttribute('inert')).toBe(true);
+    expect(second?.className).toContain('fade-over');
+    expect(third?.className).toContain('invisible');
+    if (second) fireEvent.animationEnd(second);
+    expect(groups()[0]?.className).toContain('invisible');
+    expect(shown()).toBe(2);
+  });
+
+  it('shows a slide when its picture has loaded or failed', () => {
+    setup([slide(1), slide(2), slide(3)]);
+    expect(picture(2)).toBeNull();
+    for (const [n, event] of [[2, fireEvent.load], [3, fireEvent.error]] as const) {
+      next();
+      expect(shown()).toBe(n - 1);
+      const img = picture(n);
+      if (img) event(img);
+      expect(shown()).toBe(n);
+    }
+  });
+
+  it('does not wait long for a slow picture', () => {
+    setup([slide(1), slide(2)]);
+    next();
+    wait(1400);
+    expect(shown()).toBe(1);
+    wait(200);
+    expect(shown()).toBe(2);
+  });
+
+  it('loads the next picture ahead, and only that one', () => {
+    setup([slide(1), slide(2), slide(3)]);
+    expect(picture(2)).toBeNull();
+    wait(2600);
+    expect(picture(2)).not.toBeNull();
+    expect(picture(3)).toBeNull();
   });
 });

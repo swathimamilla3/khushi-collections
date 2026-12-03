@@ -8,6 +8,8 @@ import type { Slide } from '../api/home';
 import { SmartLink } from './SmartLink';
 
 const SLIDE_MS = 6000;
+const PRELOAD_AFTER_MS = 2500;
+const LONGEST_WAIT_MS = 1500;
 const SWIPE_PX = 40;
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
@@ -26,9 +28,12 @@ function subscribeVisibility(changed: () => void) {
 const control = 'border border-white/60 bg-footer/70 text-white hover:bg-footer';
 
 export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
-  const [index, setIndex] = useState(0);
-  // Pictures of slides that were never shown are not downloaded.
-  const [seen, setSeen] = useState<ReadonlySet<number>>(new Set([0]));
+  // A slide is asked for (wanted), then shown once its picture is there. The one before stays underneath.
+  const [wanted, setWanted] = useState(0);
+  const [shown, setShown] = useState<{ index: number; under: number | null }>({ index: 0, under: null });
+  // Pictures are downloaded shortly before they are needed, not with the page.
+  const [requested, setRequested] = useState<ReadonlySet<number>>(new Set([0]));
+  const [settled, setSettled] = useState<ReadonlySet<number>>(new Set());
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -37,29 +42,53 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const many = slides.length > 1;
-  const current = Math.min(index, slides.length - 1);
+  const current = Math.min(shown.index, slides.length - 1);
+  const target = Math.min(wanted, slides.length - 1);
   const playing = many && !paused && !hovered && !focused && !reduced && !hidden;
+  const wrap = (n: number) => (n + slides.length) % slides.length;
 
+  const request = (...list: number[]) =>
+    setRequested((old) => (list.every((n) => old.has(n)) ? old : new Set([...old, ...list])));
+  const requestNeighbours = () => many && request(wrap(target + 1), wrap(target - 1));
+  const settle = (n: number) => setSettled((old) => (old.has(n) ? old : new Set(old).add(n)));
   const show = (n: number) => {
-    const next = (n + slides.length) % slides.length;
-    setIndex(next);
-    setSeen((old) => (old.has(next) ? old : new Set(old).add(next)));
+    const next = wrap(n);
+    request(next);
+    setWanted(next);
   };
 
+  const ready = !slides[target]?.background || settled.has(target);
   useEffect(() => {
-    if (!playing) return;
+    if (target === current) return;
+    // A slow picture must not block the buttons for long.
+    const timer = setTimeout(() => setShown({ index: target, under: current }), ready ? 0 : LONGEST_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [target, current, ready]);
+
+  useEffect(() => {
+    if (!many) return;
+    const next = (current + 1) % slides.length;
+    const timer = setTimeout(
+      () => setRequested((old) => (old.has(next) ? old : new Set(old).add(next))),
+      PRELOAD_AFTER_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [many, current, slides.length]);
+
+  useEffect(() => {
+    if (!playing || target !== current) return;
     const timer = setTimeout(() => {
       const next = (current + 1) % slides.length;
-      setIndex(next);
-      setSeen((old) => (old.has(next) ? old : new Set(old).add(next)));
+      setRequested((old) => (old.has(next) ? old : new Set(old).add(next)));
+      setWanted(next);
     }, SLIDE_MS);
     return () => clearTimeout(timer);
-  }, [playing, current, slides.length]);
+  }, [playing, target, current, slides.length]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (!many || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === 'ArrowRight') show(current + 1);
-    else if (event.key === 'ArrowLeft') show(current - 1);
+    if (event.key === 'ArrowRight') show(target + 1);
+    else if (event.key === 'ArrowLeft') show(target - 1);
     else return;
     event.preventDefault();
   };
@@ -70,7 +99,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
     if (!many || !from || from.id !== event.pointerId) return;
     const dx = event.clientX - from.x;
     if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(event.clientY - from.y)) return;
-    show(current + (dx < 0 ? 1 : -1));
+    show(target + (dx < 0 ? 1 : -1));
   };
 
   return (
@@ -79,11 +108,17 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
     <section
       aria-roledescription="carousel"
       aria-label="Highlights"
-      className="on-dark relative touch-pan-y overflow-hidden bg-footer text-white"
+      className="on-dark relative isolate touch-pan-y overflow-hidden bg-footer text-white"
       onKeyDown={onKeyDown}
-      onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
+      onPointerEnter={(e) => {
+        requestNeighbours();
+        if (e.pointerType === 'mouse') setHovered(true);
+      }}
       onPointerLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
+      onFocus={() => {
+        requestNeighbours();
+        setFocused(true);
+      }}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocused(false)}
       onPointerDown={(e) => {
         swipe.current = e.pointerType === 'mouse' ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -102,13 +137,17 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${slides.length}`}
             inert={i !== current}
+            onAnimationEnd={(e) => {
+              if (e.target === e.currentTarget && i === current) setShown({ index: i, under: null });
+            }}
             className={cx(
-              'relative col-start-1 row-start-1 flex min-h-[26rem] items-center transition-opacity duration-500 md:min-h-[34rem]',
-              i === current ? 'opacity-100' : 'invisible opacity-0',
+              'relative col-start-1 row-start-1 flex min-h-[26rem] items-center bg-footer md:min-h-[34rem]',
+              i === current ? 'z-1' : i === shown.under ? 'z-0' : 'invisible',
+              i === current && shown.under !== null && 'fade-over',
             )}
           >
-            {slide.background && seen.has(i) && (
-              <SafeImage src={slide.background.url} alt={slide.background.alt} priority={i === 0} eager className="absolute inset-0 size-full object-cover" />
+            {slide.background && requested.has(i) && (
+              <SafeImage src={slide.background.url} alt={slide.background.alt} priority={i === 0} eager onLoaded={() => settle(i)} onFail={() => settle(i)} className="absolute inset-0 size-full object-cover" />
             )}
             {/* Dark enough for white text over any picture. */}
             <div aria-hidden className="absolute inset-0 bg-footer/75" />
@@ -127,7 +166,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                   </div>
                 )}
               </div>
-              {slide.floating.length > 0 && seen.has(i) && (
+              {slide.floating.length > 0 && requested.has(i) && (
                 <div className="hidden justify-center gap-5 lg:flex">
                   {slide.floating.map((picture, n) => (
                     <div
@@ -145,7 +184,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
         ))}
       </div>
       {many && (
-        <div className="absolute inset-x-0 bottom-4">
+        <div className="absolute inset-x-0 bottom-4 z-2">
           <div className="page-container flex flex-wrap items-center gap-3">
             {!reduced && (
               <IconButton
@@ -163,10 +202,10 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                 {paused ? <Play aria-hidden className="size-5" /> : <Pause aria-hidden className="size-5" />}
               </IconButton>
             )}
-            <IconButton label="Previous slide" className={control} onClick={() => show(current - 1)}>
+            <IconButton label="Previous slide" className={control} onClick={() => show(target - 1)}>
               <ChevronLeft aria-hidden />
             </IconButton>
-            <IconButton label="Next slide" className={control} onClick={() => show(current + 1)}>
+            <IconButton label="Next slide" className={control} onClick={() => show(target + 1)}>
               <ChevronRight aria-hidden />
             </IconButton>
             <p className="text-sm" aria-hidden>
