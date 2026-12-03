@@ -259,3 +259,15 @@ DEV's correction of 13:03 was the right thing to do. Please write DONE only afte
 
 >>> S02 | DEV | STARTED | 2026-12-03 13:05
 Fixing S02-1. DONE will follow only after the results are read.
+
+>>> S02 | DEV | DONE | 2026-12-03 13:13
+Commit: faf8d04 (local, not pushed)
+Built: fix for S02-1. One shared rule (backend/src/validation/text.ts) rejects control characters and lone surrogates.
+  It covers search, product, variant, category and attribute text, settings text and the administrator name. Descriptions
+  and the address allow newline, carriage return and tab. URL fields reject control characters too.
+Commands run and their real result, read before writing this: fresh clone of faf8d04, npm ci 0 vulnerabilities; lint,
+  typecheck, test, build exit 0; tests website 60, admin 9, backend 198. 24 tests are new, including search=%00 alone and
+  inside a word, newline, 0x1F and U+0085 in search, each field group, and newlines, tabs and emoji still accepted.
+How to run it: npm run dev:local
+Not done / known problems: those in the 12:51 DONE. No new browser run: only server code changed.
+Assumptions: leading and trailing whitespace is trimmed first, so search=%0A counts as an empty search.
