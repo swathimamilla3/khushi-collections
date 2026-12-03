@@ -10,7 +10,9 @@ export interface Category {
   parent: Types.ObjectId | null;
   level: Level;
   image?: string;
+  imagePublicId?: string;
   mobileBanner?: string;
+  mobileBannerPublicId?: string;
   order: number;
   active: boolean;
   /** Written by every change to this category or its children, so concurrent changes conflict. */
@@ -24,7 +26,9 @@ const schema = new Schema<Category>(
     parent: { type: Schema.Types.ObjectId, ref: 'Category', default: null },
     level: { type: String, enum: LEVELS, required: true },
     image: String,
+    imagePublicId: String,
     mobileBanner: String,
+    mobileBannerPublicId: String,
     order: { type: Number, required: true, default: 0 },
     active: { type: Boolean, required: true, default: true },
     revision: { type: Number, required: true, default: 0 },

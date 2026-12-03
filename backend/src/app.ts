@@ -17,6 +17,8 @@ import { accountRoutes, authRoutes, photoRoutes } from './modules/customers/cust
 import { createMailer, type Mailer } from './modules/email/mailer.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { homeRoutes } from './modules/home/home.routes.js';
+import { localMediaRoutes, mediaUploadRoutes } from './modules/media/media.routes.js';
+import { createStorage, type StorageAdapter } from './modules/media/storage.js';
 import { createPhoneProof, type PhoneProof } from './modules/phone/phone.js';
 import { publicConfigRoutes } from './modules/public-config/public-config.routes.js';
 import { settingsRoutes } from './modules/settings/settings.js';
@@ -30,6 +32,7 @@ export interface AppDependencies {
   /** Replaced in tests. */
   phoneProof?: PhoneProof;
   mailer?: Mailer;
+  storage?: StorageAdapter;
 }
 
 export function createApp({
@@ -39,6 +42,7 @@ export function createApp({
   frontend,
   phoneProof = createPhoneProof(config, logger),
   mailer = createMailer(config, logger),
+  storage = createStorage(config, logger),
 }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -47,15 +51,17 @@ export function createApp({
 
   // Health checks stay outside the rate limit so monitoring is never throttled.
   app.use('/api/v1/health', healthRoutes(database));
+  app.use('/api/v1/media/local', localMediaRoutes(storage));
   app.use('/api', apiRateLimit(config), sameOriginOnly(config));
   app.use('/api/v1/account/photo', photoRoutes(config));
+  app.use('/api/v1/admin/media', mediaUploadRoutes(config, storage, logger));
   app.use('/api', bodySizeLimit(config.bodyLimitBytes));
   app.use('/api', express.json({ limit: config.bodyLimitBytes }));
   app.use('/api/v1/config', publicConfigRoutes(config));
   app.use('/api/v1/settings', settingsRoutes());
   app.use('/api/v1/auth', authRoutes(config, phoneProof));
   app.use('/api/v1/account', accountRoutes(config, phoneProof));
-  app.use('/api/v1/admin', adminRoutes(config, mailer));
+  app.use('/api/v1/admin', adminRoutes(config, mailer, storage, logger));
   app.use('/api/v1/home', homeRoutes());
   app.use('/api/v1', catalogueRoutes());
   app.use('/api', notFound);

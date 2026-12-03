@@ -2,8 +2,16 @@ import mongoose, { type ClientSession, type Types } from 'mongoose';
 import { z } from 'zod';
 import { unique } from '../../database/duplicates.js';
 import { AppError, validate } from '../../http/errors.js';
+import type { Logger } from '../../logger.js';
+import { removeUnreferencedMedia } from '../media/media.service.js';
+import type { StorageAdapter } from '../media/storage.js';
 import { type Category, CategoryModel, LEVELS, type Level } from './category.model.js';
-import { assetUrl, objectId, requiredText, slug, slugFrom } from './fields.js';
+import { assetUrl, objectId, requiredText, slug, slugFrom, text } from './fields.js';
+import { ProductModel } from './product.model.js';
+
+const optionalPublicId = text(200)
+  .optional()
+  .transform((value) => (value ? value : undefined));
 
 const categoryInput = z.object({
   name: requiredText(80),
@@ -11,9 +19,17 @@ const categoryInput = z.object({
   parent: objectId.nullable().default(null),
   level: z.enum(LEVELS),
   image: assetUrl.optional(),
+  imagePublicId: optionalPublicId,
   mobileBanner: assetUrl.optional(),
+  mobileBannerPublicId: optionalPublicId,
   order: z.number().int().min(0).max(10_000).default(0),
   active: z.boolean().default(true),
+  revision: z.number().int().min(0).optional(),
+});
+
+const adminCategoryListQuery = z.object({
+  level: z.enum(LEVELS).optional(),
+  search: text(100).optional(),
 });
 
 const parentLevel: Record<Level, Level | null> = { main: null, sub: 'main', child: 'sub' };
@@ -60,7 +76,8 @@ async function claimParent(
 }
 
 export async function createCategory(input: unknown): Promise<Category> {
-  const data = validate(categoryInput, input);
+  const { revision: _ignored, ...data } = validate(categoryInput, input);
+  void _ignored;
   return mongoose.connection.transaction(async (session) => {
     await claimParent(data.parent, data.level, null, session);
     const [created] = await duplicateSlug(
@@ -71,12 +88,26 @@ export async function createCategory(input: unknown): Promise<Category> {
   });
 }
 
-export async function updateCategory(id: string, input: unknown): Promise<Category> {
-  const data = validate(categoryInput, input);
+export async function updateCategory(
+  id: string,
+  input: unknown,
+  storage?: StorageAdapter,
+  logger?: Logger,
+  options: { requireRevision?: boolean } = {},
+): Promise<Category> {
+  const { revision, ...data } = validate(categoryInput, input);
   const categoryId = validate(objectId, id);
-  return mongoose.connection.transaction(async (session) => {
+  if (options.requireRevision && revision === undefined) {
+    throw new AppError(400, 'VALIDATION_FAILED', 'The request is not valid', [
+      { path: 'revision', message: 'Required' },
+    ]);
+  }
+  const { updated, removedMedia } = await mongoose.connection.transaction(async (session) => {
     const category = await CategoryModel.findById(categoryId).session(session);
     if (!category) throw new AppError(404, 'NOT_FOUND', 'The category does not exist');
+    if (revision !== undefined && category.revision !== revision) {
+      throw new AppError(409, 'CONFLICT', 'This category was changed by someone else. Reload and try again.');
+    }
     await claimParent(data.parent, data.level, category._id, session);
     if (
       data.level !== category.level &&
@@ -84,12 +115,109 @@ export async function updateCategory(id: string, input: unknown): Promise<Catego
     ) {
       throw new AppError(409, 'CATEGORY_HAS_CHILDREN', 'Move its subcategories first');
     }
+    const previousMedia = [category.imagePublicId, category.mobileBannerPublicId];
+    const nextMedia = new Set([data.imagePublicId, data.mobileBannerPublicId].filter(Boolean));
+    const { image, imagePublicId, mobileBanner, mobileBannerPublicId, slug: nextSlug, ...rest } = data;
     // Fields left out of the input are cleared.
-    category.set({ image: undefined, mobileBanner: undefined, ...data, slug: data.slug ?? category.slug });
+    category.set({
+      ...rest,
+      image,
+      imagePublicId,
+      mobileBanner,
+      mobileBannerPublicId,
+      slug: nextSlug ?? category.slug,
+    });
     category.revision += 1;
     await duplicateSlug(category.save({ session }));
-    return category.toObject();
+    return {
+      updated: category.toObject(),
+      removedMedia: previousMedia.filter((publicId): publicId is string => Boolean(publicId && !nextMedia.has(publicId))),
+    };
   });
+  if (storage && removedMedia.length > 0) {
+    await removeUnreferencedMedia(storage, removedMedia, logger);
+  }
+  return updated;
+}
+
+export async function listAdminCategories(query: unknown = {}) {
+  const q = validate(adminCategoryListQuery, query);
+  const filter: Record<string, unknown> = {};
+  if (q.level) filter.level = q.level;
+  if (q.search) {
+    const escaped = q.search.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+    filter.$or = [
+      { name: { $regex: escaped, $options: 'i' } },
+      { slug: { $regex: escaped, $options: 'i' } },
+    ];
+  }
+
+  const categories = await CategoryModel.find(filter).sort({ order: 1, name: 1, _id: 1 }).lean();
+  const ids = categories.map((c) => c._id);
+  const parentIds = [...new Set(categories.map((c) => c.parent).filter((p): p is Types.ObjectId => p !== null))];
+
+  const [parents, childCounts, productCounts] = await Promise.all([
+    parentIds.length > 0 ? CategoryModel.find({ _id: { $in: parentIds } }, 'name').lean() : [],
+    ids.length > 0
+      ? CategoryModel.aggregate<{ _id: Types.ObjectId; count: number }>([
+          { $match: { parent: { $in: ids } } },
+          { $group: { _id: '$parent', count: { $sum: 1 } } },
+        ])
+      : [],
+    ids.length > 0
+      ? ProductModel.aggregate<{ _id: Types.ObjectId; count: number }>([
+          { $match: { category: { $in: ids } } },
+          { $group: { _id: '$category', count: { $sum: 1 } } },
+        ])
+      : [],
+  ]);
+
+  const parentMap = new Map(parents.map((p) => [p._id.toHexString(), p.name]));
+  const childMap = new Map(childCounts.map((c) => [c._id.toHexString(), c.count]));
+  const productMap = new Map(productCounts.map((p) => [p._id.toHexString(), p.count]));
+
+  return {
+    items: categories.map((c) => {
+      const id = c._id.toHexString();
+      const parentId = c.parent?.toHexString() ?? null;
+      return {
+        id,
+        name: c.name,
+        slug: c.slug,
+        level: c.level,
+        parent: parentId,
+        parentName: parentId ? (parentMap.get(parentId) ?? null) : null,
+        image: c.image ?? null,
+        imagePublicId: c.imagePublicId ?? null,
+        mobileBanner: c.mobileBanner ?? null,
+        mobileBannerPublicId: c.mobileBannerPublicId ?? null,
+        order: c.order,
+        active: c.active,
+        revision: c.revision,
+        childCount: childMap.get(id) ?? 0,
+        productCount: productMap.get(id) ?? 0,
+      };
+    }),
+  };
+}
+
+export async function deleteCategory(id: string, storage?: StorageAdapter, logger?: Logger): Promise<void> {
+  const categoryId = validate(objectId, id);
+  const removedMedia = await mongoose.connection.transaction(async (session) => {
+    const category = await CategoryModel.findById(categoryId).session(session).lean();
+    if (!category) throw new AppError(404, 'NOT_FOUND', 'The category does not exist');
+    if (await CategoryModel.exists({ parent: category._id }).session(session)) {
+      throw new AppError(409, 'CATEGORY_IN_USE', 'This category has subcategories. Move or delete them first.');
+    }
+    if (await ProductModel.exists({ category: category._id }).session(session)) {
+      throw new AppError(409, 'CATEGORY_IN_USE', 'This category is used by products. Reassign them first.');
+    }
+    await CategoryModel.deleteOne({ _id: category._id }).session(session);
+    return [category.imagePublicId, category.mobileBannerPublicId];
+  });
+  if (storage) {
+    await removeUnreferencedMedia(storage, removedMedia, logger);
+  }
 }
 
 export interface CategoryNode {

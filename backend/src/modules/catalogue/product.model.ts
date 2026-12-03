@@ -3,11 +3,12 @@ import { moneyField } from './fields.js';
 
 export const FLAGS = ['festive', 'trending', 'bestseller', 'new-arrival', 'weekend-sale', 'regular'] as const;
 export type Flag = (typeof FLAGS)[number];
-export const STATUSES = ['draft', 'active', 'inactive'] as const;
+export const STATUSES = ['draft', 'active', 'inactive', 'archived'] as const;
 
 export interface ProductImage {
   url: string;
   alt: string;
+  publicId?: string;
 }
 
 export interface Product {
@@ -30,12 +31,15 @@ export interface Product {
   price: number;
   mrp: number;
   flags: Flag[];
+  tags: string[];
   seo: { title: string; description: string };
   status: (typeof STATUSES)[number];
   rating: { average: number; count: number };
   salesCount: number;
   searchText: string;
+  revision: number;
   createdAt: Date;
+  updatedAt?: Date;
 }
 
 const string = { type: String, default: '' };
@@ -53,11 +57,12 @@ const productSchema = new Schema<Product>(
     sareeLength: string,
     blouseLength: string,
     hasBlousePiece: { type: Boolean, required: true, default: false },
-    images: [{ _id: false, url: { type: String, required: true }, alt: string }],
+    images: [{ _id: false, url: { type: String, required: true }, alt: string, publicId: String }],
     videoUrl: String,
     price: moneyField,
     mrp: moneyField,
     flags: [{ type: String, enum: FLAGS }],
+    tags: { type: [String], default: [] },
     seo: { title: string, description: string },
     status: { type: String, enum: STATUSES, required: true, default: 'draft' },
     rating: {
@@ -66,6 +71,7 @@ const productSchema = new Schema<Product>(
     },
     salesCount: { type: Number, required: true, default: 0, min: 0 },
     searchText: { type: String, required: true },
+    revision: { type: Number, required: true, default: 0 },
   },
   { timestamps: true },
 );
@@ -77,6 +83,7 @@ productSchema.index({ status: 1, salesCount: -1, 'rating.count': -1, _id: -1 });
 productSchema.index({ status: 1, category: 1, createdAt: -1, _id: -1 });
 productSchema.index({ status: 1, category: 1, price: 1, _id: 1 });
 productSchema.index({ status: 1, flags: 1, createdAt: -1, _id: -1 });
+productSchema.index({ status: 1, tags: 1 });
 
 export interface Variant {
   _id: Types.ObjectId;
@@ -88,6 +95,7 @@ export interface Variant {
   mrp: number;
   stock: number;
   image?: string;
+  imagePublicId?: string;
   position: number;
 }
 
@@ -106,6 +114,7 @@ const variantSchema = new Schema<Variant>(
       validate: { validator: Number.isInteger, message: 'must be a whole number' },
     },
     image: String,
+    imagePublicId: String,
     position: { type: Number, required: true },
   },
   { timestamps: true },

@@ -71,6 +71,15 @@ const schema = z.object({
   EMAIL_PROVIDER: z.enum(['mock', 'smtp', 'none']).optional(),
   SMTP_URL: z.string().regex(/^smtps?:\/\/.+/, 'must start with smtp:// or smtps://').optional(),
   EMAIL_FROM: z.string().max(200).regex(/^.+@.+$/, 'must be an email address').optional(),
+  STORAGE_PROVIDER: z.enum(['mock', 'cloudinary', 'none']).optional(),
+  CLOUDINARY_URL: z
+    .string()
+    .regex(/^cloudinary:\/\/[^:@\s]+:[^@\s]+@[a-zA-Z0-9_-]+$/, 'must be a cloudinary://api_key:api_secret@cloud_name URL')
+    .optional(),
+  STORAGE_FOLDER: z
+    .string()
+    .regex(/^[a-zA-Z0-9_-]{1,60}$/, 'must be letters, digits, dashes or underscores')
+    .optional(),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
@@ -144,9 +153,12 @@ export function loadConfig(
     FIREBASE_APP_ID: v.FIREBASE_APP_ID,
   };
   const emailKeys = { SMTP_URL: v.SMTP_URL, EMAIL_FROM: v.EMAIL_FROM };
+  const storageKeys = { CLOUDINARY_URL: v.CLOUDINARY_URL };
   const otpProvider = chooseProvider('OTP_PROVIDER', v.OTP_PROVIDER, 'firebase', firebaseKeys, isProduction, problems);
   const emailProvider = chooseProvider('EMAIL_PROVIDER', v.EMAIL_PROVIDER, 'smtp', emailKeys, isProduction, problems);
+  const storageProvider = chooseProvider('STORAGE_PROVIDER', v.STORAGE_PROVIDER, 'cloudinary', storageKeys, isProduction, problems);
   if (problems.length > 0) throw new ConfigError(problems);
+  const cloudinary = v.CLOUDINARY_URL ? parseCloudinaryUrl(v.CLOUDINARY_URL) : null;
   return {
     env: v.NODE_ENV,
     isProduction,
@@ -168,7 +180,21 @@ export function loadConfig(
       },
     },
     email: { provider: emailProvider, smtpUrl: v.SMTP_URL ?? '', from: v.EMAIL_FROM ?? '' },
+    storage: {
+      provider: storageProvider,
+      folder: v.STORAGE_FOLDER ?? `store-${v.NODE_ENV}`,
+      cloudinary,
+    },
     secureCookies: isProduction || v.PUBLIC_URL.startsWith('https://'),
     logLevel: v.LOG_LEVEL,
+  };
+}
+
+function parseCloudinaryUrl(raw: string) {
+  const parsed = new URL(raw);
+  return {
+    cloudName: parsed.hostname,
+    apiKey: decodeURIComponent(parsed.username),
+    apiSecret: decodeURIComponent(parsed.password),
   };
 }

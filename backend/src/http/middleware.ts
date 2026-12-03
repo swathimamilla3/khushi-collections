@@ -38,6 +38,7 @@ export function securityHeaders(config: Config): RequestHandler {
   const https = config.publicUrl.startsWith('https://');
   // Firebase Phone Auth needs reCAPTCHA. Nothing outside is allowed unless it is configured.
   const firebase = config.otp.provider === 'firebase';
+  const cloudinary = config.storage.provider === 'cloudinary';
   const captcha = ['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/'];
   return helmet({
     contentSecurityPolicy: {
@@ -47,7 +48,7 @@ export function securityHeaders(config: Config): RequestHandler {
         scriptSrc: ["'self'", ...(firebase ? captcha : [])],
         scriptSrcAttr: ["'none'"],
         styleSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:'],
+        imgSrc: ["'self'", 'data:', ...(cloudinary ? ['https://res.cloudinary.com'] : [])],
         fontSrc: ["'self'"],
         connectSrc: [
           "'self'",

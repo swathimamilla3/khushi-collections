@@ -2,10 +2,13 @@ import { Router } from 'express';
 import { z } from 'zod';
 import type { Config } from '../../config/config.js';
 import { AppError, validate } from '../../http/errors.js';
+import type { Logger } from '../../logger.js';
 import { currentAdmin, noStore, requireAdmin, requireRole, signedInAdmin } from '../auth/guards.js';
 import { clearSessionCookie, createSession, endSession, setSessionCookie } from '../auth/session.js';
+import { adminCatalogueRoutes } from '../catalogue/admin-catalogue.routes.js';
 import { setBlocked } from '../customers/customer.service.js';
 import type { Mailer } from '../email/mailer.js';
+import { createUnavailableStorage, type StorageAdapter } from '../media/storage.js';
 import { clearLimit, clientKey, countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
 import { type Admin, adminEmail, AdminModel, adminPassword } from './admin.js';
 import { hashPassword, verifyPassword } from './password.js';
@@ -32,7 +35,12 @@ async function checkPassword(email: string, password: string): Promise<Admin> {
   return admin;
 }
 
-export function adminRoutes(config: Config, mailer: Mailer): Router {
+export function adminRoutes(
+  config: Config,
+  mailer: Mailer,
+  storage: StorageAdapter = createUnavailableStorage(),
+  logger?: Logger,
+): Router {
   const router = Router();
   router.use(noStore);
 
@@ -88,5 +96,7 @@ export function adminRoutes(config: Config, mailer: Mailer): Router {
     await setBlocked(String(req.params.id), blocked);
     res.status(204).end();
   });
+
+  router.use(adminCatalogueRoutes(storage, logger));
   return router;
 }

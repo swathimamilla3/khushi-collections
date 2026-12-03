@@ -9,12 +9,13 @@ import { AdminModel } from '../modules/admins/admin.js';
 import { AttributeModel } from '../modules/catalogue/attribute.js';
 import { CategoryModel } from '../modules/catalogue/category.model.js';
 import { ProductModel, SkuModel, VariantModel } from '../modules/catalogue/product.model.js';
+import { MediaAssetModel } from '../modules/media/media.model.js';
 
 /** Creates missing indexes. Uniqueness rules depend on them. */
 export async function ensureIndexes(): Promise<void> {
   const models = [
     AddressModel, CustomerModel, OtpModel, PhotoModel, RateModel, ResetModel, SessionModel,
-    AdminModel, AttributeModel, CategoryModel, ProductModel, SkuModel, VariantModel,
+    AdminModel, AttributeModel, CategoryModel, ProductModel, SkuModel, VariantModel, MediaAssetModel,
   ];
   for (const model of models) await model.createIndexes();
 }
