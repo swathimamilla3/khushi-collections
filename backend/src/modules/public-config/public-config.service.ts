@@ -3,9 +3,18 @@ import type { Config } from '../../config/config.js';
 export interface PublicConfig {
   storeName: string;
   currency: string;
+  signIn: { provider: 'code' | 'firebase' | 'none'; firebase: Config['otp']['firebase'] | null };
 }
 
 /** Explicit allowlist: each client-safe value is named here, never spread from config. */
 export function getPublicConfig(config: Config): PublicConfig {
-  return { storeName: config.store.name, currency: config.store.currency };
+  const { provider, firebase } = config.otp;
+  return {
+    storeName: config.store.name,
+    currency: config.store.currency,
+    signIn: {
+      provider: provider === 'mock' ? 'code' : provider,
+      firebase: provider === 'firebase' ? firebase : null,
+    },
+  };
 }

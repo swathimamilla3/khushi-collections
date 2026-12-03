@@ -14,11 +14,13 @@ interface Props {
 }
 
 interface BaseProps extends Props {
+  /** False when something outside must stay usable, such as a captcha. The owner then makes the page inert. */
+  modal?: boolean;
   className: string;
 }
 
 /** Native modal dialog: the browser makes the rest of the page inert. */
-function DialogBase({ open, onClose, title, children, className }: BaseProps) {
+function DialogBase({ open, onClose, title, children, className, modal = true }: BaseProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -26,15 +28,20 @@ function DialogBase({ open, onClose, title, children, className }: BaseProps) {
     const dialog = ref.current;
     if (!open || !dialog) return;
     const opener = document.activeElement;
-    dialog.showModal();
+    if (modal) dialog.showModal();
+    else dialog.show();
     return () => {
       dialog.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-  }, [open]);
+  }, [open, modal]);
 
   // Native dialogs let Tab leave for the browser's own controls; keep it inside.
   const wrapTab = (event: KeyboardEvent<HTMLDialogElement>) => {
+    if (event.key === 'Escape' && !modal) {
+      event.preventDefault();
+      onClose();
+    }
     if (event.key !== 'Tab') return;
     const items = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
       (element) => element.checkVisibility?.() ?? true,
@@ -96,6 +103,20 @@ export function Modal({ wide = false, ...props }: Props & { wide?: boolean }) {
         wide ? 'w-[min(64rem,calc(100vw-2rem))]' : 'w-[min(32rem,calc(100vw-2rem))]',
       )}
     />
+  );
+}
+
+/** Looks like Modal but leaves the rest of the document alone. */
+export function Overlay(props: Props) {
+  return (
+    <>
+      {props.open && <div aria-hidden onClick={props.onClose} className="fixed inset-0 z-30 bg-black/50" />}
+      <DialogBase
+        {...props}
+        modal={false}
+        className="fixed inset-0 z-30 m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] rounded-3xl shadow-soft"
+      />
+    </>
   );
 }
 

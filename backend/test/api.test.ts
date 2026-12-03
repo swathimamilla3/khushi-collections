@@ -140,6 +140,10 @@ describe('public config', () => {
     const res = await request(
       testApp({ STORE_NAME: 'Renamed', MONGODB_URI: 'mongodb://u:s3cret@db/x' }),
     ).get('/api/v1/config/public');
-    expect(res.body).toEqual({ storeName: 'Renamed', currency: 'INR' });
+    expect(res.body).toEqual({
+      storeName: 'Renamed',
+      currency: 'INR',
+      signIn: { provider: 'code', firebase: null },
+    });
   });
 });

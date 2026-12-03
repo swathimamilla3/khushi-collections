@@ -12,6 +12,9 @@ HTMLDialogElement.prototype.showModal = function showModal() {
   this.open = true;
   this.querySelector<HTMLElement>('button')?.focus();
 };
+HTMLDialogElement.prototype.show = function show() {
+  this.showModal();
+};
 HTMLDialogElement.prototype.close = function close() {
   this.open = false;
 };

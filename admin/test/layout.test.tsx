@@ -25,7 +25,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json({ storeName: 'Test Store', currency: 'INR' }))));
 });
 
-it('shows no sign out without a session, as in production before sign-in exists', () => {
+it('shows no sign out without a session', () => {
   renderLayout(null);
   expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
 });

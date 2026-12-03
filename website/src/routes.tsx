@@ -1,6 +1,10 @@
 import { RouteError } from '@shared/ui/RouteError';
 import type { RouteObject } from 'react-router';
 import { Layout } from './layout/Layout';
+import { AccountLayout } from './account/AccountLayout';
+import { AddressesPage } from './account/AddressesPage';
+import { OrdersPage } from './account/OrdersPage';
+import { ProfilePage } from './account/ProfilePage';
 import { HomePage } from './pages/HomePage';
 import { ProductPage } from './pages/ProductPage';
 import { ProductsPage } from './pages/ProductsPage';
@@ -22,6 +26,15 @@ export const routes: RouteObject[] = [
           { index: true, element: <HomePage /> },
           { path: 'products', element: <ProductsPage /> },
           { path: 'product/:slug', element: <ProductPage /> },
+          {
+            path: 'account',
+            element: <AccountLayout />,
+            children: [
+              { index: true, element: <ProfilePage /> },
+              { path: 'addresses', element: <AddressesPage /> },
+              { path: 'orders', element: <OrdersPage /> },
+            ],
+          },
           ...devRoutes,
           { path: '*', element: <NotFoundPage /> },
         ],

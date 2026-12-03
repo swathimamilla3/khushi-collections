@@ -6,6 +6,8 @@ export const paths = {
   cart: '/cart',
   wishlist: '/wishlist',
   account: '/account',
+  addresses: '/account/addresses',
+  orders: '/account/orders',
   trackOrder: '/track-order',
   about: '/about',
   contact: '/contact',

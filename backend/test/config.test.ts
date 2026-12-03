@@ -71,6 +71,33 @@ describe('loadConfig', () => {
     expect(loadConfig({ TRUST_PROXY: value }).trustProxy).toEqual(expected);
   });
 
+  const firebase = {
+    FIREBASE_PROJECT_ID: 'my-project', FIREBASE_API_KEY: 'k', FIREBASE_AUTH_DOMAIN: 'my.example', FIREBASE_APP_ID: 'a',
+  };
+  const smtp = { SMTP_URL: 'smtps://u:s3cret@mail.example', EMAIL_FROM: 'store@example.com' };
+
+  it('uses mocks in development, and nothing in production, without keys', () => {
+    expect([loadConfig({}).otp.provider, loadConfig({}).email.provider]).toEqual(['mock', 'mock']);
+    const live = loadConfig(production);
+    expect([live.otp.provider, live.email.provider]).toEqual(['none', 'none']);
+  });
+
+  it('uses the real adapters when their keys are set', () => {
+    const live = loadConfig({ ...production, ...firebase, ...smtp });
+    expect([live.otp.provider, live.email.provider]).toEqual(['firebase', 'smtp']);
+  });
+
+  it.each(['OTP_PROVIDER', 'EMAIL_PROVIDER'])('refuses %s=mock in production', (name) => {
+    expect(failure({ ...production, [name]: 'mock' }).message).toContain(`${name}=mock is not allowed`);
+  });
+
+  it('names keys missing from an incomplete set', () => {
+    expect(failure({ ...firebase, FIREBASE_APP_ID: '' }).message).toContain('FIREBASE_APP_ID');
+    const { message } = failure({ ...smtp, EMAIL_FROM: '' });
+    expect(message).toContain('EMAIL_FROM');
+    expect(message).not.toContain('s3cret');
+  });
+
   it('ignores MONGODB_URI with the memory database flag', () => {
     const env = { MONGODB_URI: 'mongodb://db.example/store' };
     expect(loadConfig(env).mongodbUri).toBe(env.MONGODB_URI);

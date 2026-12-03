@@ -15,7 +15,11 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       strictPort: true,
-      proxy: { '/api': `http://127.0.0.1:${PORT || '4000'}` },
+      proxy: {
+        '/api': { target: `http://127.0.0.1:${PORT || '4000'}`, changeOrigin: false },
+        // As in production, where one address serves both apps.
+        '/admin': { target: 'http://localhost:5174', ws: true },
+      },
     },
     test: { environment: 'jsdom', restoreMocks: true, unstubGlobals: true, setupFiles: ['test/setup.ts'] },
   };

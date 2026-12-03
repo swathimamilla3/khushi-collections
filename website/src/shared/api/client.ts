@@ -15,6 +15,13 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+let csrfToken: string | null = null;
+
+/** The token of the current session. Kept in memory only. */
+export function setCsrfToken(token: string | null): void {
+  csrfToken = token;
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -27,6 +34,8 @@ export async function apiRequest<T>(
   parse: (data: unknown) => T,
   { method = 'GET', body, signal }: RequestOptions = {},
 ): Promise<T> {
+  const file = body instanceof Blob;
+  const type = file ? body.type : 'application/json';
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
@@ -34,9 +43,10 @@ export async function apiRequest<T>(
       credentials: 'same-origin',
       headers: {
         Accept: 'application/json',
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(body === undefined ? {} : { 'Content-Type': type }),
+        ...(method === 'GET' || csrfToken === null ? {} : { 'X-CSRF-Token': csrfToken }),
       },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(body === undefined ? {} : { body: file ? body : JSON.stringify(body) }),
       ...(signal ? { signal } : {}),
     });
   } catch (err) {
@@ -49,6 +59,16 @@ export async function apiRequest<T>(
   if (!response.ok) throw toApiError(response.status, data);
   return parse(data);
 }
+
+/** What to tell the user about a failed request. */
+export function errorText(error: unknown): string {
+  const general = 'Something went wrong. Please try again.';
+  if (!(error instanceof ApiError)) return general;
+  // A 503 explains what is unavailable; other server faults have nothing useful to say.
+  return error.status >= 500 && error.status !== 503 ? general : error.message;
+}
+
+export const noContent = (): void => undefined;
 
 function toApiError(status: number, data: unknown): ApiError {
   const error = isRecord(data) && isRecord(data.error) ? data.error : {};

@@ -36,17 +36,24 @@ export function requestLogger(logger: Logger): RequestHandler {
 
 export function securityHeaders(config: Config): RequestHandler {
   const https = config.publicUrl.startsWith('https://');
+  // Firebase Phone Auth needs reCAPTCHA. Nothing outside is allowed unless it is configured.
+  const firebase = config.otp.provider === 'firebase';
+  const captcha = ['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/'];
   return helmet({
     contentSecurityPolicy: {
       useDefaults: false,
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
+        scriptSrc: ["'self'", ...(firebase ? captcha : [])],
         scriptSrcAttr: ["'none'"],
         styleSrc: ["'self'"],
         imgSrc: ["'self'", 'data:'],
         fontSrc: ["'self'"],
-        connectSrc: ["'self'"],
+        connectSrc: [
+          "'self'",
+          ...(firebase ? ['https://identitytoolkit.googleapis.com', 'https://www.google.com/recaptcha/'] : []),
+        ],
+        ...(firebase ? { frameSrc: ['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/'] } : {}),
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
         formAction: ["'self'"],
@@ -72,6 +79,8 @@ export function apiRateLimit(config: Config): RequestHandler {
   });
 }
 
+const MAX_DISCARDED_BYTES = 8 * 1024 * 1024;
+
 /** Rejects oversized bodies of any content type, not only those express.json() parses. */
 export function bodySizeLimit(limit: number): RequestHandler {
   return (req, res, next) => {
@@ -80,7 +89,11 @@ export function bodySizeLimit(limit: number): RequestHandler {
       return;
     }
     res.setHeader('Connection', 'close');
+    const refuse = () => next(new AppError(413, 'PAYLOAD_TOO_LARGE', 'The request body is too large'));
+    // Closing while the client still sends can reset the connection and lose the answer,
+    // so moderately oversized bodies are read and discarded first.
+    if (Number(req.headers['content-length']) <= MAX_DISCARDED_BYTES) req.once('end', refuse);
+    else refuse();
     req.resume();
-    next(new AppError(413, 'PAYLOAD_TOO_LARGE', 'The request body is too large'));
   };
 }

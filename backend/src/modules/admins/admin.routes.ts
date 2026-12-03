@@ -1,0 +1,92 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import type { Config } from '../../config/config.js';
+import { AppError, validate } from '../../http/errors.js';
+import { currentAdmin, noStore, requireAdmin, requireRole, signedInAdmin } from '../auth/guards.js';
+import { clearSessionCookie, createSession, endSession, setSessionCookie } from '../auth/session.js';
+import { setBlocked } from '../customers/customer.service.js';
+import type { Mailer } from '../email/mailer.js';
+import { clearLimit, clientKey, countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
+import { type Admin, adminEmail, AdminModel, adminPassword } from './admin.js';
+import { hashPassword, verifyPassword } from './password.js';
+import { confirmReset, sendReset, signInKey } from './password-reset.js';
+
+const publicAdmin = ({ name, email, role }: Admin) => ({ name, email, role });
+
+/** Checked when the email is unknown, so that takes as long as a wrong password. */
+let decoy: Promise<string> | undefined;
+
+async function checkPassword(email: string, password: string): Promise<Admin> {
+  // Counted before the check and for unknown emails too, so the lock tells nothing and cannot be outrun.
+  const key = signInKey(email);
+  if (!(await countHit({ key, max: 5, windowMs: 15 * MINUTE }))) {
+    throw new AppError(429, 'LOCKED', 'Too many attempts. Please try again in 15 minutes');
+  }
+  const admin = await AdminModel.findOne({ email }).select('+passwordHash').lean();
+  decoy ??= hashPassword('decoy');
+  const right = await verifyPassword(password, admin?.passwordHash ?? (await decoy));
+  if (!admin?.active || !right) {
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'The email or password is wrong');
+  }
+  await clearLimit(key);
+  return admin;
+}
+
+export function adminRoutes(config: Config, mailer: Mailer): Router {
+  const router = Router();
+  router.use(noStore);
+
+  router.get('/auth/session', async (req, res) => {
+    const current = await currentAdmin(config, req, res);
+    res.json({
+      admin: current ? publicAdmin(current.admin) : null,
+      csrfToken: current?.session.csrfToken ?? null,
+    });
+  });
+
+  router.post('/auth/sign-in', async (req, res) => {
+    await enforce({ key: `admin-sign-in-ip:${clientKey(req)}`, max: 30, windowMs: 15 * MINUTE });
+    const data = validate(z.object({ email: adminEmail, password: z.string().min(1).max(200) }), req.body);
+    const admin = await checkPassword(data.email, data.password);
+    const before = await currentAdmin(config, req, res);
+    if (before) await endSession(before.session._id);
+    const { token, session } = await createSession('admin', admin._id);
+    setSessionCookie(config, 'admin', res, token, session);
+    res.json({ admin: publicAdmin(admin), csrfToken: session.csrfToken });
+  });
+
+  router.post('/auth/password-reset/request', async (req, res) => {
+    await enforce({ key: `admin-reset-ip:${clientKey(req)}`, max: 10, windowMs: HOUR });
+    const { email } = validate(z.object({ email: adminEmail }), req.body);
+    if (!mailer.available) throw new AppError(503, 'EMAIL_UNAVAILABLE', 'Email is not set up, so no link can be sent');
+    res.status(202).json({});
+    sendReset(mailer, config.publicUrl, email).catch((err: unknown) => {
+      // Mail errors can quote the message, which holds the link.
+      req.log.error({ error: err instanceof Error ? err.name : 'unknown' }, 'password reset email failed');
+    });
+  });
+
+  router.post('/auth/password-reset/confirm', async (req, res) => {
+    await enforce({ key: `admin-reset-confirm-ip:${clientKey(req)}`, max: 10, windowMs: HOUR });
+    const token = z.string().regex(/^[\w-]{43}$/);
+    const data = validate(z.object({ token, password: adminPassword }), req.body);
+    await confirmReset(data.token, data.password);
+    res.status(204).end();
+  });
+
+  // Everything below needs an administrator, also paths that do not exist.
+  router.use(requireAdmin(config));
+
+  router.post('/auth/sign-out', async (_req, res) => {
+    await endSession(signedInAdmin(res).session._id);
+    clearSessionCookie(config, 'admin', res);
+    res.status(204).end();
+  });
+
+  router.put('/customers/:id/blocked', requireRole('super-admin'), async (req, res) => {
+    const { blocked } = validate(z.object({ blocked: z.boolean() }), req.body);
+    await setBlocked(String(req.params.id), blocked);
+    res.status(204).end();
+  });
+  return router;
+}

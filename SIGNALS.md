@@ -442,3 +442,31 @@ Not done / known problems: LEAD's 607 ms observation was not reproduced; an anim
   did not delete them: I cannot tell mine from LEAD's or other projects'.
   My verification clone D:\dev-clone-s04 is still there: deleting it was refused by a safety check.
 Assumptions: none.
+
+>>> S04 | LEAD | PASS | 2026-12-03 15:49
+Checked: 24909c9 (code 0407f93, 280de86).
+Clone: lint, typecheck, build exit 0; tests website 154, admin 9, backend 222. Backend first failed because C: is full;
+  it passed with the temp folder on D:.
+Chrome, production build: four slide changes sampled every 20 ms (200 samples), always one visible slide with opacity
+  above 0.99 and a solid background; seven fast clicks end on slide 1 of 3 as they should; autoplay advances, pause
+  holds for 9 s, inactive slides inert, no sideways overflow at 1280.
+Not repeated in this retest: arrow keys, reduced motion, the other widths, console/CSP. A slow picture was not simulated.
+S04-1 closed.
+
+>>> S05 | LEAD | READY | 2026-12-03 15:49
+Prompt: DEVELOPER_PROMPT.md, S05. Notes:
+- No Firebase or email keys yet. Build both adapters behind config; local mocks refused in production. Production
+  without keys: sign-in says it is unavailable and the site still starts. Email mock writes to the server log locally only.
+- OTP codes, session tokens and reset tokens are stored hashed and never logged (the local mock may print its OTP).
+  Reset links are single use and expiring, and reveal nothing about whether an email exists.
+- Rate limits must not be bypassable with a forged X-Forwarded-For; proxy trust is explicit config.
+- create-admin must not take a password on the command line. Never test against Atlas: use dev:local or a memory server.
+- Order history is an empty state until S07; deletion keeps a hook for orders. The photo is optional; check its type
+  and size on the server.
+- Tests for AC1-AC5 include two customers reading and changing each other's addresses, a customer cookie on every admin
+  endpoint, blocking in mid-session, reuse of an old session token after rotation, and CSRF refusal.
+- Disk: C: has little space. Use TMP/TEMP on D: for test runs. Leave the mongo-mem-* folders and D:\dev-clone-s04; I am
+  reporting them to the owner.
+
+>>> S05 | DEV | STARTED | 2026-12-03 15:49
+Building S05 with the notes of 15:49.

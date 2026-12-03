@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { ConfigError, loadConfig } from './config/config.js';
@@ -7,6 +8,7 @@ import { ensureIndexes } from './database/indexes.js';
 import { startMemoryDatabase } from './database/memory-server.js';
 import { assertBuilt, defaultBuilds } from './http/frontend.js';
 import { createLogger } from './logger.js';
+import { createFirstAdmin } from './modules/admins/admin.js';
 import { seedCatalogue } from './seed/seed.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -79,6 +81,10 @@ async function main(): Promise<void> {
   if (memory && config.env === 'development') {
     const { created } = await seedCatalogue(config.env);
     logger.info({ created }, 'sample catalogue added to the in-memory database');
+    // Exists only in this temporary database, with a new password at every start.
+    const local = { ADMIN_NAME: 'Local Admin', ADMIN_EMAIL: 'admin@example.com', ADMIN_PASSWORD: randomBytes(9).toString('hex') };
+    await createFirstAdmin(local);
+    logger.warn({ email: local.ADMIN_EMAIL, localPassword: local.ADMIN_PASSWORD }, 'LOCAL admin sign-in (in-memory database only)');
   }
 }
 

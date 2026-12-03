@@ -18,6 +18,10 @@ const baseEnv = {
   STORE_NAME: 'Test Store',
   STORE_CURRENCY: 'INR',
   LOG_LEVEL: 'info',
+  ...Object.fromEntries(
+    ['OTP_PROVIDER', 'FIREBASE_PROJECT_ID', 'FIREBASE_API_KEY', 'FIREBASE_AUTH_DOMAIN', 'FIREBASE_APP_ID',
+      'EMAIL_PROVIDER', 'SMTP_URL', 'EMAIL_FROM'].map((name) => [name, '']),
+  ),
 };
 
 function start(script: string, args: string[], env: Record<string, string>) {

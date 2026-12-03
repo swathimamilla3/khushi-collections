@@ -63,10 +63,38 @@ const schema = z.object({
   RATE_LIMIT_WINDOW_MS: integer(1_000, 86_400_000, 60_000),
   RATE_LIMIT_MAX: integer(1, 1_000_000, 300),
   BODY_LIMIT_BYTES: integer(1_024, 10_485_760, 102_400),
+  OTP_PROVIDER: z.enum(['mock', 'firebase', 'none']).optional(),
+  FIREBASE_PROJECT_ID: z.string().regex(/^[a-z0-9-]{4,40}$/, 'must be a Firebase project id').optional(),
+  FIREBASE_API_KEY: z.string().max(200).optional(),
+  FIREBASE_AUTH_DOMAIN: z.string().regex(/^[a-z0-9.-]+$/, 'must be a host name').optional(),
+  FIREBASE_APP_ID: z.string().max(200).optional(),
+  EMAIL_PROVIDER: z.enum(['mock', 'smtp', 'none']).optional(),
+  SMTP_URL: z.string().regex(/^smtps?:\/\/.+/, 'must start with smtp:// or smtps://').optional(),
+  EMAIL_FROM: z.string().max(200).regex(/^.+@.+$/, 'must be an email address').optional(),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
 });
+
+/** An adapter whose keys are all set is used by default. Without keys, development uses its local mock. */
+function chooseProvider<T extends string>(
+  name: string,
+  asked: T | 'mock' | 'none' | undefined,
+  real: T,
+  keys: Record<string, string | undefined>,
+  isProduction: boolean,
+  problems: string[],
+): T | 'mock' | 'none' {
+  const missing = Object.keys(keys).filter((key) => !keys[key]);
+  const switchedOff = asked === 'mock' || asked === 'none';
+  if (asked === 'mock' && isProduction) problems.push(`${name}=mock is not allowed in production`);
+  if (!switchedOff && missing.length > 0 && (asked === real || missing.length < Object.keys(keys).length)) {
+    for (const key of missing) problems.push(`${key} is required for ${name}=${real}`);
+  }
+  if (asked) return asked;
+  if (missing.length === 0) return real;
+  return isProduction ? 'none' : 'mock';
+}
 
 const REQUIRED_IN_PRODUCTION = ['MONGODB_URI', 'PUBLIC_URL', 'STORE_NAME', 'STORE_CURRENCY'];
 
@@ -109,6 +137,16 @@ export function loadConfig(
 
   const v = parsed.data;
   const isProduction = v.NODE_ENV === 'production';
+  const firebaseKeys = {
+    FIREBASE_PROJECT_ID: v.FIREBASE_PROJECT_ID,
+    FIREBASE_API_KEY: v.FIREBASE_API_KEY,
+    FIREBASE_AUTH_DOMAIN: v.FIREBASE_AUTH_DOMAIN,
+    FIREBASE_APP_ID: v.FIREBASE_APP_ID,
+  };
+  const emailKeys = { SMTP_URL: v.SMTP_URL, EMAIL_FROM: v.EMAIL_FROM };
+  const otpProvider = chooseProvider('OTP_PROVIDER', v.OTP_PROVIDER, 'firebase', firebaseKeys, isProduction, problems);
+  const emailProvider = chooseProvider('EMAIL_PROVIDER', v.EMAIL_PROVIDER, 'smtp', emailKeys, isProduction, problems);
+  if (problems.length > 0) throw new ConfigError(problems);
   return {
     env: v.NODE_ENV,
     isProduction,
@@ -120,6 +158,17 @@ export function loadConfig(
     trustProxy: v.TRUST_PROXY,
     rateLimit: { windowMs: v.RATE_LIMIT_WINDOW_MS, max: v.RATE_LIMIT_MAX },
     bodyLimitBytes: v.BODY_LIMIT_BYTES,
+    otp: {
+      provider: otpProvider,
+      firebase: {
+        projectId: v.FIREBASE_PROJECT_ID ?? '',
+        apiKey: v.FIREBASE_API_KEY ?? '',
+        authDomain: v.FIREBASE_AUTH_DOMAIN ?? '',
+        appId: v.FIREBASE_APP_ID ?? '',
+      },
+    },
+    email: { provider: emailProvider, smtpUrl: v.SMTP_URL ?? '', from: v.EMAIL_FROM ?? '' },
+    secureCookies: isProduction || v.PUBLIC_URL.startsWith('https://'),
     logLevel: v.LOG_LEVEL,
   };
 }

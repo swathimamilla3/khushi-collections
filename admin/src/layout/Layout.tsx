@@ -9,10 +9,10 @@ import { useToast } from '@shared/ui/toast-context';
 import { Menu } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Outlet } from 'react-router';
-import { type AdminSession, adminSession } from '../session';
+import type { AdminSession } from '../session';
 import { Sidebar } from './Sidebar';
 
-export function Layout({ session = adminSession }: { session?: AdminSession | null }) {
+export function Layout({ session = null }: { session?: AdminSession | null }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const config = usePublicConfig();
   const storeName = config.data?.storeName;

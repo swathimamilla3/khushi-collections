@@ -10,9 +10,14 @@ import {
   securityHeaders,
 } from './http/middleware.js';
 import type { Logger } from './logger.js';
+import { adminRoutes } from './modules/admins/admin.routes.js';
+import { sameOriginOnly } from './modules/auth/guards.js';
 import { catalogueRoutes } from './modules/catalogue/catalogue.routes.js';
+import { accountRoutes, authRoutes, photoRoutes } from './modules/customers/customer.routes.js';
+import { createMailer, type Mailer } from './modules/email/mailer.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { homeRoutes } from './modules/home/home.routes.js';
+import { createPhoneProof, type PhoneProof } from './modules/phone/phone.js';
 import { publicConfigRoutes } from './modules/public-config/public-config.routes.js';
 import { settingsRoutes } from './modules/settings/settings.js';
 
@@ -22,9 +27,19 @@ export interface AppDependencies {
   database: { isReady(): Promise<boolean> };
   /** Set when this process also serves the built website and admin panel. */
   frontend?: FrontendBuilds;
+  /** Replaced in tests. */
+  phoneProof?: PhoneProof;
+  mailer?: Mailer;
 }
 
-export function createApp({ config, logger, database, frontend }: AppDependencies): Express {
+export function createApp({
+  config,
+  logger,
+  database,
+  frontend,
+  phoneProof = createPhoneProof(config, logger),
+  mailer = createMailer(config, logger),
+}: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -32,10 +47,15 @@ export function createApp({ config, logger, database, frontend }: AppDependencie
 
   // Health checks stay outside the rate limit so monitoring is never throttled.
   app.use('/api/v1/health', healthRoutes(database));
-  app.use('/api', apiRateLimit(config), bodySizeLimit(config.bodyLimitBytes));
+  app.use('/api', apiRateLimit(config), sameOriginOnly(config));
+  app.use('/api/v1/account/photo', photoRoutes(config));
+  app.use('/api', bodySizeLimit(config.bodyLimitBytes));
   app.use('/api', express.json({ limit: config.bodyLimitBytes }));
   app.use('/api/v1/config', publicConfigRoutes(config));
   app.use('/api/v1/settings', settingsRoutes());
+  app.use('/api/v1/auth', authRoutes(config, phoneProof));
+  app.use('/api/v1/account', accountRoutes(config, phoneProof));
+  app.use('/api/v1/admin', adminRoutes(config, mailer));
   app.use('/api/v1/home', homeRoutes());
   app.use('/api/v1', catalogueRoutes());
   app.use('/api', notFound);

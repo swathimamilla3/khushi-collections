@@ -10,7 +10,12 @@ import { createQueryClient } from '@shared/api/query-client';
 import { routes } from '../src/routes';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
-const config = () => json(200, { storeName: 'Test Store', currency: 'INR' });
+// One answer for both requests: the config and the session of a signed-in administrator.
+const config = () =>
+  json(200, {
+    storeName: 'Test Store', currency: 'INR',
+    admin: { name: 'Owner', email: 'owner@example.com', role: 'super-admin' }, csrfToken: 'csrf',
+  });
 const failure = () =>
   json(404, { error: { code: 'NOT_FOUND', message: 'Nope', requestId: 'req-1' } });
 

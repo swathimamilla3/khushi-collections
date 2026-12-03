@@ -18,7 +18,8 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5174,
       strictPort: true,
-      proxy: { '/api': `http://127.0.0.1:${PORT || '4000'}` },
+      // The API compares the host with the origin, so it must see the browser's.
+      proxy: { '/api': { target: `http://127.0.0.1:${PORT || '4000'}`, changeOrigin: false } },
     },
     test: { environment: 'jsdom', restoreMocks: true, unstubGlobals: true, setupFiles: ['test/setup.ts'] },
   };
