@@ -113,7 +113,7 @@ describe('what a page says without JavaScript', () => {
   });
 
   it.each([
-    '/nope', '/product/nope', '/product/red-saree/more', '/blog/nope', '/products?category=nope', '/product/%00', '/account/nope',
+    '//', '///', '//example.com/', '//products', '/nope', '/product/nope', '/product/red-saree/more', '/blog/nope', '/products?category=nope', '/product/%00', '/account/nope',
     '/__proto__', '/product/[$ne]', '/products?category[$ne]=x&category=$where',
   ])('answers %s with 404 and the same page', async (url) => {
     const html = await page(url, 404);
@@ -204,6 +204,8 @@ describe('compression', () => {
     expect(await encoding('/api/v1/products')).toBe('gzip');
     expect(await encoding('/api/v1/auth/session')).toBeUndefined();
     expect(await encoding('/api/v1/cart')).toBeUndefined();
+    // Addresses are found in any case, so the rule is applied in any case.
+    expect(await encoding('/API/V1/CART')).toBeUndefined();
   });
 });
 

@@ -1,3 +1,4 @@
+import { orReload } from '@shared/or-reload';
 import { RouteError } from '@shared/ui/RouteError';
 import { lazy } from 'react';
 import type { RouteObject } from 'react-router';
@@ -8,25 +9,25 @@ import { ProductPage } from './pages/ProductPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
-const AddressesPage = lazy(async () => ({ default: (await import('./account/AddressesPage')).AddressesPage }));
-const OrdersPage = lazy(async () => ({ default: (await import('./account/OrdersPage')).OrdersPage }));
-const ProfilePage = lazy(async () => ({ default: (await import('./account/ProfilePage')).ProfilePage }));
-const InvoicePage = lazy(async () => ({ default: (await import('./account/OrderPage')).InvoicePage }));
-const OrderPage = lazy(async () => ({ default: (await import('./account/OrderPage')).OrderPage }));
-const CheckoutPage = lazy(async () => ({ default: (await import('./checkout/CheckoutPage')).CheckoutPage }));
-const PaymentFailurePage = lazy(async () => ({ default: (await import('./pages/PaymentPages')).PaymentFailurePage }));
-const PaymentSuccessPage = lazy(async () => ({ default: (await import('./pages/PaymentPages')).PaymentSuccessPage }));
-const ThankYouPage = lazy(async () => ({ default: (await import('./pages/PaymentPages')).ThankYouPage }));
-const TrackOrderPage = lazy(async () => ({ default: (await import('./pages/TrackOrderPage')).TrackOrderPage }));
-const CartPage = lazy(async () => ({ default: (await import('./pages/CartPage')).CartPage }));
-const AboutPage = lazy(async () => ({ default: (await import('./pages/AboutPage')).AboutPage }));
-const BlogDetailPage = lazy(async () => ({ default: (await import('./pages/BlogDetailPage')).BlogDetailPage }));
-const BlogsPage = lazy(async () => ({ default: (await import('./pages/BlogsPage')).BlogsPage }));
-const ContactPage = lazy(async () => ({ default: (await import('./pages/ContactPage')).ContactPage }));
-const FaqsPage = lazy(async () => ({ default: (await import('./pages/FaqsPage')).FaqsPage }));
-const NewsletterPage = lazy(async () => ({ default: (await import('./pages/NewsletterPage')).NewsletterPage }));
-const PolicyPage = lazy(async () => ({ default: (await import('./pages/PolicyPage')).PolicyPage }));
-const WishlistPage = lazy(async () => ({ default: (await import('./pages/WishlistPage')).WishlistPage }));
+const AddressesPage = lazy(orReload(async () => ({ default: (await import('./account/AddressesPage')).AddressesPage })));
+const OrdersPage = lazy(orReload(async () => ({ default: (await import('./account/OrdersPage')).OrdersPage })));
+const ProfilePage = lazy(orReload(async () => ({ default: (await import('./account/ProfilePage')).ProfilePage })));
+const InvoicePage = lazy(orReload(async () => ({ default: (await import('./account/OrderPage')).InvoicePage })));
+const OrderPage = lazy(orReload(async () => ({ default: (await import('./account/OrderPage')).OrderPage })));
+const CheckoutPage = lazy(orReload(async () => ({ default: (await import('./checkout/CheckoutPage')).CheckoutPage })));
+const PaymentFailurePage = lazy(orReload(async () => ({ default: (await import('./pages/PaymentPages')).PaymentFailurePage })));
+const PaymentSuccessPage = lazy(orReload(async () => ({ default: (await import('./pages/PaymentPages')).PaymentSuccessPage })));
+const ThankYouPage = lazy(orReload(async () => ({ default: (await import('./pages/PaymentPages')).ThankYouPage })));
+const TrackOrderPage = lazy(orReload(async () => ({ default: (await import('./pages/TrackOrderPage')).TrackOrderPage })));
+const CartPage = lazy(orReload(async () => ({ default: (await import('./pages/CartPage')).CartPage })));
+const AboutPage = lazy(orReload(async () => ({ default: (await import('./pages/AboutPage')).AboutPage })));
+const BlogDetailPage = lazy(orReload(async () => ({ default: (await import('./pages/BlogDetailPage')).BlogDetailPage })));
+const BlogsPage = lazy(orReload(async () => ({ default: (await import('./pages/BlogsPage')).BlogsPage })));
+const ContactPage = lazy(orReload(async () => ({ default: (await import('./pages/ContactPage')).ContactPage })));
+const FaqsPage = lazy(orReload(async () => ({ default: (await import('./pages/FaqsPage')).FaqsPage })));
+const NewsletterPage = lazy(orReload(async () => ({ default: (await import('./pages/NewsletterPage')).NewsletterPage })));
+const PolicyPage = lazy(orReload(async () => ({ default: (await import('./pages/PolicyPage')).PolicyPage })));
+const WishlistPage = lazy(orReload(async () => ({ default: (await import('./pages/WishlistPage')).WishlistPage })));
 
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [{ path: 'dev/components', lazy: () => import('./fixtures/DevGallery') }]

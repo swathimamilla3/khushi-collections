@@ -2,6 +2,7 @@ import { ApiError, apiRequest, errorText } from '@shared/api/client';
 import { usePublicConfig } from '@shared/api/public-config';
 import { cx } from '@shared/cx';
 import { formatMoney } from '@shared/money';
+import { orReload } from '@shared/or-reload';
 import { Button, buttonClass } from '@shared/ui/Button';
 import { Modal } from '@shared/ui/Dialog';
 import { EmptyState } from '@shared/ui/EmptyState';
@@ -282,6 +283,8 @@ interface PayProps {
 /** Ends in "check your bag": nothing here can change these. */
 const BAG_PROBLEMS = new Set(['CART_CHANGED', 'CART_EMPTY', 'TOTAL_TOO_SMALL', 'ORDER_EXPIRED']);
 
+const loadResultPages = orReload(() => import('../pages/PaymentPages'));
+
 function Pay({ quote, body, options, currency, fresh, reload }: PayProps) {
   const pay = usePayment();
   const [busy, setBusy] = useState(false);
@@ -301,6 +304,8 @@ function Pay({ quote, body, options, currency, fresh, reload }: PayProps) {
     setProblem(null);
     if (keys.current.quote !== quote.id) keys.current = { quote: quote.id, key: uuid() };
     try {
+      // Before anything is ordered: after paying, the result must not depend on a file that may be gone.
+      await loadResultPages();
       const started = await apiRequest('/orders', parseStarted, {
         method: 'POST',
         body: { ...body, quote: quote.id, key: keys.current.key },

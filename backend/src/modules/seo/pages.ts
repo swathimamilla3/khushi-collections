@@ -180,12 +180,13 @@ async function partFor(config: Config, path: string, query: URLSearchParams, tre
 const NOT_FOUND: Part = { title: 'Page not found' };
 
 export async function pageInfo(config: Config, url: string, report: Report): Promise<PageInfo> {
-  const { pathname, searchParams } = new URL(url, 'http://page.invalid');
   const [settings, tree] = await Promise.all([publicSettings(), publicCategoryTree()]);
   let part: Part | null = null;
   try {
+    const { pathname, searchParams } = new URL(`http://page.invalid${url}`);
     const path = decodeURIComponent(pathname).replace(/(.)\/+$/, '$1');
-    part = await partFor(config, path === '/index.html' ? '/' : path, searchParams, tree, report);
+    // "//" is no address of a page, however it ends.
+    if (!pathname.startsWith('//')) part = await partFor(config, path === '/index.html' ? '/' : path, searchParams, tree, report);
   } catch (err) {
     const missing = err instanceof URIError || (err instanceof AppError && err.status === 404);
     if (!missing) throw err;
