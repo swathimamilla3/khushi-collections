@@ -1,8 +1,12 @@
+import path from 'node:path';
 import { ConfigError, loadConfig } from '../config/config.js';
 import { readEnvironment } from '../config/env-file.js';
 import { createDatabase, type Database } from '../database/database.js';
 import { AppError } from '../http/errors.js';
 import { createLogger } from '../logger.js';
+
+/** npm runs commands in another folder than the one they were typed in. */
+export const typedPath = (typed: string) => path.resolve(process.env.INIT_CWD ?? '.', typed);
 
 interface Context {
   env: string;
@@ -18,7 +22,8 @@ export async function runCommand<T>(
   let database: Database | undefined;
   try {
     const variables = readEnvironment();
-    const config = loadConfig(variables);
+    // Commands never pay, and a live key is there for the store alone.
+    const config = loadConfig({ ...variables, PAYMENT_PROVIDER: 'none', RAZORPAY_KEY_ID: '', RAZORPAY_KEY_SECRET: '', RAZORPAY_WEBHOOK_SECRET: '' });
     if (!config.mongodbUri) throw new Error('MONGODB_URI is required for this command');
     const prepared = before(config.env, config.mongodbUri, process.argv.slice(2));
     database = createDatabase(config.mongodbUri, createLogger('silent'));

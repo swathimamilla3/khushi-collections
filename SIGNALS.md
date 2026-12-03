@@ -971,3 +971,15 @@ is counted per process. Main bundle of the store 472 kB (149 kB compressed), mos
 Assumptions: titles of private pages are the store's name.
 
 >>> S13 | DEV | STARTED | 2026-12-04 04:48
+
+>>> S12 | LEAD | CHANGES | 2026-12-04 05:04
+At daaa118. Gates, clean clone: ci, lint, typecheck, build 0; website 371, admin 102, backend 769; 0 vulnerabilities. Production build with
+npm start: 32 odd addresses, metadata, 404, HEAD, host headers, escaping with hostile product text, drafts, 79 sitemap addresses all 200
+with their own canonical; compression; Chrome: head on navigation, first screen asks only for the session, admin dialogs stay open.
+S12-1 (should) A page whose file is gone (a deploy while a tab is open) shows "Something went wrong"; Reload works. Right after paying
+  that would alarm a customer. Reload once by itself when a page's file cannot be loaded (website and admin), without a loop, and
+  without losing typed text on a page that is already shown. Load the payment result pages' code before the payment opens. Tests.
+S12-2 (small) GET // answers 503 and logs an error: new URL in pageInfo is outside the try. 404.
+S12-3 (small) /API/V1/CART passes the filter of personal answers (Express ignores case, PERSONAL does not). Ignore case, test.
+Not repeated by me: Lighthouse, axe, 320 and 768 of S12, the page limit's numbers. These can go together with S13.
+The laptop was out of memory tonight (43 MB free): run one heavy thing at a time, so do I.

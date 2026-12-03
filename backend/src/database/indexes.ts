@@ -21,15 +21,34 @@ import { NewsletterKeyModel, NewsletterSubscriberModel } from '../modules/newsle
 import { ReviewModel } from '../modules/reviews/review.model.js';
 import { TicketModel } from '../modules/support/ticket.model.js';
 
+// Settings and the home page are found by their _id alone.
+const MODELS = [
+  AuditModel,
+  AddressModel, CustomerModel, OtpModel, PhotoModel, RateModel, ResetModel, SessionModel,
+  CartModel, CouponModel, CouponUseModel, MergeClaimModel, WelcomeMemoryModel, WishlistModel,
+  OrderEmailModel, OrderModel, PaymentModel, RefundModel, ShippingMethodModel, WebhookEventModel,
+  AdminModel, AttributeModel, CategoryModel, ProductModel, SkuModel, VariantModel, MediaAssetModel,
+  StaticPageModel, AboutPageModel, BlogModel, FaqModel, NewsletterKeyModel, NewsletterSubscriberModel, TicketModel, ReviewModel,
+];
+
 /** Creates missing indexes. Uniqueness rules depend on them. */
 export async function ensureIndexes(): Promise<void> {
-  const models = [
-    AuditModel,
-    AddressModel, CustomerModel, OtpModel, PhotoModel, RateModel, ResetModel, SessionModel,
-    CartModel, CouponModel, CouponUseModel, MergeClaimModel, WelcomeMemoryModel, WishlistModel,
-    OrderEmailModel, OrderModel, PaymentModel, RefundModel, ShippingMethodModel, WebhookEventModel,
-    AdminModel, AttributeModel, CategoryModel, ProductModel, SkuModel, VariantModel, MediaAssetModel,
-    StaticPageModel, AboutPageModel, BlogModel, FaqModel, NewsletterKeyModel, NewsletterSubscriberModel, TicketModel, ReviewModel,
-  ];
-  for (const model of models) await model.createIndexes();
+  for (const model of MODELS) await model.createIndexes();
+}
+
+/** Collections without an index the code asks for. Their indexes may have another name. */
+export async function missingIndexes(): Promise<string[]> {
+  const missing: string[] = [];
+  for (const model of MODELS) {
+    const wanted = model.schema.indexes();
+    if (wanted.length === 0) continue;
+    // A collection that does not exist yet has none.
+    const found = await model.collection.indexes().catch(() => []);
+    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+    const complete = wanted.every(([keys, options]) =>
+      found.some((f) => same(f.key, keys) && Boolean(f.unique) === Boolean(options.unique)),
+    );
+    if (!complete) missing.push(model.collection.name);
+  }
+  return missing;
 }

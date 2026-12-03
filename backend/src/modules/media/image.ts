@@ -1,5 +1,11 @@
 import sharp, { type Metadata } from 'sharp';
 import { AppError } from '../../http/errors.js';
+import { createGate } from '../../http/gate.js';
+
+// Pictures are not decoded twice, so nothing is kept in memory for it.
+sharp.cache(false);
+/** A picture of the largest size takes about 100 MB while it is decoded. */
+const decoding = createGate(2, 20);
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const MAX_IMAGE_DIMENSION = 6_000;
@@ -37,7 +43,11 @@ function isPixelLimitError(err: unknown): boolean {
 }
 
 /** Validates, decodes, strips all metadata, and re-encodes an uploaded image as WebP. */
-export async function decodeAndSanitiseImage(body: unknown): Promise<ProcessedImage> {
+export function decodeAndSanitiseImage(body: unknown): Promise<ProcessedImage> {
+  return decoding(() => decode(body));
+}
+
+async function decode(body: unknown): Promise<ProcessedImage> {
   if (!Buffer.isBuffer(body) || body.length === 0) {
     throw new AppError(400, 'INVALID_IMAGE', 'Upload a valid JPEG, PNG, WebP or AVIF image');
   }

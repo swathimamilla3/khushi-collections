@@ -46,15 +46,17 @@ To change settings, copy `.env.example` to `.env` in this folder. Every variable
 | `npm run lint` | ESLint, warnings fail |
 | `npm run typecheck` | TypeScript in strict mode |
 | `npm test` | All tests; the backend uses a real temporary MongoDB |
+| `npm run e2e` | Journeys of customers and the owner in the installed Chrome, on the built apps. Build first. `E2E_BROWSER=msedge` takes Edge |
+| `npm run preflight` | Checks configuration, services and database of a production start. Prints no secret |
+| `npm run create-indexes`, `npm run create-admin` | Once for a new database |
+| `npm run backup -- <folder>` | Writes the whole database, as it is at one moment, into a new folder |
+| `npm run verify-backup -- <backup>` | Compares a backup with its checksums |
+| `npm run restore -- <backup> --database=<exact name>` | Fills an empty database |
 
 ## Production
 
-1. Set the variables marked `[required in production]` in `.env` or the real environment.
-   Startup stops and names any that are missing.
-2. `npm ci`, `npm run build`, `npm start`.
-
-3. Set `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, run `npm run create-admin` once, then remove
-   the password. It refuses when an administrator already exists.
+`LAUNCH.md` is the owner's list, `docs/DEPLOY.md` has the commands: server or Docker, proxy, TLS, updates, backups, watching.
+In short: fill in `.env`, then `npm ci`, `npm run build`, `npm run create-indexes`, `npm run create-admin`, `npm run preflight`, `npm start`.
 
 Changing a value needs a restart, not a rebuild: the browser apps load their settings from
 `GET /api/v1/config/public`, an explicit allowlist in `backend/src/modules/public-config/`.

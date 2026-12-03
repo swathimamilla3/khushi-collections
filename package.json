@@ -21,7 +21,13 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "npm run typecheck -w website && npm run typecheck -w admin && npm run typecheck -w backend",
     "test": "npm run test -w website && npm run test -w admin && npm run test -w backend",
-    "check:bundles": "node website/scripts/check-bundles.mjs"
+    "check:bundles": "node website/scripts/check-bundles.mjs",
+    "preflight": "npm run --silent preflight -w backend --",
+    "backup": "npm run --silent backup -w backend --",
+    "restore": "npm run --silent restore -w backend --",
+    "verify-backup": "npm run --silent verify-backup -w backend --",
+    "create-indexes": "npm run --silent create-indexes -w backend --",
+    "e2e": "npm run e2e -w backend"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

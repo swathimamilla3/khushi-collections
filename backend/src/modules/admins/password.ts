@@ -1,16 +1,20 @@
+import { createGate } from '../../http/gate.js';
 import { randomBytes, scrypt, type ScryptOptions, timingSafeEqual } from 'node:crypto';
 
 const COST = { N: 2 ** 17, r: 8, p: 1 };
 const KEY_LENGTH = 32;
 
+/** Each takes 128 MB for a fraction of a second. */
+const deriving = createGate(2, 40);
+
 function derive(password: string, salt: Buffer, length: number, cost: ScryptOptions): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
+  return deriving(() => new Promise((resolve, reject) => {
     const options = { ...cost, maxmem: 256 * 1024 * 1024 };
     scrypt(password.normalize('NFKC'), salt, length, options, (err, key) => {
       if (err) reject(err);
       else resolve(key);
     });
-  });
+  }));
 }
 
 /** The cost is stored with the hash, so it can be raised later. */

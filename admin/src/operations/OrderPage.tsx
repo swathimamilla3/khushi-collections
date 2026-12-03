@@ -227,7 +227,7 @@ function Actions({ order }: { order: Order }) {
               </p>
             </ConfirmButton>
           ) : (
-            <Button key={status} loading={busy === status} onClick={() => void run(status, () => save(order, { status }), STATUS_LABELS[status])}>
+            <Button key={status} loading={busy === status} disabled={busy !== null && busy !== status} onClick={() => void run(status, () => save(order, { status }), STATUS_LABELS[status])}>
               {STATUS_LABELS[status]}
             </Button>
           ),

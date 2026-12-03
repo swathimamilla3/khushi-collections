@@ -9,9 +9,15 @@
     "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json",
     "start": "node scripts/start.mjs",
     "seed": "tsx src/commands/seed.ts",
-    "create-admin": "tsx src/commands/create-admin.ts",
+    "create-admin": "node scripts/command.mjs create-admin",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "preflight": "node scripts/command.mjs preflight",
+    "backup": "node scripts/command.mjs backup",
+    "restore": "node scripts/command.mjs restore",
+    "verify-backup": "node scripts/command.mjs verify-backup",
+    "create-indexes": "node scripts/command.mjs create-indexes",
+    "e2e": "vitest run --config e2e/vitest.config.ts"
   },
   "dependencies": {
     "compression": "^1.8.2",
@@ -35,6 +41,7 @@
     "@types/sanitize-html": "^2.16.2",
     "@types/supertest": "^7.2.1",
     "mongodb-memory-server-core": "^11.4.0",
+    "playwright-core": "^1.65.2",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "vitest": "^5.1.2"

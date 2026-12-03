@@ -17,3 +17,6 @@ uploads/
 
 .DS_Store
 .claude/
+
+# Backups hold personal data
+backups/
