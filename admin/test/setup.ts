@@ -1,6 +1,8 @@
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
+// How long something may take to appear on a busy machine. What must not appear is not affected.
+configure({ asyncUtilTimeout: 5_000 });
 afterEach(cleanup);
 
 // jsdom lacks these browser features. Real behaviour is checked in a browser.

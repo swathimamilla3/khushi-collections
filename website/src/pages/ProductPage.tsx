@@ -182,7 +182,7 @@ function Purchase({ product, variant, onSelect }: PurchaseProps) {
             <Plus aria-hidden className="size-4" />
           </IconButton>
         </div>
-        <Button disabled={!canAdd} loading={busy} onClick={add} className="hidden lg:inline-flex">
+        <Button disabled={!canAdd} loading={busy} onClick={add} className="max-lg:hidden">
           {addLabel}
         </Button>
         <Button variant="secondary" aria-pressed={wished} loading={wishBusy} onClick={() => void toggle(product.id)}>

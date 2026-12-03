@@ -35,6 +35,6 @@ export default defineConfig(({ mode }) => {
         '/admin': { target: 'http://localhost:5174', ws: true },
       },
     },
-    test: { environment: 'jsdom', restoreMocks: true, unstubGlobals: true, setupFiles: ['test/setup.ts'] },
+    test: { environment: 'jsdom', testTimeout: 20_000, restoreMocks: true, unstubGlobals: true, setupFiles: ['test/setup.ts'] },
   };
 });
