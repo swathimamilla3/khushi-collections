@@ -10,12 +10,14 @@ import { createLogger } from './logger.js';
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 async function main(): Promise<void> {
-  const config = loadConfig(readEnvironment());
+  const config = loadConfig(readEnvironment(), process.argv.slice(2));
   const logger = createLogger(config.logLevel);
   if (config.isProduction) assertBuilt(defaultBuilds);
 
   // loadConfig guarantees a URI in production, so this branch is development/test only.
   const memory = config.mongodbUri ? undefined : await startMemoryDatabase(logger);
+  // Only the kind is logged: the URI holds the host and credentials.
+  logger.info({ database: memory ? 'in-memory' : 'external' }, 'database selected');
   const uri = config.mongodbUri ?? memory?.uri;
   if (!uri) throw new Error('MONGODB_URI is required');
 

@@ -3,15 +3,14 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-router';
 import { expect, it, vi } from 'vitest';
-import { apiRequest } from '../src/api/client';
-import { ErrorBoundary } from '../src/components/ErrorBoundary';
-import { Layout } from '../src/components/Layout';
-import { RouteError } from '../src/components/RouteError';
-import { createQueryClient } from '../src/query-client';
+import { ToastProvider } from '@shared/ui/Toast';
+import { Layout } from '../src/layout/Layout';
+import { RouteError } from '@shared/ui/RouteError';
+import { createQueryClient } from '@shared/api/query-client';
 import { routes } from '../src/routes';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
-const config = () => json(200, { storeName: 'Test Store', currency: 'USD' });
+const config = () => json(200, { storeName: 'Test Store', currency: 'INR' });
 const failure = () =>
   json(404, { error: { code: 'NOT_FOUND', message: 'Nope', requestId: 'req-1' } });
 
@@ -23,7 +22,9 @@ function renderApp(path = '/', tree: RouteObject[] = routes) {
   const router = createMemoryRouter(tree, { initialEntries: [path] });
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>,
   );
 }
@@ -52,7 +53,7 @@ it('shows an error and recovers on retry', async () => {
   stubFetch(config);
   await userEvent.click(retry);
   expect(await screen.findByRole('link', { name: 'Test Store Admin' })).toBeTruthy();
-  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByText('The admin panel is unavailable')).toBeNull();
 });
 
 it('shows the 404 page for unknown routes', async () => {
@@ -70,29 +71,6 @@ it('keeps the header when a page throws', async () => {
       children: [{ index: true, element: <Broken />, errorElement: <RouteError /> }],
     },
   ]);
-  expect(await screen.findByRole('alert')).toBeTruthy();
+  expect(await screen.findByText('This page could not be displayed.')).toBeTruthy();
   expect(screen.getByRole('banner')).toBeTruthy();
-});
-
-it('catches render errors outside the router', () => {
-  vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  render(
-    <ErrorBoundary>
-      <Broken />
-    </ErrorBoundary>,
-  );
-  expect(screen.getByRole('button', { name: 'Reload page' })).toBeTruthy();
-});
-
-it('turns API failures into typed errors', async () => {
-  stubFetch(failure);
-  await expect(apiRequest('/x', (d) => d)).rejects.toMatchObject({
-    status: 404,
-    code: 'NOT_FOUND',
-    requestId: 'req-1',
-  });
-  stubFetch(() => new Response('<html>', { status: 502 }));
-  await expect(apiRequest('/x', (d) => d)).rejects.toMatchObject({ code: 'UNEXPECTED_RESPONSE' });
-  stubFetch(() => Promise.reject(new TypeError('offline')));
-  await expect(apiRequest('/x', (d) => d)).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
 });

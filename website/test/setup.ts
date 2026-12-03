@@ -2,3 +2,16 @@ import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 afterEach(cleanup);
+
+// jsdom lacks these browser features. Real behaviour is checked in a browser.
+window.scrollTo = () => undefined;
+window.matchMedia = (query) => Object.assign(new EventTarget(), {
+  matches: false, media: query, onchange: null, addListener: () => undefined, removeListener: () => undefined,
+});
+HTMLDialogElement.prototype.showModal = function showModal() {
+  this.open = true;
+  this.querySelector<HTMLElement>('button')?.focus();
+};
+HTMLDialogElement.prototype.close = function close() {
+  this.open = false;
+};

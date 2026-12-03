@@ -1,0 +1,53 @@
+import { Link } from 'react-router';
+import { cx } from '../cx';
+import { pageWindow } from './page-window';
+
+interface Props {
+  page: number;
+  pageCount: number;
+  hrefFor: (page: number) => string;
+}
+
+const item = 'inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border px-3';
+
+export function Pagination({ page, pageCount, hrefFor }: Props) {
+  if (pageCount <= 1) return null;
+  return (
+    <nav aria-label="Pagination">
+      <ul className="flex flex-wrap items-center justify-center gap-2">
+        {page > 1 && (
+          <li>
+            <Link to={hrefFor(page - 1)} rel="prev" className={cx(item, 'border-brown')}>
+              Previous
+            </Link>
+          </li>
+        )}
+        {pageWindow(page, pageCount).map((entry, index) =>
+          entry === 'gap' ? (
+            <li key={`gap-${index}`} aria-hidden>
+              …
+            </li>
+          ) : (
+            <li key={entry}>
+              <Link
+                to={hrefFor(entry)}
+                aria-label={`Page ${entry}`}
+                aria-current={entry === page ? 'page' : undefined}
+                className={cx(item, entry === page ? 'border-button bg-button text-white' : 'border-brown')}
+              >
+                {entry}
+              </Link>
+            </li>
+          ),
+        )}
+        {page < pageCount && (
+          <li>
+            <Link to={hrefFor(page + 1)} rel="next" className={cx(item, 'border-brown')}>
+              Next
+            </Link>
+          </li>
+        )}
+      </ul>
+    </nav>
+  );
+}

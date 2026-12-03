@@ -13,6 +13,13 @@ export interface Database {
   close(): Promise<void>;
 }
 
+/** Driver messages can contain host names, so only the error type and code are logged. */
+function errorReason(err: unknown): string {
+  if (!(err instanceof Error)) return 'unknown';
+  const code = 'code' in err ? err.code : undefined;
+  return typeof code === 'string' || typeof code === 'number' ? `${err.name} (${code})` : err.name;
+}
+
 export function createDatabase(uri: string, logger: Logger): Database {
   mongoose.set('bufferCommands', false); // fail fast while disconnected
   mongoose.set('strictQuery', true);
@@ -22,7 +29,7 @@ export function createDatabase(uri: string, logger: Logger): Database {
 
   const onDisconnected = () => logger.warn('database disconnected');
   const onConnected = () => logger.info('database connected');
-  const onError = (err: Error) => logger.error({ reason: err.message }, 'database error');
+  const onError = (err: Error) => logger.error({ reason: errorReason(err) }, 'database error');
   connection.on('disconnected', onDisconnected);
   connection.on('connected', onConnected);
   connection.on('error', onError);
@@ -56,7 +63,7 @@ export function createDatabase(uri: string, logger: Logger): Database {
         } catch (err) {
           if (abort.signal.aborted) return;
           const retryInMs = Math.min(1_000 * 2 ** (attempt - 1), MAX_RETRY_MS);
-          const reason = err instanceof Error ? err.message : String(err);
+          const reason = errorReason(err);
           logger.error({ attempt, retryInMs, reason }, 'database connection failed, will retry');
           await delay(retryInMs, undefined, { signal: abort.signal }).catch(() => undefined);
         }

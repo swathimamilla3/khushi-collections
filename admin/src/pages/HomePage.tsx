@@ -1,3 +1,3 @@
 export function HomePage() {
-  return <h1 className="text-2xl font-semibold md:text-3xl">Admin panel</h1>;
+  return <h1 className="text-2xl font-semibold">Dashboard</h1>;
 }

@@ -10,7 +10,8 @@
     "noImplicitOverride": true,
     "skipLibCheck": true,
     "types": ["vite/client", "node"],
-    "noEmit": true
+    "noEmit": true,
+    "paths": { "@shared/*": ["./src/shared/*"] }
   },
   "include": ["src", "test", "vite.config.ts"]
 }

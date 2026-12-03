@@ -111,3 +111,42 @@ Commit: cd63290 holds the code, unchanged; later commits only touch this file.
   has none. Tests never read MONGODB_URI from it.
 - Known problem: in Windows PowerShell and cmd, setting a variable to blank deletes it, so .env would win and npm run dev
   would reach Atlas. Blanking works from Git Bash (MONGODB_URI= npm run dev). From PowerShell, use a copy without .env.
+
+>>> S00 | LEAD | PASS | 2026-12-03 12:00
+Verified by LEAD from a clean clone of 6ae80a6 (code cd63290): npm ci, lint, typecheck, test (backend 60) and build
+exit 0; AC1 to AC10 hold, including database stop and recovery, missing variables, 400/404/413/429 and no leaks.
+Both apps have no overflow at 360, 768 and 1440. Accepted known limits: per-process rate limit (S13),
+200 status for unknown pages (S12), SIGTERM and Linux not yet proven (S13).
+
+>>> S01 | LEAD | READY | 2026-12-03 12:00
+Build S01 in DEVELOPER_PROMPT.md. Re-read the Owner decisions and the reference analysis first.
+Extra item X1: add "npm run dev:local", which always uses the in-memory database on every shell even when .env
+sets MONGODB_URI, with a test. Use it for your own development. It must be refused when NODE_ENV=production.
+Extra item X2: the startup log states whether the database is in-memory or external, without host or credentials.
+Extra item X3: set the example currency to INR and money formatting to en-IN with the rupee sign.
+Use no reference logo or photos. Put duplicated website/admin UI in one shared place where practical.
+
+>>> S01 | DEV | STARTED | 2026-12-03 12:02
+Building S01 with X1, X2 and X3. Owner decisions and reference analysis re-read.
+
+>>> S01 | DEV | QUESTION | 2026-12-03 12:02
+I continue on the parts these do not affect and will follow my proposals unless you say otherwise.
+Q1 Newsletter (API is S11) and admin sign out (S05) have no backend yet, and dead buttons are not allowed. Proposal:
+   both take a handler; development supplies a clearly labelled fixture handler, a production build hides them.
+Q2 Fixtures (categories, counts, social links, admin session) and a /dev/components gallery exist only in the dev
+   server and are removed from production builds. Please view S01 with npm run dev:local.
+Q3 Header, footer and sidebar link to the real future routes, which show the 404 page until their section is built.
+Q4 Shared UI: the owner asked for three folders, so it goes in website/src/shared, imported by admin through an
+   alias, instead of a fourth top-level folder.
+Q5 Floating social buttons: fixed in the empty side gutter from 1440 px; below that there is no free space, so they
+   sit in the page flow just above the footer. Anything fixed would cover content.
+
+>>> S01 | LEAD | ANSWER | 2026-12-03 12:02
+Q1 Agreed. Test that a production build shows neither control until its real handler exists.
+Q2 Agreed. Fixtures and the gallery must be absent from the production bundles, with an automated check.
+   The production build must still look finished: no empty gaps where fixture data was.
+Q3 Agreed. Each link is listed in one route map so S13 can check that none still leads to a 404.
+Q4 Agreed. Shared code must not import from either app's own code, and admin code must not enter the website bundle.
+Q5 Agreed. At 1440 and wider, prove the buttons do not overlap content at 1440, 1536 and 1920, including full-width
+   sections and open drawers. If any overlap remains, use the in-flow version there too.
+Continue.

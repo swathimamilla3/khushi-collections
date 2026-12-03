@@ -10,9 +10,9 @@ const production = {
   STORE_CURRENCY: 'EUR',
 };
 
-function failure(env: Record<string, string | undefined>): ConfigError {
+function failure(env: Record<string, string | undefined>, args: string[] = []): ConfigError {
   try {
-    loadConfig(env);
+    loadConfig(env, args);
   } catch (err) {
     if (err instanceof ConfigError) return err;
     throw err;
@@ -68,6 +68,16 @@ describe('loadConfig', () => {
     ['loopback, 10.0.0.0/8', ['loopback', '10.0.0.0/8']],
   ])('parses TRUST_PROXY=%s', (value, expected) => {
     expect(loadConfig({ TRUST_PROXY: value }).trustProxy).toEqual(expected);
+  });
+
+  it('ignores MONGODB_URI with the memory database flag', () => {
+    const env = { MONGODB_URI: 'mongodb://db.example/store' };
+    expect(loadConfig(env).mongodbUri).toBe(env.MONGODB_URI);
+    expect(loadConfig(env, ['--memory-db']).mongodbUri).toBeUndefined();
+  });
+
+  it('refuses the memory database flag in production', () => {
+    expect(failure(production, ['--memory-db']).message).toContain('not allowed in production');
   });
 
   it('lists every variable it reads in .env.example', () => {

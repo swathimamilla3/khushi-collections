@@ -57,8 +57,8 @@ const schema = z.object({
   STORE_NAME: z.string().max(80).default('Demo Store'),
   STORE_CURRENCY: z
     .string()
-    .regex(/^[A-Z]{3}$/, 'must be a three-letter ISO 4217 code such as USD')
-    .default('USD'),
+    .regex(/^[A-Z]{3}$/, 'must be a three-letter ISO 4217 code such as INR')
+    .default('INR'),
   TRUST_PROXY: trustProxy,
   RATE_LIMIT_WINDOW_MS: integer(1_000, 86_400_000, 60_000),
   RATE_LIMIT_MAX: integer(1, 1_000_000, 300),
@@ -72,7 +72,13 @@ const REQUIRED_IN_PRODUCTION = ['MONGODB_URI', 'PUBLIC_URL', 'STORE_NAME', 'STOR
 
 export type Config = ReturnType<typeof loadConfig>;
 
-export function loadConfig(source: Record<string, string | undefined>) {
+/** Passed by "npm run dev:local". A flag works on every shell, unlike blanking a variable. */
+export const MEMORY_DATABASE_FLAG = '--memory-db';
+
+export function loadConfig(
+  source: Record<string, string | undefined>,
+  args: readonly string[] = [],
+) {
   // An empty or blank value counts as unset, so a copied .env.example behaves sensibly.
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(source)) {
@@ -81,6 +87,12 @@ export function loadConfig(source: Record<string, string | undefined>) {
   }
 
   const problems: string[] = [];
+  if (args.includes(MEMORY_DATABASE_FLAG)) {
+    if (env.NODE_ENV === 'production') {
+      problems.push(`${MEMORY_DATABASE_FLAG} (npm run dev:local) is not allowed in production`);
+    }
+    delete env.MONGODB_URI;
+  }
   if (env.NODE_ENV === 'production') {
     for (const name of REQUIRED_IN_PRODUCTION) {
       if (!env[name]) problems.push(`${name} is required in production`);

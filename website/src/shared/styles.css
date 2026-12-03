@@ -1,0 +1,124 @@
+@import '@fontsource/poppins/500.css';
+@import '@fontsource/poppins/600.css';
+@import '@fontsource/comfortaa/400.css';
+@import '@fontsource/comfortaa/600.css';
+@import 'tailwindcss';
+@source './';
+
+@theme {
+  --color-gold: #dbb37c;
+  --color-gold-deep: #a67c3d; /* decorative and large shapes only: too light for small text */
+  --color-brown: #8c6246;
+  --color-button: #452e20;
+  --color-dark: #2d241e;
+  --color-footer: #26180f;
+  --color-cream: #fcfaf7;
+  --color-line: #eadecb;
+  --color-muted: #6b5647;
+  --color-white: #ffffff;
+  --color-danger: #a52019;
+  --color-success: #1d6b3a;
+  --color-focus: #1d4ed8;
+
+  --color-navy: #1b2537;
+  --color-navy-muted: #b8c2d3;
+  --color-admin-page: #f3f4f6;
+  --color-admin-line: #dfe2e7;
+
+  --font-heading: 'Poppins', system-ui, sans-serif;
+  --font-body: 'Comfortaa', system-ui, sans-serif;
+  --radius-card: 2.5rem;
+  --shadow-soft: 0 10px 30px rgb(69 46 32 / 0.1);
+  --container-page: 80rem;
+}
+
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+    scroll-padding-top: 8rem; /* keeps focused content clear of the sticky header */
+  }
+
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--color-cream);
+    color: var(--color-dark);
+    font-family: var(--font-body);
+  }
+
+  body:has(.bg-admin-page) {
+    background: var(--color-admin-page);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--color-gold);
+  }
+
+  dialog::backdrop {
+    background: rgb(38 24 15 / 0.55);
+  }
+}
+
+@utility page-container {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: 1rem;
+
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Content is fully laid out and readable without this: it only eases in where supported. */
+@utility reveal {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0.6;
+    transform: translateY(1.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

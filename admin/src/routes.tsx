@@ -1,10 +1,15 @@
+import { RouteError } from '@shared/ui/RouteError';
 import type { RouteObject } from 'react-router';
-import { Layout } from './components/Layout';
-import { RouteError } from './components/RouteError';
+import { Layout } from './layout/Layout';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
+const devRoutes: RouteObject[] = import.meta.env.DEV
+  ? [{ path: 'dev/signed-out', lazy: () => import('./fixtures/DevSignedOut') }]
+  : [];
+
 export const routes: RouteObject[] = [
+  ...devRoutes,
   {
     element: <Layout />,
     errorElement: <RouteError />,

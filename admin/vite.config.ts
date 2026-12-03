@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
@@ -9,6 +10,9 @@ export default defineConfig(({ mode }) => {
   return {
     base: '/admin/',
     plugins: [react(), tailwindcss()],
+    resolve: {
+      alias: { '@shared': fileURLToPath(new URL('../website/src/shared', import.meta.url)) },
+    },
     // Never inline assets: the content security policy allows only same-origin files.
     build: { assetsInlineLimit: 0 },
     server: {

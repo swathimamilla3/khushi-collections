@@ -20,5 +20,24 @@ export default tseslint.config(
     extends: [jsxA11y.flatConfigs.recommended, reactHooks.configs.flat.recommended],
     languageOptions: { globals: globals.browser },
   },
+  {
+    files: ['website/src/shared/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{ regex: '^(\\.\\./){3,}|^\\.\\./(\\.\\./)?(layout|pages|fixtures|routes|route-map|store-data|main)', message: 'Shared code must not import app code.' }] }],
+    },
+  },
+  {
+    files: ['website/src/**'],
+    ignores: ['website/src/shared/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{ regex: 'admin/', message: 'The website must not import admin code.' }] }],
+    },
+  },
+  {
+    files: ['admin/src/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{ regex: 'website/', message: 'Use @shared; admin must not import website code.' }] }],
+    },
+  },
   { files: ['**/*.{js,mjs}'], languageOptions: { globals: globals.node } },
 );

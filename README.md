@@ -20,6 +20,9 @@ backend starts a temporary in-memory MongoDB replica set. The first run download
 binary, which can take a few minutes; until it finishes the apps show a retry message. Data in
 the temporary database is lost whenever the backend restarts, including after a code change.
 
+When `.env` sets `MONGODB_URI`, `npm run dev` connects to that database. Use `npm run dev:local` to
+stay on the temporary one; it ignores `MONGODB_URI` on every shell and is refused in production.
+
 - Website: http://localhost:5173
 - Admin panel: http://localhost:5174/admin/
 - API: http://localhost:4000/api/v1/health/ready
@@ -31,6 +34,7 @@ To change settings, copy `.env.example` to `.env` in this folder. Every variable
 | Command | Purpose |
 |---|---|
 | `npm run dev` | Backend, website and admin with reload |
+| `npm run dev:local` | The same, always on the temporary database |
 | `npm run build` | Build all three |
 | `npm start` | Run the built backend, which serves everything. Defaults to `NODE_ENV=production` |
 | `npm run lint` | ESLint, warnings fail |
@@ -56,12 +60,17 @@ Behind a reverse proxy, set `TRUST_PROXY` so that rate limits apply to the real 
       database/      connection, retry, temporary development database
       http/          security headers, logging, limits, errors, serving the apps
       modules/       one folder per feature: routes handle HTTP, services hold the logic
+    website/src/shared/   used by both apps as @shared: API client, UI components, design tokens
     website/src/ and admin/src/
-      api/           API client and queries
-      components/    layout, error boundary, shared parts
+      layout/        header, footer, sidebar
       pages/         one component per page
+      fixtures/      invented development data, absent from production builds
+      route-map.ts   every route the layout links to
       routes.tsx     route table
-      styles.css     design tokens as CSS variables
+
+Shared code never imports app code, and neither app imports the other: ESLint enforces the first and
+both directions of the second, and every build ends by checking the bundles.
+In development, http://localhost:5173/dev/components shows every shared component.
 
 Every API error has the form
 `{ "error": { "code", "message", "details?", "requestId" } }`, and `requestId` matches the

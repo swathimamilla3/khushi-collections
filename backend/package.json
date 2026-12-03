@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --clear-screen=false src/main.ts",
+    "dev:local": "tsx watch --clear-screen=false src/main.ts --memory-db",
     "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json",
     "start": "node scripts/start.mjs",
     "typecheck": "tsc --noEmit",

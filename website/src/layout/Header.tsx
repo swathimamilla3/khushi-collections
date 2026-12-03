@@ -1,0 +1,85 @@
+import { IconButton, iconButtonClass } from '@shared/ui/IconButton';
+import { StoreName } from '@shared/ui/StoreName';
+import { Heart, Menu, Search, ShoppingBag, User } from 'lucide-react';
+import { type ReactNode, useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import { categoryPath, paths } from '../route-map';
+import type { StoreData } from '../store-data';
+import { MobileMenu } from './MobileMenu';
+import { type NavItem, PriorityNav } from './PriorityNav';
+import { SearchForm } from './SearchForm';
+
+export function Header({ data }: { data: StoreData }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const items = useMemo<NavItem[]>(
+    () => [
+      { label: 'All Products', href: paths.products },
+      ...data.categories.slice(0, 6).map((c) => ({ label: c.name, href: categoryPath(c.slug) })),
+      { label: 'Bestsellers', href: paths.bestsellers },
+    ],
+    [data.categories],
+  );
+
+  return (
+    <header className="sticky top-0 z-20 border-b border-line bg-cream">
+      <div className="page-container flex min-h-16 items-center gap-1 py-2 lg:gap-8">
+        <IconButton label="Open menu" onClick={() => setMenuOpen(true)} className="-ml-2 lg:hidden">
+          <Menu aria-hidden />
+        </IconButton>
+        <Link to={paths.home} className="min-w-0 flex-1 truncate py-2 font-heading text-lg font-semibold lg:max-w-72 lg:flex-none lg:text-2xl">
+          <StoreName />
+        </Link>
+        <div className="hidden min-w-0 flex-1 justify-center lg:flex">
+          <div className="w-full max-w-xl">
+            <SearchForm hints={data.searchHints} />
+          </div>
+        </div>
+        <IconButton label="Search" aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)} className="lg:hidden">
+          <Search aria-hidden />
+        </IconButton>
+        <IconLink to={paths.account} label="Account">
+          <User aria-hidden />
+        </IconLink>
+        <IconLink to={paths.wishlist} label="Wishlist" count={data.wishlistCount}>
+          <Heart aria-hidden />
+        </IconLink>
+        <IconLink to={paths.cart} label="Cart" count={data.cartCount}>
+          <ShoppingBag aria-hidden />
+        </IconLink>
+      </div>
+      {searchOpen && (
+        <div className="page-container pb-3 lg:hidden">
+          <SearchForm hints={data.searchHints} onSearched={() => setSearchOpen(false)} />
+        </div>
+      )}
+      <nav aria-label="Main" className="hidden border-t border-line lg:block">
+        <div className="page-container">
+          <PriorityNav items={items} />
+        </div>
+      </nav>
+      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} categories={data.categories} />
+    </header>
+  );
+}
+
+interface IconLinkProps {
+  to: string;
+  label: string;
+  count?: number;
+  children: ReactNode;
+}
+
+function IconLink({ to, label, count = 0, children }: IconLinkProps) {
+  const name = count > 0 ? `${label}, ${count} ${count === 1 ? 'item' : 'items'}` : label;
+  return (
+    <Link to={to} aria-label={name} className={iconButtonClass}>
+      {children}
+      {count > 0 && (
+        <span aria-hidden className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-button px-1 text-center text-xs leading-5 text-white">
+          {count > 99 ? '99+' : count}
+        </span>
+      )}
+    </Link>
+  );
+}
