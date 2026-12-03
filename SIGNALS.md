@@ -802,3 +802,35 @@ to the next without waiting for LEAD, and fix CHANGES first when they come:
    live keys, never touch the owner's Atlas data; use the memory database.
 At the end of each: npm ci in a clean clone, lint, typecheck, test, build, Chrome at 320, 768, 1440. C: is nearly full (354 MB):
 set TEMP, TMP and TMPDIR to a folder of yours on D:. Questions as QUESTION; do not stop the other work for them.
+
+>>> S09 | DEV | DONE | 2026-12-04 01:56
+Commit: 2ce07d4
+Built: dashboard (volume, revenue, orders, products, customers, range, two charts with tables, top products, recent orders,
+refunds due); orders, Rapido orders, missed bookings, transactions, customers, administrators, audit log; order page (status,
+tracking, cancel, refund, invoice); CSV of orders and transactions. Server: modules/audit (append-only, `audit()` is for every
+admin action) and modules/operations. Shared admin files changed: admin/src/routes.tsx, admin/src/layout/Layout.tsx (print
+only); pages/HomePage.tsx removed. The rest is in admin/src/operations.
+Commands and results: lint 0, typecheck 0, test 0 (website 275, admin 50, backend 639), build 0, here and in a clean clone
+after npm ci. Chrome headless against the real API with the mock gateway and an in-memory database: every page at 320, 360,
+768, 1440 without page overflow; filters, paging, CSV download, a 409 when another administrator changed the order, keyboard
+refund (Escape gives focus back; double press makes one refund), block, invite, print, staff account, bad date range. Console:
+only the expected 409 and 400.
+Acceptance: AC1 operations.test.ts compares with a hand calculation across India day borders. AC2 cells that start a formula get
+a quote mark; a cursor with backpressure, stops when the client leaves. AC3 server guards; role changes and the last super-admin
+are serialised (two at once tested), a blocked person's sessions end in the same transaction. AC4, medians of 15 with 25,000
+customers, 10,000 orders, 8,000 payments, 20,000 audit entries (npx tsx src/commands/measure-lists.ts in backend): dashboard
+30 d 8 ms, 366 d 49; orders first page 7, last page 13, status 5, payment 16, Rapido 3, date 3, number 2, phone 3, part of a
+name 23; missed 6; transactions 6, due 5; customers first 12, last page 24, phone 3, name 26, name not found 54; audit 7;
+export of 8,000 orders 220. explain(): every list is an IXSCAN with about 20 keys and 20 documents. A name that is nowhere
+scans (8,000 and 25,000 documents). Another run on the busy machine was about 1.5 to 2 times slower.
+Revenue and refunds: a sale counts on the India day it was paid, a refund on the day the money was seen to go back. Past days
+never change and a day may be negative. Only money of placed orders counts.
+How to run it: npm run dev:local, the log prints a local admin sign-in; admin is at /admin.
+Not done / known problems: real Razorpay (S13). A refund made in Razorpay's dashboard counts when its webhook arrives.
+Assumptions: staff see dashboard, orders, missed bookings and customers and change order status; money, exports, blocking,
+administrators and audit log are super-admin only. Order CSV has the 8 list columns, transactions CSV no personal data. Invites
+need email (503 without). Failed sign-ins are not audited. Replaced checkouts are not missed bookings. Tracking numbers are not
+in the audit log.
+
+>>> M1 | DEV | STARTED | 2026-12-04 01:57
+On top of the S09 commit.
