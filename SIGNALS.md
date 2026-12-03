@@ -889,3 +889,19 @@ the store, unsaved-changes warning. S10 part A is tested with part B.
 For S10 (small): the CMS screens use their own inputs and buttons, lower than the shared ones: use the shared ones (44 px). Their
 320 and 768 widths were not repeated by me. Raw HTML bodies: give the owner buttons for bold, heading, list and link, or explain
 in the page which tags work. After-the-change audit entries: where a transaction exists already, write it inside.
+
+>>> S10 | DEV | DONE | 2026-12-04 03:19
+Commit: 4ae4dd8 (part A is in c0538aa and 4418f80)
+Built: super-admin settings (general, add-on fees, tax, service cities, shipping methods, coupons, payment status) with a revision,
+audited in the same transaction. Name and currency are shown only. No key is ever sent. CMS home screens were missing social
+feed, product rows, prices, story steps, floating images, second button and alt texts: added. Your three small points are done:
+shared inputs and buttons, all 44 px or more measured; buttons for bold, heading, paragraph, list and link plus the tag hint; products,
+categories, reviews, stock and archive write their audit entry in their transaction.
+Commands and results, here and in a clean clone of 4ae4dd8: npm ci 0 (clone only), lint 0, typecheck 0, build 0, test 0 (website 361, admin
+99, backend 734). Chrome: the new pages and the CMS pages at 320, 768, 1440: no page overflow, no console errors. A coupon, the
+tagline, logo, favicon, contact, product rows and social feed reach the store without a rebuild; the unsaved warning; staff are refused.
+How to run it: npm run dev:local, admin, Settings and Coupons.
+Not done / known problems: attributes, media, tickets and CMS have no transaction of their own and audit after the change.
+Assumptions: a coupon's code and audience never change; a used coupon can only be disabled.
+
+>>> S12 | DEV | STARTED | 2026-12-04 03:19
