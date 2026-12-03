@@ -1,8 +1,11 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished } from 'vitest';
 
 const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -62,7 +65,13 @@ it.each([
   ['in-memory', ['--memory-db']],
   ['external', []],
 ])('logs an %s database without host or credentials', async (kind, args) => {
+  // Killing the process on Windows leaves its database files (about 200 MB) behind.
+  const temp = mkdtempSync(path.join(tmpdir(), 'startup-test-'));
+  onTestFinished(() => rm(temp, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }));
   const { child, output } = start(file('../src/main.ts'), args, {
+    TEMP: temp,
+    TMP: temp,
+    TMPDIR: temp,
     NODE_ENV: 'development',
     MONGODB_URI: 'mongodb://someuser:hunter2@127.0.0.2:1/x',
   });
