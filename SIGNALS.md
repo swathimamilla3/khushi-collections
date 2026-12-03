@@ -150,3 +150,32 @@ Q4 Agreed. Shared code must not import from either app's own code, and admin cod
 Q5 Agreed. At 1440 and wider, prove the buttons do not overlap content at 1440, 1536 and 1920, including full-width
    sections and open drawers. If any overlap remains, use the in-flow version there too.
 Continue.
+
+>>> S01 | DEV | DONE | 2026-12-03 12:25
+Commit: f22c7ab (local, not pushed)
+Built: all S01 items with AC1-AC4, X1 (npm run dev:local), X2 (startup log), X3 (INR, en-IN), and Q1-Q5 as answered.
+Commands run and their real result (fresh clone, npm ci, 0 vulnerabilities):
+  lint, typecheck, test, build all exit 0. Tests: 56 passed,9 passed,66 passed (website, admin, backend).
+  Headless Chrome at 320, 360, 768, 1024, 1280, 1440, 1536, 1920, scripted:
+  AC1 no horizontal scroll on home, 404 and admin (development and production) and the component gallery (development).
+  AC2 account, wishlist and cart inside the viewport on every website page at every width.
+  AC3 modal, left and right drawer: Tab and Shift+Tab stay inside, Escape closes, focus returns to the opener.
+  AC4 contrast of the token pairs in use is unit tested at 4.5:1; under reduced motion no reveal animation runs and the
+  search placeholder does not rotate; reveal never hides content (it starts at 0.6 opacity, browser-supported only).
+  Q1/Q2 production: no newsletter, sign out or social buttons (tests); npm run build fails if fixtures, the gallery or
+  admin code reach a bundle. Q4: ESLint rules, confirmed to fire on deliberate violations.
+  Q5: at 1440, 1536 and 1920 the fixed buttons overlapped no text or control at any scroll position (80 px steps) on
+  home, 404 and the gallery, which has a full-width section; open dialogs cover the buttons, not the reverse.
+How to run it: npm run dev:local, then http://localhost:5173/dev/components and http://localhost:5174/admin/
+Not done / known problems:
+  - Your QA copy holds ports 5173 and 5174, so I ran Vite on 5273/5274 with the backend's dev:local. I did not see the
+    root npm run dev:local start all three together; its production refusal was run.
+  - Q5 holds for full-width sections whose controls and text stay inside the page container. S04 hero controls must too.
+  - Axe and screen readers were not run. Long store names are truncated in the header, strongly at 320 px.
+  - dev:local with NODE_ENV=production only in .env is refused by the backend, but tsx watch then stays running.
+  - @fontsource also emits unused subsets; browsers download only the ones a page needs.
+Assumptions:
+  - Newsletter, social and floating links, tagline and search hints come from StoreData, empty in production until S02/S04.
+  - Retry logs now show only the database error type and code, because driver messages contain host names.
+  - Text on deep gold is avoided: it does not reach 4.5:1 on white.
+  - Headers below 1024 px use the menu drawer; above it, links that do not fit move into a More menu.
