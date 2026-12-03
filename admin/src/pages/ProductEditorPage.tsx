@@ -1,4 +1,5 @@
 import { ApiError, errorText } from '@shared/api/client';
+import { formatMoney } from '@shared/money';
 import { Badge } from '@shared/ui/Badge';
 import { Button, buttonClass } from '@shared/ui/Button';
 import { EmptyState } from '@shared/ui/EmptyState';
@@ -192,6 +193,8 @@ export function ProductEditorPage() {
     queryKey: ['admin-attributes', 'all'],
     queryFn: ({ signal }) => fetchAdminAttributes(undefined, signal),
   });
+  // Bumped only by "Reload latest": background refetches must never rebuild a form in use.
+  const [generation, setGeneration] = useState(0);
 
   if (!isNew && productQuery.isPending) {
     return (
@@ -229,12 +232,12 @@ export function ProductEditorPage() {
 
   return (
     <ProductEditorForm
-      key={isNew ? 'new' : `${productQuery.data!.id}-${productQuery.data!.revision}`}
+      key={isNew ? 'new' : `${productQuery.data!.id}-${generation}`}
       isNew={isNew}
       initialProduct={isNew ? null : productQuery.data!}
       categories={categoriesQuery.data ?? []}
       attributes={attributesQuery.data ?? []}
-      onReload={() => void productQuery.refetch()}
+      onReload={() => void productQuery.refetch().then(() => setGeneration((g) => g + 1))}
     />
   );
 }
@@ -276,6 +279,17 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
 
   const dirty = useMemo(() => JSON.stringify(form) !== baseline, [form, baseline]);
   const { blocker, markClean } = useUnsavedGuard(dirty);
+  // Someone else saved this product after it was loaded here. Never replace the form: keep the edits.
+  const changedElsewhere = !isNew && initialProduct !== null && initialProduct.revision !== revision;
+
+  const listingPrice = useMemo(() => {
+    const priced = form.variants.flatMap((v) => {
+      const price = rupeesToPaise(v.price.trim() || form.price);
+      const mrp = rupeesToPaise(v.mrp.trim() || form.mrp);
+      return price === null || mrp === null ? [] : [{ price, mrp }];
+    });
+    return priced.length === 0 ? null : priced.reduce((best, v) => (v.price < best.price ? v : best));
+  }, [form.variants, form.price, form.mrp]);
 
   const colourAttrValues = useMemo(
     () =>
@@ -372,6 +386,8 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
         return { ...base, initialStock };
       });
 
+      const listing = mappedVariants.reduce((best, v) => (v.price < best.price ? v : best));
+
       const payload: Record<string, unknown> = {
         name: form.name.trim(),
         ...(form.slug.trim() ? { slug: form.slug.trim() } : {}),
@@ -390,8 +406,8 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
           ...(img.publicId ? { publicId: img.publicId } : {}),
         })),
         ...(form.videoUrl.trim() ? { videoUrl: form.videoUrl.trim() } : {}),
-        mrp: mrpPaise,
-        price: pricePaise,
+        mrp: listing.mrp,
+        price: listing.price,
         flags: form.flags,
         tags: form.tags,
         seo: { title: form.seoTitle.trim(), description: form.seoDescription.trim() },
@@ -649,6 +665,18 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
         )}
       </div>
 
+      {changedElsewhere && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger bg-white p-4">
+          <p className="text-sm font-semibold text-danger">
+            Someone else saved this product while you were editing. Your changes are kept here, and saving will report a
+            conflict.
+          </p>
+          <Button variant="secondary" onClick={onReload}>
+            Reload latest (discards your changes)
+          </Button>
+        </div>
+      )}
+
       {conflictMessage && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger bg-white p-4">
           <p className="text-sm font-semibold text-danger">{conflictMessage}</p>
@@ -713,9 +741,20 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
 
         <section className="space-y-4 rounded-2xl border border-admin-line bg-white p-5">
           <h2 className="text-lg font-semibold">Pricing & saree details</h2>
+          <p className="text-sm text-muted">
+            Prices are set on each variant below. The price shown in the store is the lowest variant price
+            {listingPrice ? (
+              <>
+                : <strong>{formatMoney(listingPrice.price)}</strong> (MRP {formatMoney(listingPrice.mrp)}).
+              </>
+            ) : (
+              '.'
+            )}{' '}
+            The two fields here only fill in new variants and variants left blank.
+          </p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Input
-              label="Default MRP (₹)"
+              label="MRP for new variants (₹)"
               required
               type="number"
               min="1"
@@ -724,7 +763,7 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
               onChange={(e) => setForm((f) => ({ ...f, mrp: e.target.value }))}
             />
             <Input
-              label="Default selling price (₹)"
+              label="Selling price for new variants (₹)"
               required
               type="number"
               min="1"

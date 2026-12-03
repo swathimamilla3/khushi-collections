@@ -21,7 +21,7 @@ export function adminCatalogueRoutes(storage: StorageAdapter, logger?: Logger): 
     res.json(await listAdminProducts(req.query));
   });
   router.post('/products', async (req, res) => {
-    res.status(201).json(await createAdminProduct(req.body));
+    res.status(201).json(await createAdminProduct(req.body, storage));
   });
   router.get('/products/:id', async (req, res) => {
     res.json(await getAdminProduct(String(req.params.id)));
@@ -46,7 +46,7 @@ export function adminCatalogueRoutes(storage: StorageAdapter, logger?: Logger): 
     res.json(await listAdminCategories(req.query));
   });
   router.post('/categories', async (req, res) => {
-    const created = await createCategory(req.body);
+    const created = await createCategory(req.body, storage);
     res.status(201).json({
       id: created._id.toHexString(),
       name: created.name,

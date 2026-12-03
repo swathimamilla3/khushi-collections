@@ -17,6 +17,8 @@ export interface Category {
   active: boolean;
   /** Written by every change to this category or its children, so concurrent changes conflict. */
   revision: number;
+  /** Written by every product saved into this category, so a concurrent delete or move conflicts with it. */
+  claims: number;
 }
 
 const schema = new Schema<Category>(
@@ -32,6 +34,7 @@ const schema = new Schema<Category>(
     order: { type: Number, required: true, default: 0 },
     active: { type: Boolean, required: true, default: true },
     revision: { type: Number, required: true, default: 0 },
+    claims: { type: Number, required: true, default: 0 },
   },
   { timestamps: true },
 );

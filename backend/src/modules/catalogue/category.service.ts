@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { unique } from '../../database/duplicates.js';
 import { AppError, validate } from '../../http/errors.js';
 import type { Logger } from '../../logger.js';
-import { removeUnreferencedMedia } from '../media/media.service.js';
+import { removeUnreferencedMedia, verifyMediaRefs } from '../media/media.service.js';
 import type { StorageAdapter } from '../media/storage.js';
 import { type Category, CategoryModel, LEVELS, type Level } from './category.model.js';
 import { assetUrl, objectId, requiredText, slug, slugFrom, text } from './fields.js';
@@ -36,6 +36,17 @@ const parentLevel: Record<Level, Level | null> = { main: null, sub: 'main', chil
 
 const duplicateSlug = <T>(work: Promise<T>) =>
   unique('SLUG_TAKEN', 'Another category already uses this slug', work);
+
+/**
+ * Writes the category inside the caller's transaction. A concurrent delete or move of the same category
+ * then conflicts with this transaction, so a product is never saved into a category that is going away.
+ * Returns false when the category does not exist.
+ */
+export async function claimCategory(id: string | Types.ObjectId | null, session: ClientSession): Promise<boolean> {
+  if (id === null) return true;
+  const found = await CategoryModel.findByIdAndUpdate(id, { $inc: { claims: 1 } }, { session }).lean();
+  return found !== null;
+}
 
 async function claimParent(
   parentId: string | null,
@@ -75,9 +86,13 @@ async function claimParent(
   }
 }
 
-export async function createCategory(input: unknown): Promise<Category> {
+export async function createCategory(input: unknown, storage?: StorageAdapter): Promise<Category> {
   const { revision: _ignored, ...data } = validate(categoryInput, input);
   void _ignored;
+  await verifyMediaRefs(storage, [
+    { url: data.image, publicId: data.imagePublicId },
+    { url: data.mobileBanner, publicId: data.mobileBannerPublicId },
+  ]);
   return mongoose.connection.transaction(async (session) => {
     await claimParent(data.parent, data.level, null, session);
     const [created] = await duplicateSlug(
@@ -102,6 +117,10 @@ export async function updateCategory(
       { path: 'revision', message: 'Required' },
     ]);
   }
+  await verifyMediaRefs(storage, [
+    { url: data.image, publicId: data.imagePublicId },
+    { url: data.mobileBanner, publicId: data.mobileBannerPublicId },
+  ]);
   const { updated, removedMedia } = await mongoose.connection.transaction(async (session) => {
     const category = await CategoryModel.findById(categoryId).session(session);
     if (!category) throw new AppError(404, 'NOT_FOUND', 'The category does not exist');

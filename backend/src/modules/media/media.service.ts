@@ -37,6 +37,29 @@ export async function uploadAdminMedia(storage: StorageAdapter, adminId: Types.O
   }
 }
 
+export interface MediaRef {
+  url: string | undefined;
+  publicId: string | undefined;
+}
+
+/**
+ * A public id is accepted only when this store uploaded it into this environment's folder and the
+ * URL sent is the stored one. Anything else is refused, so it can never be deleted later.
+ */
+export async function verifyMediaRefs(storage: StorageAdapter | undefined, refs: readonly MediaRef[]): Promise<void> {
+  const withId = refs.filter((ref) => ref.publicId);
+  if (withId.length === 0) return;
+  const refuse = () => new AppError(400, 'INVALID_MEDIA', 'An image was not uploaded through this store');
+  if (!storage) throw refuse();
+  const ids = [...new Set(withId.map((ref) => ref.publicId as string))];
+  const assets = await MediaAssetModel.find({ publicId: { $in: ids } }, 'publicId url').lean();
+  const byId = new Map(assets.map((asset) => [asset.publicId, asset.url]));
+  for (const ref of withId) {
+    const id = ref.publicId as string;
+    if (!storage.owns(id) || byId.get(id) !== ref.url) throw refuse();
+  }
+}
+
 export async function isPublicIdReferenced(publicId: string): Promise<boolean> {
   const [inProduct, inVariant, inCategory] = await Promise.all([
     ProductModel.exists({ 'images.publicId': publicId }),
@@ -46,7 +69,7 @@ export async function isPublicIdReferenced(publicId: string): Promise<boolean> {
   return Boolean(inProduct || inVariant || inCategory);
 }
 
-/** Deletes stored media only when no product, variant or category references it. */
+/** Deletes stored media only when this environment owns it, it was uploaded here, and nothing references it. */
 export async function removeUnreferencedMedia(
   storage: StorageAdapter,
   publicIds: readonly (string | undefined | null)[],
@@ -55,6 +78,8 @@ export async function removeUnreferencedMedia(
   const uniqueIds = [...new Set(publicIds.filter((id): id is string => typeof id === 'string' && id.length > 0))];
   let removed = 0;
   for (const publicId of uniqueIds) {
+    if (!storage.owns(publicId)) continue;
+    if (!(await MediaAssetModel.exists({ publicId }))) continue;
     if (await isPublicIdReferenced(publicId)) continue;
     try {
       await storage.delete(publicId);
@@ -73,7 +98,7 @@ export async function removeUnreferencedMedia(
 export async function deleteAdminMedia(storage: StorageAdapter, id: string): Promise<void> {
   const mediaId = validate(objectId, id);
   const asset = await MediaAssetModel.findById(mediaId).lean();
-  if (!asset) throw new AppError(404, 'NOT_FOUND', 'The image does not exist');
+  if (!asset || !storage.owns(asset.publicId)) throw new AppError(404, 'NOT_FOUND', 'The image does not exist');
   if (await isPublicIdReferenced(asset.publicId)) {
     throw new AppError(409, 'MEDIA_IN_USE', 'This image is still used by a product or category');
   }

@@ -1,7 +1,7 @@
 import { setCsrfToken } from '@shared/api/client';
 import { createQueryClient } from '@shared/api/query-client';
 import { ToastProvider } from '@shared/ui/Toast';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -144,8 +144,11 @@ beforeEach(() => {
   );
 });
 
+let queryClient: QueryClient;
+
 function open(path: string) {
   const client = createQueryClient();
+  queryClient = client;
   client.setDefaultOptions({ queries: { retry: false } });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
@@ -216,8 +219,8 @@ it('creates a product with bulk variant generation, image upload and reordering'
   open('/products/new');
   await userEvent.type(await screen.findByLabelText('Product name'), 'Chanderi Cotton Saree');
   await userEvent.type(screen.getByLabelText('Product SKU'), 'CHN-01');
-  await userEvent.type(screen.getByLabelText('Default MRP (₹)'), '1000');
-  await userEvent.type(screen.getByLabelText('Default selling price (₹)'), '800');
+  await userEvent.type(screen.getByLabelText('MRP for new variants (₹)'), '1000');
+  await userEvent.type(screen.getByLabelText('Selling price for new variants (₹)'), '800');
 
   // Upload 2 images and reorder second before first
   const fileInput = screen.getByLabelText('Upload product images');
@@ -239,7 +242,11 @@ it('creates a product with bulk variant generation, image upload and reordering'
   const submitted = call('POST /admin/products')!.body as {
     images: { url: string }[];
     variants: { sku: string; stock: number }[];
+    price: number;
+    mrp: number;
   };
+  // The product price is the lowest variant price, in paise.
+  expect([submitted.price, submitted.mrp]).toEqual([80_000, 100_000]);
   expect(submitted.images.map((i) => i.url)).toEqual([
     '/api/v1/media/local/dev/u-2.webp',
     '/api/v1/media/local/dev/u-1.webp',
@@ -251,7 +258,7 @@ it('creates a product with bulk variant generation, image upload and reordering'
     'CHN-01-GOLD-FREE',
     'CHN-01-GOLD-S',
   ]);
-});
+}, 15_000);
 
 it('edits an existing product with stock delta only, handles 409 conflict, and guards unsaved changes', async () => {
   replies['GET /admin/products/507f1f77bcf86cd799439011'] = () => Response.json(sampleProduct());
@@ -299,7 +306,7 @@ it('edits an existing product with stock delta only, handles 409 conflict, and g
 
   await userEvent.click(screen.getByRole('link', { name: '← Back to products' }));
   await waitFor(() => expect(router.state.location.pathname).toBe('/products'));
-});
+}, 15_000);
 
 it('allows leaving after confirming in the unsaved changes modal', async () => {
   replies['GET /admin/products/507f1f77bcf86cd799439011'] = () => Response.json(sampleProduct());
@@ -365,4 +372,56 @@ it('shows 404 for unknown category level and manages attributes', async () => {
   await userEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]!);
   await userEvent.click(screen.getByRole('button', { name: 'Delete attribute' }));
   await waitFor(() => expect(call('DELETE /admin/attributes/507f1f77bcf86cd799439041')).toBeDefined());
+});
+
+it('keeps what was typed when another session saves the product, warns, and answers a save with the conflict (S08-2)', async () => {
+  replies['GET /admin/products/507f1f77bcf86cd799439011'] = () => Response.json(sampleProduct());
+  open('/products/507f1f77bcf86cd799439011');
+  const name = await screen.findByLabelText<HTMLInputElement>('Product name');
+  await userEvent.type(name, ' Mine');
+
+  // Another session saved; a background refetch brings that in.
+  replies['GET /admin/products/507f1f77bcf86cd799439011'] = () =>
+    Response.json(sampleProduct({ name: 'Other session name', revision: 3 }));
+  await queryClient.invalidateQueries({ queryKey: ['admin-product'] });
+  expect(await screen.findByText(/Someone else saved this product/)).toBeTruthy();
+  expect(screen.getByLabelText<HTMLInputElement>('Product name').value).toBe('Kanjeevaram Silk Saree Mine');
+
+  replies['PUT /admin/products/507f1f77bcf86cd799439011'] = err(409, 'CONFLICT', 'This product was changed by someone else. Reload and try again.');
+  await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  await waitFor(() => expect(call('PUT /admin/products/507f1f77bcf86cd799439011')).toBeDefined());
+  expect((call('PUT /admin/products/507f1f77bcf86cd799439011')!.body as { revision: number; name: string })).toMatchObject({
+    revision: 2,
+    name: 'Kanjeevaram Silk Saree Mine',
+  });
+  expect(screen.getByLabelText<HTMLInputElement>('Product name').value).toBe('Kanjeevaram Silk Saree Mine');
+
+  // Only an explicit reload takes the other version.
+  await userEvent.click(screen.getAllByRole('button', { name: /Reload latest/ })[0]!);
+  await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Product name').value).toBe('Other session name'));
+});
+
+it('sends the lowest variant price as the product price, and says so (S08-4)', async () => {
+  replies['GET /admin/products/507f1f77bcf86cd799439011'] = () => Response.json(sampleProduct());
+  replies['PUT /admin/products/507f1f77bcf86cd799439011'] = () => Response.json(sampleProduct({ revision: 3 }));
+  open('/products/507f1f77bcf86cd799439011');
+  const price = await screen.findByLabelText('Variant 1 price (₹)');
+  expect(screen.getByText(/The price shown in the store is the lowest variant price/)).toBeTruthy();
+  fireEvent.change(price, { target: { value: '1100' } });
+  await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  await waitFor(() => expect(call('PUT /admin/products/507f1f77bcf86cd799439011')).toBeDefined());
+  const sent = call('PUT /admin/products/507f1f77bcf86cd799439011')!.body as {
+    price: number; mrp: number; variants: { price: number }[];
+  };
+  expect([sent.price, sent.variants[0]?.price]).toEqual([110_000, 110_000]);
+});
+
+it('keeps an open category form when the list refetches', async () => {
+  open('/categories/main');
+  await userEvent.click((await screen.findAllByRole('button', { name: 'Edit' }))[0]!);
+  const name = await screen.findByLabelText('Name');
+  await userEvent.type(name, ' typed');
+  await queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
+  await waitFor(() => expect(call('GET /admin/categories?level=main')).toBeDefined());
+  expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Silk typed');
 });

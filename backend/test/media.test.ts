@@ -374,7 +374,7 @@ describe('safe media removal and orphan cleanup', () => {
       price: 40_000,
       images: [{ url: img1.url, alt: 'Front', publicId: img1.publicId }],
       variants: [{ sku: 'SS-1-V', stock: 4 }],
-    });
+    }, storage);
 
     // Cannot manually delete an in-use image
     await request(app)
@@ -417,7 +417,7 @@ describe('safe media removal and orphan cleanup', () => {
       level: 'main',
       image: catImg1.url,
       imagePublicId: catImg1.publicId,
-    });
+    }, storage);
     const updatedCat = await updateCategory(
       cat._id.toHexString(),
       {

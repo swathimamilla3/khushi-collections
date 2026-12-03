@@ -3,10 +3,10 @@ import { z } from 'zod';
 import { unique } from '../../database/duplicates.js';
 import { AppError, validate } from '../../http/errors.js';
 import type { Logger } from '../../logger.js';
-import { removeUnreferencedMedia } from '../media/media.service.js';
+import { removeUnreferencedMedia, verifyMediaRefs } from '../media/media.service.js';
 import type { StorageAdapter } from '../media/storage.js';
 import { CategoryModel } from './category.model.js';
-import { categoryPath } from './category.service.js';
+import { categoryPath, claimCategory } from './category.service.js';
 import { assetUrl, money, multilineText, objectId, requiredText, sku, slug, slugFrom, text } from './fields.js';
 import { isProductInOrder } from './order-usage.js';
 import { FLAGS, type Product, ProductModel, SkuModel, STATUSES, type Variant, VariantModel } from './product.model.js';
@@ -388,8 +388,39 @@ export async function getAdminProduct(id: string) {
   };
 }
 
-export async function createAdminProduct(input: unknown) {
+/**
+ * The product's price is the lowest variant price, and its MRP is the MRP of that variant. A product
+ * price or MRP typed that says otherwise is refused, never silently replaced.
+ */
+function listingVariant<V extends { price: number; mrp: number }>(
+  data: { price: number; mrp: number },
+  variants: readonly V[],
+): V {
+  const lowest = Math.min(...variants.map((v) => v.price));
+  if (data.price !== lowest) {
+    throw new AppError(
+      400,
+      'PRICE_MISMATCH',
+      `The product price is the lowest variant price (₹${(lowest / 100).toFixed(2)}). Change the variant prices to change it.`,
+    );
+  }
+  const match = variants.find((v) => v.price === lowest && v.mrp === data.mrp);
+  if (!match) {
+    throw new AppError(
+      400,
+      'PRICE_MISMATCH',
+      'The product MRP is the MRP of the variant with the lowest price. Change the variant MRP to change it.',
+    );
+  }
+  return match;
+}
+
+export async function createAdminProduct(input: unknown, storage?: StorageAdapter) {
   const { variants: rawVariants, ...data } = validate(createProductInput, input);
+  await verifyMediaRefs(storage, [
+    ...data.images.map((image) => ({ url: image.url, publicId: image.publicId })),
+    ...rawVariants.map((variant) => ({ url: variant.image, publicId: variant.imagePublicId })),
+  ]);
   const variants = rawVariants.map((variant, position) => ({
     ...variant,
     colour: variant.colour ?? { name: '', hex: '' },
@@ -409,12 +440,12 @@ export async function createAdminProduct(input: unknown) {
     throw new AppError(400, 'DUPLICATE_VARIANT', 'Two variants have the same colour and size');
   }
 
-  const cheapest = variants.reduce((best, v) => (v.price < best.price ? v : best));
+  const cheapest = listingVariant(data, variants);
   const skus = [...new Set([data.sku, ...variants.map((v) => v.sku)])];
   const searchText = buildSearchText(data, skus);
 
   const createdId = await mongoose.connection.transaction(async (session) => {
-    if (data.category && !(await CategoryModel.exists({ _id: data.category }).session(session))) {
+    if (!(await claimCategory(data.category, session))) {
       throw new AppError(400, 'INVALID_CATEGORY', 'The category does not exist');
     }
     const product = new ProductModel({
@@ -446,6 +477,10 @@ export async function updateAdminProduct(
 ) {
   const productId = validate(objectId, id);
   const { variants: rawVariants, revision, ...data } = validate(updateProductInput, input);
+  await verifyMediaRefs(storage, [
+    ...data.images.map((image) => ({ url: image.url, publicId: image.publicId })),
+    ...rawVariants.map((variant) => ({ url: variant.image, publicId: variant.imagePublicId })),
+  ]);
 
   const variants = rawVariants.map((variant, position) => ({
     ...variant,
@@ -477,7 +512,7 @@ export async function updateAdminProduct(
     }
   }
 
-  const cheapest = variants.reduce((best, v) => (v.price < best.price ? v : best));
+  const cheapest = listingVariant(data, variants);
   const skus = [...new Set([data.sku, ...variants.map((v) => v.sku)])];
   const searchText = buildSearchText(data, skus);
 
@@ -487,7 +522,7 @@ export async function updateAdminProduct(
     if (existing.revision !== revision) {
       throw new AppError(409, 'CONFLICT', 'This product was changed by someone else. Reload and try again.');
     }
-    if (data.category && !(await CategoryModel.exists({ _id: data.category }).session(session))) {
+    if (!(await claimCategory(data.category, session))) {
       throw new AppError(400, 'INVALID_CATEGORY', 'The category does not exist');
     }
 
@@ -700,6 +735,7 @@ export async function duplicateAdminProduct(id: string) {
       .session(session)
       .lean();
 
+    const claimedCategory = (await claimCategory(source.category, session)) ? source.category : null;
     const claimedSkus = new Set<string>();
     const copySlug = await allocateCopySlug(source.slug, session);
     const copySku = await allocateCopySku(source.sku, claimedSkus, session);
@@ -730,7 +766,7 @@ export async function duplicateAdminProduct(id: string) {
       sku: copySku,
       brand: source.brand,
       description: source.description,
-      category: source.category,
+      category: claimedCategory,
       fabric: source.fabric,
       zariType: source.zariType,
       sareeLength: source.sareeLength,

@@ -12,7 +12,12 @@ export interface StoredMedia {
   url: string;
 }
 
-export interface StorageAdapter {
+interface Owned {
+  /** True only for ids this environment's folder holds. Nothing else is ever deleted. */
+  owns(publicId: string): boolean;
+}
+
+export interface StorageAdapter extends Owned {
   kind: 'cloudinary' | 'local' | 'none';
   available: boolean;
   upload(image: ProcessedImage): Promise<StoredMedia>;
@@ -49,10 +54,12 @@ export function createLocalStorage(folder: string, baseDir = DEFAULT_LOCAL_UPLOA
   if (!FOLDER_PATTERN.test(folder)) {
     throw new Error('Invalid storage folder');
   }
+  const owns = (publicId: string) => PUBLIC_ID_PATTERN.test(publicId) && publicId.startsWith(`${folder}/`);
 
   return {
     kind: 'local',
     available: true,
+    owns,
     async upload(image) {
       const id = randomUUID();
       const publicId = `${folder}/${id}`;
@@ -65,7 +72,7 @@ export function createLocalStorage(folder: string, baseDir = DEFAULT_LOCAL_UPLOA
       };
     },
     async delete(publicId) {
-      if (!PUBLIC_ID_PATTERN.test(publicId)) return;
+      if (!owns(publicId)) return;
       const target = path.resolve(resolvedBase, `${publicId}.webp`);
       if (!target.startsWith(`${resolvedBase}${path.sep}`)) return;
       try {
@@ -93,10 +100,13 @@ export function createCloudinaryStorage({
 }: CloudinaryOptions): StorageAdapter {
   const apiBase = apiBaseUrl.replace(/\/+$/, '');
   const deliveryBase = deliveryBaseUrl.replace(/\/+$/, '');
+  const owned = new RegExp(`^${folder.replace(/[^a-zA-Z0-9_-]/g, '')}/[A-Za-z0-9_-]{1,100}$`);
+  const owns = (publicId: string) => owned.test(publicId);
 
   return {
     kind: 'cloudinary',
     available: true,
+    owns,
     async upload(image) {
       const id = randomUUID();
       const timestamp = Math.floor(Date.now() / 1000);
@@ -140,7 +150,7 @@ export function createCloudinaryStorage({
       return { publicId: returnedPublicId, url };
     },
     async delete(publicId) {
-      if (!publicId) return;
+      if (!owns(publicId)) return;
       const timestamp = Math.floor(Date.now() / 1000);
       const signature = signParams({ invalidate: 'true', public_id: publicId, timestamp }, apiSecret);
 
@@ -176,6 +186,7 @@ export function createUnavailableStorage(): StorageAdapter {
   return {
     kind: 'none',
     available: false,
+    owns: () => false,
     upload() {
       return Promise.reject(new AppError(503, 'STORAGE_UNAVAILABLE', 'Image storage is not configured'));
     },

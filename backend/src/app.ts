@@ -1,4 +1,4 @@
-import express, { type Express } from 'express';
+import express, { type Express, type RequestHandler } from 'express';
 import type { Config } from './config/config.js';
 import { errorHandler, notFound } from './http/errors.js';
 import { type FrontendBuilds, frontendRouter } from './http/frontend.js';
@@ -22,6 +22,15 @@ import { createStorage, type StorageAdapter } from './modules/media/storage.js';
 import { createPhoneProof, type PhoneProof } from './modules/phone/phone.js';
 import { publicConfigRoutes } from './modules/public-config/public-config.routes.js';
 import { settingsRoutes } from './modules/settings/settings.js';
+
+/** Saving one product: 250 variants, 20 images and the longest description fit in well under this. */
+export const ADMIN_PRODUCT_BODY_BYTES = 1024 * 1024;
+
+const isAdminProductPath = (url: string) => /^\/api\/v1\/admin\/products(\/|$)/.test(url.split('?')[0] ?? '');
+
+function skipFor(skip: (url: string) => boolean, middleware: RequestHandler): RequestHandler {
+  return (req, res, next) => (skip(req.originalUrl) ? next() : middleware(req, res, next));
+}
 
 export interface AppDependencies {
   config: Config;
@@ -55,8 +64,11 @@ export function createApp({
   app.use('/api', apiRateLimit(config), sameOriginOnly(config));
   app.use('/api/v1/account/photo', photoRoutes(config));
   app.use('/api/v1/admin/media', mediaUploadRoutes(config, storage, logger));
-  app.use('/api', bodySizeLimit(config.bodyLimitBytes));
-  app.use('/api', express.json({ limit: config.bodyLimitBytes }));
+  app.use('/api', skipFor(isAdminProductPath, bodySizeLimit(config.bodyLimitBytes)));
+  app.use('/api', skipFor(isAdminProductPath, express.json({ limit: config.bodyLimitBytes })));
+  // A product with 250 variants, 20 images and a long description needs more than the general limit.
+  app.use('/api/v1/admin/products', bodySizeLimit(ADMIN_PRODUCT_BODY_BYTES));
+  app.use('/api/v1/admin/products', express.json({ limit: ADMIN_PRODUCT_BODY_BYTES }));
   app.use('/api/v1/config', publicConfigRoutes(config));
   app.use('/api/v1/settings', settingsRoutes());
   app.use('/api/v1/auth', authRoutes(config, phoneProof));
