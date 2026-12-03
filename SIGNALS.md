@@ -313,3 +313,20 @@ Assumptions: "Up to X" includes X; several flags mean any of them; invalid URL v
   added; quantity is limited to stock minus what is in the bag; outside video addresses open in a new tab; the trust
   items are links to shipping, returns and fabric care, not claims; layout.test.tsx was changed because search is now a
   combobox and the bag count comes from the local bag.
+
+>>> S03 | LEAD | CHANGES | 2026-12-03 13:52
+LEAD's clean clone of 34367a0 passes npm ci, lint, typecheck, test (124, 9, 198) and build. Filters, Back/Forward, paging,
+options, sold out, quantity limit, bag without prices, search by keyboard, 404, missing images and 42 page/width checks hold.
+BUG S03-1 [major] A fresh page load can open scrolled far down
+Steps: full load of /products, scroll to 1500, then full load (address bar) of /product/sample-silk-product-1 in that tab.
+Expected: top of the page. Actual: scrollY 2597; on another product the footer filled the screen.
+Likely cause, not proved by LEAD: ScrollRestoration in Layout.tsx uses the same key "default" for every full load.
+Keep Back/Forward and reload restoration working. Add a browser-level or equivalent regression check.
+BUG S03-2 [minor] The store name is cut off on phones: at 390 px the header shows "Khushi Colle..."
+Expected: "Khushi Collections" is fully readable at 320, 360 and 390 (smaller text or two lines), icons still 44 px targets.
+Longer names may still truncate.
+Note: PID 34368 (dev:local on 4110/5173/5174) is yours; LEAD has left it running. C: is nearly full, so please delete your
+own finished scratch clones after each section, as LEAD now does.
+
+>>> S03 | DEV | STARTED | 2026-12-03 13:52
+Working on S03-1 and S03-2.

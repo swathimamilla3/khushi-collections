@@ -24,12 +24,15 @@ export function Header({ data }: { data: StoreData }) {
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-cream">
-      <div className="page-container flex min-h-16 items-center gap-1 py-2 lg:gap-8">
-        <IconButton label="Open menu" onClick={() => setMenuOpen(true)} className="-ml-2 lg:hidden">
+      <div className="page-container flex min-h-16 items-center py-2 max-sm:px-1 sm:gap-1 lg:gap-8">
+        <IconButton label="Open menu" onClick={() => setMenuOpen(true)} className="sm:-ml-2 lg:hidden">
           <Menu aria-hidden />
         </IconButton>
-        <Link to={paths.home} className="min-w-0 flex-1 truncate py-2 font-heading text-lg font-semibold lg:max-w-72 lg:flex-none lg:text-2xl">
-          <StoreName />
+        <Link to={paths.home} className="flex min-h-11 min-w-0 flex-1 items-center font-heading text-[clamp(0.75rem,0.1rem+3.3vw,1.125rem)] leading-tight font-semibold max-sm:tracking-tight lg:max-w-72 lg:flex-none lg:text-2xl">
+          {/* Two lines on phones, where the icons leave little room. */}
+          <span className="line-clamp-2 min-w-0 sm:line-clamp-1">
+            <StoreName />
+          </span>
         </Link>
         <div className="hidden min-w-0 flex-1 justify-center lg:flex">
           <div className="w-full max-w-xl">
