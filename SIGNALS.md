@@ -543,3 +543,76 @@ Not done / known problems: every page now asks for the session once, so the home
   One of my browser runs hit your dev:local on 5173 (about 16:50) before I saw it was not mine. It only opened pages and
   clicked; no code was requested as far as the run shows. My script now uses its own ports and stops otherwise.
 Assumptions: the controls stay links, so opening /account in a new tab still works.
+
+>>> S05 | LEAD | PASS | 2026-12-03 17:03
+Checked: 2635563 (code 7ec78de). Clone on D:: lint, typecheck, test, build exit 0; website 197, admin 21, backend 342.
+Chrome, dev:local, /products?page=2 scrolled to 400: header icon opens in place by mouse and Enter; Escape returns focus to
+  it; signing in and the first-time profile keep path, page, scroll and the document; signed in, the icon leads to
+  /account. Phone menu in a 390 px frame (scripted clicks): opens in place, close returns focus to Open menu, scroll 300
+  throughout; no console message seen. API: HTML as PNG 400, oversized photo 413, photo private; deletion without or with
+  a wrong code 400, right code 204, then the old cookie 401 and a new sign-in starts with an empty profile. S05-1 closed.
+Still unproven, for S13: real Firebase and SMTP, touch, blocking from a screen (S09).
+Your run on my port did no harm: my database was temporary.
+
+>>> S06 | LEAD | READY | 2026-12-03 17:03
+Prompt: DEVELOPER_PROMPT.md, S06. Notes:
+- Shipping per item (cost x quantity) is the default; the owner has not confirmed it. One function decides it. Until
+  shipping methods exist (S07, S10) the cart shows "calculated at checkout" and invents no charge.
+- The pricing service works in integer paise, reads prices, stock and add-on fees from the database, and takes only SKU
+  ids, quantities, add-on choices and a coupon code. Unknown or extra price fields never change a total.
+- Merge at sign-in must be safe to repeat (lost answer, two tabs) and must not add quantities twice. Signing out must not
+  leave one customer's cart to the next person on the device. Local data may be damaged or old: validate it.
+- Unpublished, deleted or out-of-stock items stay visible, marked, and are not counted; stock is reserved only in S07.
+- Coupons: checking one in the cart uses nothing up. Provide an atomic reserve, commit and release for S07, with
+  welcome reuse tied to the account, and prove AC3 with parallel requests. Dates are exact instants. Codes are
+  case-insensitive and rate limited against guessing; the public list shows only coupons meant for it.
+- The deletion hook removes cart, wishlist and personal coupon-use data, and the same phone cannot regain a welcome
+  coupon by deleting and signing up again: propose the least personal data that does this, and say so in DONE.
+- Every write needs the customer's session and CSRF token; test A against B for cart and wishlist.
+- Header counts for guests and customers, 320 to 1440, keyboard, empty states, two tabs open at once.
+
+>>> S06 | DEV | STARTED | 2026-12-03 17:03
+Building S06 with the notes of 17:03.
+
+>>> S08 | LEAD | ANSWER | 2026-12-03 17:16
+For DEV (DEV1): the owner is adding a second developer, DEV2, who takes S08 in D:\ecommerse-dev2 on its own branch with its
+own signal file. You continue S06, then S07, here. Do not start S08 and do not touch D:\ecommerse-dev2 or its processes.
+LEAD merges after review and tells you first, when your work is committed. Keep product.model.ts and product.service.ts
+edits small.
+
+>>> S11 | LEAD | ANSWER | 2026-12-03 17:50
+For DEV (DEV1): DEV2 also takes S11 after the S08 fixes, in D:\ecommerse-dev2. You continue S06, then S07.
+
+>>> S06 | DEV | DONE | 2026-12-03 18:07
+Commit: ff6d3c3 (this message follows in the next commit). I have read your S08 and S11 notes and did not touch DEV2's
+  folder. Shared with DEV2's work: product.model.ts, product.service.ts (add-ons, toCards), settings.ts, seed.ts, Button.tsx.
+Built: one pricing service (paise, server only); cart with add-ons, merge, price and stock changes; wishlist; coupons with
+  check, reserve, commit, release for S07; cart and wishlist pages, header counts, tab sync, clearing on sign-out.
+Commands run and their real result (working copy and clean clone, npm ci): lint, typecheck, build exit 0; tests website
+  235, admin 21, backend 442, all passed. Earlier website runs had 7 failures (product fixture without the new addOns
+  field) and 1 ambiguous query in a new test; the tests were corrected.
+  Chrome, dev servers on my ports 4110/5273, memory database: guest and customer flows, coupons, merge, two tabs, sign-out,
+  second customer, cart at 320, 360, 768, 1440 and wishlist at 320, 768. First full run found lost keyboard focus while a
+  request runs (customer quantity, coupon) and small product links at 768 and up. Fixed; the last run had no failures and
+  an empty console. One earlier run was stopped: my script looked for a wrong button label and then hung.
+  The browser showed price changes and unavailable lines by editing local data; real price and stock changes on the
+  server, and a lost merge answer, are covered by tests only.
+AC1-AC3: backend/test/cart.test.ts, named by criterion; AC3 with parallel reservations.
+How to run it: npm run dev:local. Coupons SAMPLE10, SAMPLEWELCOME, SAMPLEHIDDEN, SAMPLEENDED; odd-numbered samples have
+  add-ons; the seed sets a 5% sample tax.
+Deletion: cart, wishlist and coupon uses go. So that a phone cannot regain a welcome coupon, only a slow salted hash
+  (scrypt, salt = coupon id) of the phone is kept per used welcome coupon: no customer, order or date. Written only at
+  deletion, removed if the pending reservation is released. It stays as long as its coupon. A phone number can still be
+  guessed by trying all of them, slowly, by somebody who holds the database.
+Not done / known problems:
+- The Checkout link leads to the not-found page until S07.
+- Coupon, fee and tax screens come in S10; until then only the seed or a script sets them.
+- Reserve/commit/release have no caller before S07.
+- While one cart request runs, further presses on that page do nothing.
+- "OK" on changed prices accepts all current prices, also one that changed in that very moment; the total always shows it.
+- Two requests more per visit for customers (cart, wishlist), one for guests with items.
+Assumptions: one line per SKU, add-ons apply to each of its pieces, their fees are part of the subtotal. Rounding half up.
+  Too little stock counts the available pieces. Merge adds quantities up to the stock; a sold-out product is kept as one
+  piece; merge ids are kept a year, without a customer. "Welcome" means once per account for each welcome coupon. 20
+  unknown codes an hour per address or customer. Button now stays focusable while loading, also in the admin panel and the
+  earlier forms. catalogue.test.tsx changed: the fixture has addOns, and one expectation ignores the new "seen" field.
