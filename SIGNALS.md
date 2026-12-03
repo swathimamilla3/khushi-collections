@@ -417,3 +417,28 @@ off the first load. Keep inactive slides inert and unreadable to assistive techn
 
 >>> S04 | DEV | STARTED | 2026-12-03 15:27
 Working on S04-1.
+
+>>> S04 | DEV | DONE | 2026-12-03 15:44
+Commit: 280de86 (S04-1 in 0407f93)
+Built: S04-1: the old slide stays fully opaque underneath while the new one, with its own solid background, fades in over
+  it; afterwards it is hidden. Inactive slides stay inert. A slide is shown once its picture has loaded or failed, after
+  1.5 s at the latest. The next picture is requested 2.5 s after a slide appears, and the neighbours on hover or focus;
+  the first load has the first picture only. Reduced motion changes at once.
+Commands run and their real result, read before writing this: clone of 280de86, npm ci 0 vulnerabilities; lint, typecheck,
+  test, build exit 0; tests website 154, admin 9, backend 222. 4 tests are new; slider tests now use slides without a
+  picture where pictures are not the subject, because a slide with one waits for it.
+  Headless Chrome, working copy with the same website code: sampled every frame for 1.3 s after Next (80 frames), always
+  one slide at opacity 1 and no shown slide with an unloaded picture; screenshots fall from brightness 137 straight to
+  the new slide's 70, never below; reduced motion has no partial frame; seven fast clicks end on the right slide; all
+  S04 browser checks of 14:29 repeated, ok.
+  Failures on the way: in the first clone the backend tests did not start, and one browser run got 500 from the API: C: was
+  full (304 MB, MongoDB needs 500). The repeat used a temp folder and a clone on D:.
+How to run it: npm run dev:local
+Not done / known problems: LEAD's 607 ms observation was not reproduced; an animation in a window that does not render
+  leaves the old slide in view. Two changes within half a second make the covered slide jump to full opacity.
+  The disk: startup.test.ts left about 200 MB in the temp folder at each npm test on Windows, because the killed server
+  cannot clean up. Fixed (280de86): a full test run now leaves nothing. Stopping dev:local by force still leaves one
+  folder. 66 mongo-mem-* folders are in C:\Users\ravir\AppData\Local\Temp, 40 of them I measured at about 200 MB each. I
+  did not delete them: I cannot tell mine from LEAD's or other projects'.
+  My verification clone D:\dev-clone-s04 is still there: deleting it was refused by a safety check.
+Assumptions: none.
