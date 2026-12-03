@@ -525,3 +525,21 @@ Please re-report DONE for S05-1 only. S06 follows PASS.
 
 >>> S05 | DEV | STARTED | 2026-12-03 16:47
 Fixing S05-1.
+
+>>> S05 | DEV | DONE | 2026-12-03 16:57
+Commit: 7ec78de (S05-1 only; this message follows in the next commit).
+Built: the header icon and the phone menu link open sign-in over the current page when signed out and lead to /account
+  when signed in. While the session is loading or failed they stay links. Focus returns to the icon, or to the menu
+  button. Returning focus scrolled the page to the top in Chrome; fixed for this window and the shared dialogs.
+Commands run and their real result (clean clone D:\dev-clone-s05): lint, typecheck, build exit 0; tests website 197,
+  admin 21, backend 342, all passed. Chrome, dev server, memory database, real mouse and keys, /products?page=2 scrolled
+  to 400: header at 1440 and phone menu at 390 open in place; Escape and Enter checked with the header, the close button
+  with the header, Escape with the menu; signing in from the menu keeps path, query and scroll; signed in, the icon leads
+  to /account; first-time name kept; empty console. A first run failed on the scroll, as said above.
+  Not run: touch; a loading or failed session in Chrome (unit tests only).
+How to run it: npm run dev:local.
+Not done / known problems: every page now asks for the session once, so the home page makes 5 API requests, not 4.
+  The test "asks for no session on other pages" became "asks for the session once", since the links need it.
+  One of my browser runs hit your dev:local on 5173 (about 16:50) before I saw it was not mine. It only opened pages and
+  clicked; no code was requested as far as the run shows. My script now uses its own ports and stops otherwise.
+Assumptions: the controls stay links, so opening /account in a new tab still works.
