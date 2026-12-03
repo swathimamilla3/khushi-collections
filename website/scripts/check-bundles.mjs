@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const development = ['DEV_FIXTURE', 'Fixture', 'fixture', 'dev/components', 'dev/signed-out', 'example.com/'];
+const development = ['DEV_FIXTURE', 'Fixture', 'fixture', 'dev/components', 'dev/signed-out', 'example.com/', 'Khushi'];
 const rules = {
   // Present in admin's route map only.
   website: { forbidden: [...development, 'Missed Bookings', 'rapido-orders'], required: ['All Products'] },

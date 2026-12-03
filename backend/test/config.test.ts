@@ -24,6 +24,7 @@ describe('loadConfig', () => {
   it('needs no variables in development', () => {
     const config = loadConfig({});
     expect(config.env).toBe('development');
+    expect(config.store.name).toBe('Khushi Collections');
     expect(config.mongodbUri).toBeUndefined();
     expect(config.host).toBe('127.0.0.1');
   });

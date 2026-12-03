@@ -54,7 +54,7 @@ const schema = z.object({
     .string()
     .regex(/^mongodb(\+srv)?:\/\/.+/, 'must start with mongodb:// or mongodb+srv://')
     .optional(),
-  STORE_NAME: z.string().max(80).default('Demo Store'),
+  STORE_NAME: z.string().max(80).default('Khushi Collections'),
   STORE_CURRENCY: z
     .string()
     .regex(/^[A-Z]{3}$/, 'must be a three-letter ISO 4217 code such as INR')

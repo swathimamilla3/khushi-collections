@@ -108,7 +108,7 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
   if (!(await SettingsModel.exists({}))) {
     await saveSettings({
       tagline: 'Sample tagline',
-      description: 'Sample store description. Replace it in the store settings.',
+      description: 'Khushi Collections sample description. Replace it in the store settings.',
       searchHints: ['silk', 'cotton', 'linen'],
       contact: { email: 'store@example.com', phone: '', address: '' },
       social: {
