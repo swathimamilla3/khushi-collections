@@ -4,6 +4,7 @@ import { StoreName } from '@shared/ui/StoreName';
 import { Heart, Menu, Search, ShoppingBag, User } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { AccountLink } from '../account/AccountLink';
 import { categoryPath, paths } from '../route-map';
 import type { StoreData } from '../store-data';
 import { MobileMenu } from './MobileMenu';
@@ -42,9 +43,9 @@ export function Header({ data }: { data: StoreData }) {
         <IconButton label="Search" aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)} className="lg:hidden">
           <Search aria-hidden />
         </IconButton>
-        <IconLink to={paths.account} label="Account">
+        <AccountLink label="Account" className={iconButtonClass}>
           <User aria-hidden />
-        </IconLink>
+        </AccountLink>
         <IconLink to={paths.wishlist} label="Wishlist" count={data.wishlistCount}>
           <Heart aria-hidden />
         </IconLink>

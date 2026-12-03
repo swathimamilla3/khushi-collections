@@ -32,7 +32,7 @@ function DialogBase({ open, onClose, title, children, className, modal = true }:
     else dialog.show();
     return () => {
       dialog.close();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
   }, [open, modal]);
 

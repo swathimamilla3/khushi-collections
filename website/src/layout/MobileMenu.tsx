@@ -3,6 +3,7 @@ import { Drawer } from '@shared/ui/Dialog';
 import { ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
+import { AccountLink } from '../account/AccountLink';
 import { categoryPath, paths } from '../route-map';
 import type { CategoryNode, StoreData } from '../store-data';
 
@@ -46,9 +47,9 @@ export function MobileMenu({ open, onClose, data }: Props) {
             </Link>
           </li>
           <li className="mt-4 border-t border-line pt-4">
-            <Link to={paths.account} onClick={onClose} className={row}>
+            <AccountLink onLeave={onClose} className={row}>
               Account
-            </Link>
+            </AccountLink>
           </li>
           <li>
             <Link to={paths.trackOrder} onClick={onClose} className={row}>

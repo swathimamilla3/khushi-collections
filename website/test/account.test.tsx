@@ -214,10 +214,77 @@ describe('signing in (AC4)', () => {
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toMatch(/csrf|98765/);
   });
 
-  it('asks for no session on other pages', async () => {
+  it('asks for the session once', async () => {
     open('/products');
     await screen.findAllByText('Test Store');
-    expect(call('GET /auth/session')).toBeUndefined();
+    expect(calls.filter((c) => c.key === 'GET /auth/session')).toHaveLength(1);
+  });
+});
+
+describe('the account links of the store (S05-1)', () => {
+  const where = (router: ReturnType<typeof open>) => router.state.location.pathname + router.state.location.search;
+  const tree = [{ element: <Layout />, children: [{ path: '*', element: <p>Page</p> }] }];
+  const icon = () => screen.findByRole('link', { name: 'Account' });
+  /** Known once the link says that it opens a window. */
+  const ready = async () => waitFor(async () => expect((await icon()).getAttribute('aria-haspopup')).toBe('dialog'));
+  const openMenu = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    return within(await screen.findByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'Account' });
+  };
+
+  it('sign in from the header, staying on the page', async () => {
+    replies['POST /auth/otp/verify'] = signedIn();
+    const router = open('/products?page=2', tree);
+    await ready();
+    await userEvent.click(await icon());
+    await enterPhone();
+    await enterCode();
+    expect(await screen.findByText('Welcome back, Asha.')).toBeTruthy();
+    expect(where(router)).toBe('/products?page=2');
+    await userEvent.click(await icon());
+    await waitFor(() => expect(where(router)).toBe('/account'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('change nothing when the window is closed, and get the focus back', async () => {
+    const router = open('/products?page=2', tree);
+    await ready();
+    await userEvent.click(await icon());
+    await within(await dialog()).findByLabelText('Mobile number');
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(document.activeElement).toBe(await icon());
+    expect(where(router)).toBe('/products?page=2');
+  });
+
+  it('sign in from the phone menu, which closes and whose button gets the focus back', async () => {
+    const router = open('/products?page=2', tree);
+    await ready();
+    await userEvent.click(await openMenu());
+    await within(await dialog()).findByLabelText('Mobile number');
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open menu' }));
+    expect(where(router)).toBe('/products?page=2');
+  });
+
+  it('lead to the account when signed in', async () => {
+    replies['GET /auth/session'] = signedIn();
+    const router = open('/products', tree);
+    await screen.findByText('Page');
+    await userEvent.click(await openMenu());
+    await waitFor(() => expect(where(router)).toBe('/account'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it.each([
+    ['failed', refuse(400, 'X', 'x')],
+    ['is loading', () => new Promise<Response>(() => undefined) as unknown as Response],
+  ])('stay links while the session %s', async (_name, reply) => {
+    replies['GET /auth/session'] = reply;
+    const router = open('/products', tree);
+    await userEvent.click(await icon());
+    await waitFor(() => expect(where(router)).toBe('/account'));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

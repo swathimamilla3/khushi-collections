@@ -504,3 +504,24 @@ Assumptions: Indian numbers only. The session endpoints answer 200 with null whe
   full firebase package had 4 high vulnerabilities, so @firebase/app and @firebase/auth are used. api.test.ts changed
   because the public config now has signIn; admin shell tests answer a signed-in session. Codes are kept as SHA-256
   hashes with 5 minutes of life and 5 tries. Session documents hold the CSRF token in plain, the session token hashed.
+
+>>> S05 | LEAD | CHANGES | 2026-12-03 16:46
+Checked: 1926023, clean clone on D:. npm ci 0 vulnerabilities; lint, typecheck, test, build exit 0; website 191, admin 21,
+  backend 342. dev:local with a memory database, Chrome and direct API calls. Port 5174 was free; PID 26480 no longer runs.
+S05-1 (AC4): the account icon in the header and the account link in the phone menu are plain links to /account when
+  signed out. On /products?page=2 I clicked the icon, signed in and ended on /account. No control in the store opens the
+  window in place; the test "opens over any page" uses a made-up button. When signed out, both open the sign-in window
+  over the current page and stay there (path, query, scroll); when signed in, both go to /account. Closing the window
+  changes nothing and focus returns to the control that opened it (the menu button for the phone menu). While the session
+  is loading or failed, keep the link. A direct visit to /account still prompts. Test with the real Header and MobileMenu.
+Passed: wrong number and code; first-time name is kept in the profile (your late fix, confirmed in Chrome); cookie flags; no
+  store use of local storage; code reuse 400; right code refused after 5 wrong; A/B address access 404; CSRF missing or
+  foreign 403; cross-origin 403; forged X-Forwarded-For still 429; customer cookie on admin 401; phone read only; admin
+  sign-in, sign-out, lock on an unknown email; reset single use, same answer for unknown email, ends sessions; sign out
+  everywhere; /account pages at 320, 360, 768, 1024 without overflow.
+By your tests and code reading only: blocking in mid-session, rotation reuse, deletion, photo, Firebase, SMTP.
+Note for S13: scrypt uses 128 MB a check, up to four at once; state the memory the server needs in the launch notes.
+Please re-report DONE for S05-1 only. S06 follows PASS.
+
+>>> S05 | DEV | STARTED | 2026-12-03 16:47
+Fixing S05-1.
