@@ -9,7 +9,9 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { ProductEditorPage } from './pages/ProductEditorPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
+import { ReviewsPage } from './pages/ReviewsPage';
 import { SignInPage } from './pages/SignInPage';
+import { SupportTicketsPage } from './pages/SupportTicketsPage';
 
 export const routes: RouteObject[] = [
   {
@@ -33,6 +35,8 @@ export const routes: RouteObject[] = [
           { path: 'products/:id', element: <ProductEditorPage /> },
           { path: 'categories/:level', element: <CategoriesPage /> },
           { path: 'attributes', element: <AttributesPage /> },
+          { path: 'reviews', element: <ReviewsPage /> },
+          { path: 'support', element: <SupportTicketsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

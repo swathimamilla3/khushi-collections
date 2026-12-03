@@ -1,0 +1,166 @@
+import { randomBytes } from 'node:crypto';
+import type { Types } from 'mongoose';
+import { z } from 'zod';
+import { AppError, validate } from '../../http/errors.js';
+import type { Logger } from '../../logger.js';
+import { objectId } from '../catalogue/fields.js';
+import { onCustomerDeletion } from '../customers/customer.service.js';
+import type { Mailer } from '../email/mailer.js';
+import { enforce, HOUR } from '../rate-limit/rate-limit.js';
+import { multilineText, requiredText, text } from '../../validation/text.js';
+import { TICKET_STATUSES, TicketModel } from './ticket.model.js';
+
+onCustomerDeletion(async (customerId, session) => {
+  await TicketModel.updateMany(
+    { customer: customerId },
+    { $set: { customer: null, name: 'Former customer', email: '', phone: '' } },
+    { session },
+  );
+});
+
+const createTicketInput = z.object({
+  name: requiredText(80),
+  email: z.email().max(254).transform((e) => e.trim().toLowerCase()),
+  phone: text(20).default(''),
+  subject: requiredText(140),
+  message: multilineText(2000).refine((s) => s.length >= 5, 'Message must be at least 5 characters'),
+  // Honeypot field: real visitors leave this empty.
+  website: z.string().max(200).optional(),
+});
+
+const adminUpdateInput = z.object({
+  status: z.enum(TICKET_STATUSES),
+  adminNote: multilineText(1000).default(''),
+});
+
+const adminListQuery = z.object({
+  status: z.enum(TICKET_STATUSES).optional(),
+  search: text(100).optional(),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+/** Strips CR/LF/control chars so email subjects/headers can never be injected. */
+export const safeHeaderText = (value: string) => value.replace(/[\r\n\p{Cc}\p{Cs}]+/gu, ' ').trim();
+
+export async function createSupportTicket(
+  input: unknown,
+  ipKey: string,
+  customerId: Types.ObjectId | null,
+  mailer?: Mailer,
+  storeName?: string,
+  logger?: Logger,
+) {
+  await enforce(
+    { key: `support-ip:${ipKey}`, max: 5, windowMs: HOUR },
+    { key: 'support-global', max: 100, windowMs: HOUR },
+  );
+
+  const data = validate(createTicketInput, input);
+  if (data.website && data.website.trim().length > 0) {
+    return { ticketNumber: 'TKT-000000', message: 'Thank you. Your support request has been received.' };
+  }
+
+  const ticketNumber = `TKT-${randomBytes(4).toString('hex').toUpperCase()}`;
+  await TicketModel.create({
+    ticketNumber,
+    customer: customerId,
+    name: data.name,
+    email: data.email,
+    phone: data.phone,
+    subject: data.subject,
+    message: data.message,
+    status: 'open',
+  });
+
+  if (mailer?.available) {
+    const safeSubject = safeHeaderText(data.subject).slice(0, 120);
+    const safeName = safeHeaderText(data.name).slice(0, 80);
+    const safeStore = safeHeaderText(storeName ?? 'Support');
+    mailer
+      .send({
+        to: data.email,
+        subject: `[${ticketNumber}] We received your message: ${safeSubject}`,
+        text: [
+          `Hello ${safeName},`,
+          '',
+          `Thank you for contacting ${safeStore}. Your ticket number is ${ticketNumber}.`,
+          'Our support team will review your message and respond soon.',
+        ].join('\n'),
+      })
+      .catch((err: unknown) => {
+        logger?.warn({ error: err instanceof Error ? err.name : 'unknown' }, 'support ack email failed');
+      });
+  }
+
+  return {
+    ticketNumber,
+    message: 'Thank you. Your support request has been received.',
+  };
+}
+
+export async function listAdminTickets(query: unknown = {}) {
+  const q = validate(adminListQuery, query);
+  const filter: Record<string, unknown> = {};
+  if (q.status) filter.status = q.status;
+  if (q.search) {
+    const escaped = q.search.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+    filter.$or = [
+      { ticketNumber: { $regex: escaped, $options: 'i' } },
+      { name: { $regex: escaped, $options: 'i' } },
+      { email: { $regex: escaped, $options: 'i' } },
+      { subject: { $regex: escaped, $options: 'i' } },
+    ];
+  }
+
+  const [items, total] = await Promise.all([
+    TicketModel.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((q.page - 1) * q.pageSize)
+      .limit(q.pageSize)
+      .lean(),
+    TicketModel.countDocuments(filter),
+  ]);
+
+  return {
+    items: items.map((t) => ({
+      id: t._id.toHexString(),
+      ticketNumber: t.ticketNumber,
+      name: t.name,
+      email: t.email,
+      phone: t.phone,
+      subject: t.subject,
+      message: t.message,
+      status: t.status,
+      adminNote: t.adminNote,
+      createdAt: t.createdAt.toISOString(),
+    })),
+    page: q.page,
+    pageSize: q.pageSize,
+    total,
+    pageCount: Math.ceil(total / q.pageSize),
+  };
+}
+
+export async function updateAdminTicket(id: string, input: unknown) {
+  const ticketId = validate(objectId, id);
+  const data = validate(adminUpdateInput, input);
+  const updated = await TicketModel.findByIdAndUpdate(
+    ticketId,
+    { $set: { status: data.status, adminNote: data.adminNote } },
+    { returnDocument: 'after' },
+  ).lean();
+  if (!updated) throw new AppError(404, 'NOT_FOUND', 'The support ticket does not exist');
+  return {
+    id: updated._id.toHexString(),
+    ticketNumber: updated.ticketNumber,
+    name: updated.name,
+    email: updated.email,
+    phone: updated.phone,
+    subject: updated.subject,
+    message: updated.message,
+    status: updated.status,
+    adminNote: updated.adminNote,
+    createdAt: updated.createdAt.toISOString(),
+  };
+}

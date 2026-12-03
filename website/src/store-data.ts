@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { subscribeNewsletter } from './api/content';
 import { categoriesQuery, settingsQuery } from './api/store';
 import { useBagLines, useWishlistIds } from './store/hooks';
-import { devExtras } from './fixtures/dev-store';
 
 export interface CategoryNode {
   name: string;
@@ -29,8 +29,7 @@ export interface StoreData extends StoreExtras {
   social: Partial<Record<SocialNetwork, string>>;
 }
 
-/** Newsletter sign-up arrives with S11; production has none until then. */
-const extras: StoreExtras = import.meta.env.DEV ? devExtras : {};
+const subscribe = (email: string) => subscribeNewsletter(email);
 
 const none: readonly never[] = [];
 
@@ -42,7 +41,7 @@ export function useStoreData(): StoreData {
   const { data, isPending, isError, refetch } = categories;
   return useMemo(
     () => ({
-      ...extras,
+      subscribe,
       cartCount,
       wishlistCount,
       categories: data ?? none,

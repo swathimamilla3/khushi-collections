@@ -13,15 +13,19 @@ import type { Logger } from './logger.js';
 import { adminRoutes } from './modules/admins/admin.routes.js';
 import { sameOriginOnly } from './modules/auth/guards.js';
 import { catalogueRoutes } from './modules/catalogue/catalogue.routes.js';
+import { contentRoutes } from './modules/content/content.routes.js';
 import { accountRoutes, authRoutes, photoRoutes } from './modules/customers/customer.routes.js';
 import { createMailer, type Mailer } from './modules/email/mailer.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { homeRoutes } from './modules/home/home.routes.js';
 import { localMediaRoutes, mediaUploadRoutes } from './modules/media/media.routes.js';
 import { createStorage, type StorageAdapter } from './modules/media/storage.js';
+import { newsletterRoutes } from './modules/newsletter/newsletter.routes.js';
 import { createPhoneProof, type PhoneProof } from './modules/phone/phone.js';
 import { publicConfigRoutes } from './modules/public-config/public-config.routes.js';
+import { reviewRoutes } from './modules/reviews/review.routes.js';
 import { settingsRoutes } from './modules/settings/settings.js';
+import { supportRoutes } from './modules/support/ticket.routes.js';
 
 /** Saving one product: 250 variants, 20 images and the longest description fit in well under this. */
 export const ADMIN_PRODUCT_BODY_BYTES = 1024 * 1024;
@@ -75,6 +79,10 @@ export function createApp({
   app.use('/api/v1/account', accountRoutes(config, phoneProof));
   app.use('/api/v1/admin', adminRoutes(config, mailer, storage, logger));
   app.use('/api/v1/home', homeRoutes());
+  app.use('/api/v1/content', contentRoutes());
+  app.use('/api/v1/newsletter', newsletterRoutes(config, mailer, logger));
+  app.use('/api/v1/support', supportRoutes(config, mailer, logger));
+  app.use('/api/v1', reviewRoutes(config));
   app.use('/api/v1', catalogueRoutes());
   app.use('/api', notFound);
 

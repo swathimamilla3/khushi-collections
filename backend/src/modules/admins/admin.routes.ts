@@ -10,6 +10,8 @@ import { setBlocked } from '../customers/customer.service.js';
 import type { Mailer } from '../email/mailer.js';
 import { createUnavailableStorage, type StorageAdapter } from '../media/storage.js';
 import { clearLimit, clientKey, countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
+import { adminReviewRoutes } from '../reviews/review.routes.js';
+import { adminSupportRoutes } from '../support/ticket.routes.js';
 import { type Admin, adminEmail, AdminModel, adminPassword } from './admin.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { confirmReset, sendReset, signInKey } from './password-reset.js';
@@ -98,5 +100,7 @@ export function adminRoutes(
   });
 
   router.use(adminCatalogueRoutes(storage, logger));
+  router.use('/reviews', adminReviewRoutes());
+  router.use('/support', adminSupportRoutes());
   return router;
 }

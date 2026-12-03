@@ -4,6 +4,8 @@ import { createCategory } from '../modules/catalogue/category.service.js';
 import { FLAGS, ProductModel } from '../modules/catalogue/product.model.js';
 import { createProduct } from '../modules/catalogue/product.service.js';
 import { HomeModel, saveHome } from '../modules/home/home.content.js';
+import { AboutPageModel, BlogModel, FaqModel, POLICY_SLUGS, StaticPageModel } from '../modules/content/content.model.js';
+import { createBlogPost, createFaq, PLACEHOLDER_POLICY_TITLES, saveAboutPage, saveStaticPage } from '../modules/content/content.service.js';
 import { saveSettings, SettingsModel } from '../modules/settings/settings.js';
 
 interface SeedCategory {
@@ -209,5 +211,76 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
     await saveHome(sampleHome);
     created += 1;
   }
+
+  if (!(await AboutPageModel.exists({}))) {
+    await saveAboutPage({
+      heroTitle: 'About Us (Placeholder)',
+      heroSubtitle: 'Placeholder subtitle — replace with your store story before launch.',
+      heritageTitle: 'Our Craft (Placeholder)',
+      heritageBodyHtml: '<p>[Placeholder] Replace this section with your brand heritage and weaving story.</p>',
+      artisanTitle: 'Artisan Partnerships (Placeholder)',
+      artisanBodyHtml: '<p>[Placeholder] Replace this section with details about your artisans and sourcing.</p>',
+      storyTitle: 'Our Promise (Placeholder)',
+      storyBodyHtml: '<p>[Placeholder] Replace this section with your quality and service commitments.</p>',
+      footerNote: '[Placeholder] Update this page in your store content settings before launch.',
+      isPlaceholder: true,
+    });
+    created += 1;
+  }
+
+  for (const policySlug of POLICY_SLUGS) {
+    if (await StaticPageModel.exists({ _id: policySlug })) continue;
+    const title = PLACEHOLDER_POLICY_TITLES[policySlug];
+    await saveStaticPage({
+      slug: policySlug,
+      title,
+      bodyHtml: `<p><strong>[Placeholder — replace before launch]</strong></p><p>This is placeholder text for ${title}. The store owner must replace this with actual store terms, timelines, and contact details before going live.</p>`,
+      isPlaceholder: true,
+    });
+    created += 1;
+  }
+
+  if (!(await FaqModel.exists({}))) {
+    const sampleFaqs = [
+      { category: 'Orders & Shipping', question: '[Placeholder] How long does delivery take?', answerHtml: '<p>[Placeholder] Replace with your shipping timeline.</p>', order: 1 },
+      { category: 'Orders & Shipping', question: '[Placeholder] How can I track my order?', answerHtml: '<p>[Placeholder] Replace with your order tracking instructions.</p>', order: 2 },
+      { category: 'Saree Care', question: '[Placeholder] How should I care for silk sarees?', answerHtml: '<p>[Placeholder] Replace with your garment care instructions.</p>', order: 1 },
+      { category: 'Saree Care', question: '[Placeholder] Do sarees include a blouse piece?', answerHtml: '<p>[Placeholder] Replace with details about blouse pieces.</p>', order: 2 },
+    ];
+    for (const faq of sampleFaqs) {
+      await createFaq(faq);
+      created += 1;
+    }
+  }
+
+  if (!(await BlogModel.exists({}))) {
+    const sampleBlogs = [
+      {
+        title: '[Placeholder] Welcome to Our Journal',
+        slug: 'placeholder-welcome-journal',
+        excerpt: 'Placeholder excerpt. Replace with your own editorial summary.',
+        bodyHtml: '<p>[Placeholder] Replace this article with stories about textiles, craftsmanship, and styling.</p>',
+        author: 'Editorial Team',
+        tags: ['placeholder', 'craft'],
+        coverImage: image(0),
+        status: 'published' as const,
+      },
+      {
+        title: '[Placeholder] Guide to Choosing Handloom Fabrics',
+        slug: 'placeholder-handloom-guide',
+        excerpt: 'Placeholder excerpt. Replace with your fabric guide.',
+        bodyHtml: '<p>[Placeholder] Replace this article with your fabric care and selection tips.</p>',
+        author: 'Editorial Team',
+        tags: ['placeholder', 'guide'],
+        coverImage: image(1),
+        status: 'published' as const,
+      },
+    ];
+    for (const post of sampleBlogs) {
+      await createBlogPost(post);
+      created += 1;
+    }
+  }
+
   return { created };
 }
