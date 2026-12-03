@@ -46,6 +46,7 @@ beforeEach(() => {
     'GET /home': () => Response.json({ sections: [] }),
     'GET /auth/session': signedOut,
     'GET /account/addresses': () => Response.json({ items: [home, work] }),
+    'GET /orders?page=1': () => Response.json({ items: [], page: 1, pageCount: 0 }),
     'POST /auth/otp/request': () => Response.json({ resendSeconds: 30 }, { status: 202 }),
   };
   vi.stubGlobal('fetch', vi.fn((url: string, init: RequestInit = {}) => {

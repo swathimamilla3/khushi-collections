@@ -19,6 +19,7 @@ function priceLine(
   variants: Awaited<ReturnType<typeof loadVariants>>,
   products: Awaited<ReturnType<typeof loadProducts>>,
   fees: AddOnFees,
+  held: ReadonlyMap<string, number>,
 ) {
   const variant = variants.find((v) => v._id.toHexString() === choice.variantId);
   const product = variant && products.find((p) => p._id.equals(variant.product));
@@ -28,9 +29,10 @@ function priceLine(
   }
   const addOns = offeredAddOns(product, fees);
   const chosen = addOns.filter((a) => choice.addOns.includes(a.id));
-  const counted = Math.min(choice.quantity, variant.stock);
+  const stock = variant.stock + (held.get(choice.variantId) ?? 0);
+  const counted = Math.min(choice.quantity, stock);
   const unit = variant.price + chosen.reduce((sum, a) => sum + a.fee, 0);
-  const problem: LineProblem | null = variant.stock === 0 ? 'out-of-stock' : counted < choice.quantity ? 'quantity' : null;
+  const problem: LineProblem | null = stock === 0 ? 'out-of-stock' : counted < choice.quantity ? 'quantity' : null;
   return {
     ...choice,
     addOns: chosen.map((a) => a.id),
@@ -44,7 +46,7 @@ function priceLine(
       image: variant.image ?? product.images[0]?.url ?? null,
       price: variant.price,
       mrp: variant.mrp,
-      stock: variant.stock,
+      stock,
       addOns,
     },
     counted,
@@ -65,18 +67,20 @@ export interface PriceOptions {
   /** Known once the customer chose it. Until then there is no shipping charge in the total. */
   fulfilment?: Fulfilment;
   session?: ClientSession;
+  /** Pieces the buyer's own unpaid order holds back. */
+  held?: ReadonlyMap<string, number>;
   /** Decides about the coupon when the subtotal is known. */
   coupon?: (subtotal: number) => Promise<CouponTerms | null> | CouponTerms | null;
 }
 
 /** The only place that prices a cart, for the cart page, checkout and orders. */
-export async function priceCart(choices: readonly LineChoice[], { fulfilment, session, coupon }: PriceOptions = {}) {
+export async function priceCart(choices: readonly LineChoice[], { fulfilment, session, coupon, held = new Map() }: PriceOptions = {}) {
   const db = session ?? null;
   // One after the other: a transaction cannot run two operations at once.
   const settings = await pricingSettings(db);
   const variants = await loadVariants(choices.map((c) => c.variantId), db);
   const products = await loadProducts(variants.map((v) => v.product), db);
-  const lines = choices.map((choice) => priceLine(choice, variants, products, settings.addOnFees));
+  const lines = choices.map((choice) => priceLine(choice, variants, products, settings.addOnFees, held));
 
   let quantity = 0;
   let itemTotal = 0;

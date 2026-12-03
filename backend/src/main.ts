@@ -9,6 +9,9 @@ import { startMemoryDatabase } from './database/memory-server.js';
 import { assertBuilt, defaultBuilds } from './http/frontend.js';
 import { createLogger } from './logger.js';
 import { createFirstAdmin } from './modules/admins/admin.js';
+import { createMailer } from './modules/email/mailer.js';
+import { startJobs } from './modules/orders/jobs.js';
+import { createGateway } from './modules/payments/create.js';
 import { seedCatalogue } from './seed/seed.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -26,14 +29,20 @@ async function main(): Promise<void> {
   if (!uri) throw new Error('MONGODB_URI is required');
 
   const database = createDatabase(uri, logger);
+  // Shared with the jobs.
+  const gateway = createGateway(config);
+  const mailer = createMailer(config, logger);
   const app = createApp({
     config,
     logger,
     database,
+    gateway,
+    mailer,
     ...(config.isProduction ? { frontend: defaultBuilds } : {}),
   });
   const server = createServer(app);
 
+  const background: { jobs?: ReturnType<typeof startJobs> } = {};
   let stopping = false;
   const shutdown = async (reason: string, exitCode: number) => {
     if (stopping) return;
@@ -47,6 +56,7 @@ async function main(): Promise<void> {
           server.closeIdleConnections();
         });
       }
+      await background.jobs?.stop();
       await database.close();
       await memory?.stop();
       process.exit(exitCode);
@@ -78,6 +88,7 @@ async function main(): Promise<void> {
   await database.connect();
   if (stopping) return;
   await ensureIndexes();
+  background.jobs = startJobs({ config, gateway, mailer, logger });
   if (memory && config.env === 'development') {
     const { created } = await seedCatalogue(config.env);
     logger.info({ created }, 'sample catalogue added to the in-memory database');

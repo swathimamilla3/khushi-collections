@@ -33,13 +33,15 @@ export interface StoreData extends StoreExtras {
 /** Newsletter sign-up arrives with S11; production has none until then. */
 const extras: StoreExtras = import.meta.env.DEV ? devExtras : {};
 
+export const useStoreSettings = () => useQuery(settingsQuery);
+
 const none: readonly never[] = [];
 
 export function useStoreData(): StoreData {
   const categories = useQuery(categoriesQuery);
   const cartCount = useCart().count;
   const wishlistCount = useWishlist().ids.length;
-  const settings = useQuery(settingsQuery);
+  const settings = useStoreSettings();
   const { data, isPending, isError, refetch } = categories;
   return useMemo(
     () => ({

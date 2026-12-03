@@ -3,13 +3,16 @@ import { Button } from '@shared/ui/Button';
 import { Checkbox, Input, Select, Textarea } from '@shared/ui/Field';
 import { type FormEvent, useState } from 'react';
 import { type Address, type AddressInput, STATES, useSaveAddress } from './addresses';
+import { LocateButton } from './LocateButton';
 import { tenDigits } from './phone';
 
 interface Props {
   customer: { phone: string; name: string };
   /** Null for a new address. */
   address: Address | null;
-  onSaved: () => void;
+  /** Whether the server can look up a position. */
+  canLocate?: boolean;
+  onSaved: (address: Address) => void;
 }
 
 const stateOptions = [{ value: '', label: 'Choose a state' }, ...STATES.map((s) => ({ value: s, label: s }))];
@@ -27,7 +30,7 @@ function check(input: AddressInput): Errors {
   return errors;
 }
 
-export function AddressForm({ customer, address, onSaved }: Props) {
+export function AddressForm({ customer, address, canLocate = false, onSaved }: Props) {
   const save = useSaveAddress(customer.phone);
   const [input, setInput] = useState<AddressInput>(
     address ?? {
@@ -58,6 +61,20 @@ export function AddressForm({ customer, address, onSaved }: Props) {
 
   return (
     <form noValidate onSubmit={submit} className="space-y-4">
+      {canLocate && (
+        // What the lookup did not find stays as it is.
+        <LocateButton
+          onFound={(place) =>
+            setInput((now) => ({
+              ...now,
+              address: place.address || now.address,
+              city: place.city || now.city,
+              state: place.state || now.state,
+              pin: place.pin || now.pin,
+            }))
+          }
+        />
+      )}
       <Input label="Recipient" autoComplete="name" maxLength={80} {...field('recipient')} />
       <Input label="Phone" type="tel" autoComplete="tel" maxLength={20} {...field('phone')} />
       <Textarea label="Address" autoComplete="street-address" rows={3} maxLength={300} {...field('address')} />

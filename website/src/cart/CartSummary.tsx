@@ -9,6 +9,7 @@ import { useWindow } from '../account/window-context';
 import { type Cart, parseCoupons, type PublicCoupon } from '../api/cart';
 import { paths } from '../route-map';
 import { useCartActions } from '../store/cart';
+import { SummaryRows } from './SummaryRows';
 
 interface Props {
   cart: Cart;
@@ -17,38 +18,12 @@ interface Props {
 }
 
 export function CartSummary({ cart, currency, updating }: Props) {
-  const { summary } = cart;
-  const money = (amount: number) => formatMoney(amount, currency);
-  const rows: [string, string][] = [
-    ['MRP total', money(summary.mrpTotal)],
-    ...(summary.savings > 0 ? [['Savings', `−${money(summary.savings)}`] as [string, string]] : []),
-    ...(summary.addOnTotal > 0 ? [['Add-ons', money(summary.addOnTotal)] as [string, string]] : []),
-    ['Subtotal', money(summary.subtotal)],
-    ...(summary.discount > 0 ? [[`Coupon ${cart.coupon?.code ?? ''}`, `−${money(summary.discount)}`] as [string, string]] : []),
-    ...(summary.tax
-      ? [[`${summary.tax.label} (${summary.tax.rate / 100}%)`, money(summary.tax.amount)] as [string, string]]
-      : []),
-    ['Shipping', summary.shipping === null ? 'Calculated at checkout' : money(summary.shipping)],
-  ];
   return (
     <section aria-labelledby="summary" aria-busy={updating} className="mt-8 h-fit rounded-3xl bg-white p-5 shadow-soft lg:sticky lg:top-36 lg:mt-0">
       <h2 id="summary" className="text-xl font-semibold">
         Summary
       </h2>
-      <dl className="mt-4 space-y-2">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-4">
-            <dt className="min-w-0 wrap-anywhere">{label}</dt>
-            <dd className="text-right">{value}</dd>
-          </div>
-        ))}
-        <div className="flex justify-between gap-4 border-t border-line pt-3 text-lg font-semibold">
-          <dt>{summary.shipping === null ? 'Total before shipping' : 'Total'}</dt>
-          <dd role="status" className="text-right">
-            {money(summary.total)}
-          </dd>
-        </div>
-      </dl>
+      <SummaryRows summary={cart.summary} coupon={cart.coupon?.code ?? null} currency={currency} />
       <CouponForm cart={cart} currency={currency} />
       {cart.quantity > 0 ? (
         <Link to={paths.checkout} className={`mt-6 w-full ${buttonClass()}`}>

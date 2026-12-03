@@ -9,6 +9,7 @@ import {
 } from '../coupons/coupon.service.js';
 import { changeCustomerData } from '../customers/change.js';
 import { onCustomerDeletion } from '../customers/customer.service.js';
+import { heldBy } from '../orders/held.js';
 import { type LineChoice, priceCart, type PriceOptions } from '../pricing/pricing.service.js';
 import { HOUR } from '../rate-limit/rate-limit.js';
 import { type Cart, type CartLine, CartModel, MergeClaimModel } from './cart.model.js';
@@ -35,7 +36,13 @@ const couponView = (code: string, coupon: Coupon | null, problem: CouponProblem 
   problem: problem && { code: problem, message: PROBLEMS[problem] },
 });
 
-async function priced(choices: readonly LineChoice[], code: string | null, check: (subtotal: number) => Promise<CouponCheck>) {
+/** A cart with what its coupon gives. */
+export async function priced(
+  choices: readonly LineChoice[],
+  code: string | null,
+  check: (subtotal: number) => Promise<CouponCheck>,
+  options: Omit<PriceOptions, 'coupon'> = {},
+) {
   let view: ReturnType<typeof couponView> | null = null;
   const coupon: PriceOptions['coupon'] = async (subtotal) => {
     if (code === null) return null;
@@ -43,7 +50,7 @@ async function priced(choices: readonly LineChoice[], code: string | null, check
     view = couponView(code, result.coupon, result.problem);
     return result.problem === null ? result.coupon : null;
   };
-  const cart = await priceCart(choices, { coupon });
+  const cart = await priceCart(choices, { ...options, coupon });
   return { ...cart, coupon: view as ReturnType<typeof couponView> | null };
 }
 
@@ -55,7 +62,7 @@ export async function priceGuestCart(input: unknown, guesser: string) {
 }
 
 const idOf = (line: CartLine) => line.variant.toHexString();
-const choicesOf = (lines: readonly CartLine[]): LineChoice[] =>
+export const choicesOf = (lines: readonly CartLine[]): LineChoice[] =>
   lines.map((l) => ({ variantId: idOf(l), quantity: l.quantity, addOns: l.addOns }));
 
 export async function readCart(buyer: Buyer) {
@@ -63,7 +70,9 @@ export async function readCart(buyer: Buyer) {
   const lines = cart?.lines ?? [];
   const code = cart?.coupon ?? null;
   // Accepted before, so checking it again is not a guess.
-  const result = await priced(choicesOf(lines), code, (subtotal) => checkCoupon({ code: code ?? '', subtotal, buyer }));
+  const result = await priced(choicesOf(lines), code, (subtotal) => checkCoupon({ code: code ?? '', subtotal, buyer }), {
+    held: await heldBy(buyer._id),
+  });
   const seen = new Map(lines.map((l) => [idOf(l), l.seen]));
   return { ...result, lines: result.lines.map((line) => ({ ...line, seen: seen.get(line.variantId) ?? null })) };
 }
@@ -85,8 +94,9 @@ const notEnough = () => new AppError(409, 'NOT_ENOUGH_STOCK', 'There is not enou
 
 /** Puts exactly this line into the cart, if the shop has it. */
 async function put(cart: Cart, choice: LineChoice, session: ClientSession): Promise<void> {
+  const held = await heldBy(cart._id, session);
   if (choice.quantity > MAX_QUANTITY) throw notEnough();
-  const [line] = (await priceCart([choice], { session })).lines;
+  const [line] = (await priceCart([choice], { session, held })).lines;
   if (!line?.item) throw new AppError(409, 'UNAVAILABLE', 'This product is not available');
   if (line.problem === 'out-of-stock') throw new AppError(409, 'OUT_OF_STOCK', 'This option is out of stock');
   if (line.problem) throw notEnough();

@@ -38,13 +38,21 @@ export function securityHeaders(config: Config): RequestHandler {
   const https = config.publicUrl.startsWith('https://');
   // Firebase Phone Auth needs reCAPTCHA. Nothing outside is allowed unless it is configured.
   const firebase = config.otp.provider === 'firebase';
+  // Razorpay's window is a frame. Its documentation names only the script's address; the others were observed.
+  const razorpay = config.payment.provider === 'razorpay';
   const captcha = ['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/'];
+  const frames = [
+    ...(firebase ? ['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/'] : []),
+    ...(razorpay ? ['https://api.razorpay.com', 'https://checkout.razorpay.com'] : []),
+  ];
   return helmet({
+    // Banks open in their own window and answer to the payment frame.
+    crossOriginOpenerPolicy: { policy: razorpay ? 'same-origin-allow-popups' : 'same-origin' },
     contentSecurityPolicy: {
       useDefaults: false,
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", ...(firebase ? captcha : [])],
+        scriptSrc: ["'self'", ...(firebase ? captcha : []), ...(razorpay ? ['https://checkout.razorpay.com'] : [])],
         scriptSrcAttr: ["'none'"],
         styleSrc: ["'self'"],
         imgSrc: ["'self'", 'data:'],
@@ -52,8 +60,9 @@ export function securityHeaders(config: Config): RequestHandler {
         connectSrc: [
           "'self'",
           ...(firebase ? ['https://identitytoolkit.googleapis.com', 'https://www.google.com/recaptcha/'] : []),
+          ...(razorpay ? ['https://api.razorpay.com', 'https://lumberjack.razorpay.com'] : []),
         ],
-        ...(firebase ? { frameSrc: ['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/'] } : {}),
+        ...(frames.length > 0 ? { frameSrc: frames } : {}),
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
         formAction: ["'self'"],

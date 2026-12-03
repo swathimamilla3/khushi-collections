@@ -26,7 +26,7 @@ const service: readonly NavItem[] = [
 
 export function Footer({ data }: { data: StoreData }) {
   return (
-    <footer className="on-dark bg-footer text-line">
+    <footer className="print:hidden on-dark bg-footer text-line">
       <div className="page-container grid grid-cols-[repeat(auto-fit,minmax(min(14rem,100%),1fr))] gap-10 py-12">
         <div>
           <p className="font-heading text-2xl font-semibold text-gold">

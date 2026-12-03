@@ -40,7 +40,7 @@ export function FloatingSocial({ social }: { social: StoreData['social'] }) {
   return (
     <nav
       aria-label="Social media shortcuts"
-      className="flex justify-center gap-3 px-4 pb-8 min-[1440px]:fixed min-[1440px]:right-4 min-[1440px]:bottom-8 min-[1440px]:z-10 min-[1440px]:flex-col min-[1440px]:p-0"
+      className="flex justify-center gap-3 px-4 pb-8 print:hidden min-[1440px]:fixed min-[1440px]:right-4 min-[1440px]:bottom-8 min-[1440px]:z-10 min-[1440px]:flex-col min-[1440px]:p-0"
     >
       <SocialLinks social={social} style="floating" />
     </nav>

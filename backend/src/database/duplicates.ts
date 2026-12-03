@@ -1,6 +1,6 @@
 import { AppError } from '../http/errors.js';
 
-const isDuplicateKey = (err: unknown) =>
+export const isDuplicateKey = (err: unknown) =>
   err instanceof Error && 'code' in err && err.code === 11000;
 
 /** Turns a unique index violation into a 409. Other errors, including retryable ones, pass through. */

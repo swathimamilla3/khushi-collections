@@ -5,6 +5,7 @@ import { validate } from '../../http/errors.js';
 import { multilineText, requiredText, text } from '../../validation/text.js';
 
 const SETTINGS_ID = 'store';
+const DEFAULT_CITIES = ['Hyderabad', 'Secunderabad'];
 
 const line = (max: number) => text(max).default('');
 const link = z
@@ -32,6 +33,8 @@ const settingsInput = z.object({
       rate: z.number().int().min(0).max(10_000).default(0),
     })
     .prefault({}),
+  /** Where Delivery By Rapido is offered. */
+  serviceCities: z.array(requiredText(80)).max(100).default(() => [...DEFAULT_CITIES]),
 });
 
 export type StoreSettings = z.infer<typeof settingsInput>;
@@ -54,6 +57,7 @@ const schema = new Schema<SettingsDocument>(
     social: { instagram: string, youtube: string, whatsapp: string },
     addOnFees: { fallPico: { type: Number, default: null }, underskirt: { type: Number, default: null } },
     tax: { enabled: { type: Boolean, default: false }, label: { type: String, default: 'Tax' }, rate: { type: Number, default: 0 } },
+    serviceCities: { type: [String], default: undefined },
   },
   { timestamps: true },
 );
@@ -92,6 +96,11 @@ export async function pricingSettings(session: ClientSession | null = null): Pro
     addOnFees: { fallPico: s?.addOnFees?.fallPico ?? null, underskirt: s?.addOnFees?.underskirt ?? null },
     tax: { enabled: s?.tax?.enabled ?? false, label: s?.tax?.label || 'Tax', rate: s?.tax?.rate ?? 0 },
   };
+}
+
+export async function serviceCities(session: ClientSession | null = null): Promise<string[]> {
+  const s = await SettingsModel.findById(SETTINGS_ID, 'serviceCities').session(session).lean();
+  return s?.serviceCities ?? DEFAULT_CITIES;
 }
 
 export function settingsRoutes(): Router {

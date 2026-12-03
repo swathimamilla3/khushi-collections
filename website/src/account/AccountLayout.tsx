@@ -1,17 +1,16 @@
 import { errorText } from '@shared/api/client';
 import { cx } from '@shared/cx';
 import { Button } from '@shared/ui/Button';
-import { EmptyState } from '@shared/ui/EmptyState';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { usePageTitle } from '../page-title';
 import { paths } from '../route-map';
 import { type AccountContext } from './account-context';
 import { SIGNED_OUT, signOut, useSession, useSessionUpdate } from './session';
-import { useWindow } from './window-context';
+import { AskToSignIn } from './SignedInOnly';
 import { showPhone } from './phone';
 
 const links = [
@@ -54,22 +53,22 @@ export function AccountLayout() {
       />
     );
   }
-  if (!customer) return leaving ? null : <SignedOut />;
+  if (!customer) return leaving ? null : <AskToSignIn heading="My account" title="Sign in to see your account" message="Your profile, addresses and orders are shown here." />;
   return (
     <div className="page-container py-8">
-      <h1 className="text-3xl font-semibold">My account</h1>
-      <p className="mt-1 text-muted wrap-anywhere">
+      <h1 className="text-3xl font-semibold print:hidden">My account</h1>
+      <p className="mt-1 text-muted wrap-anywhere print:hidden">
         {customer.name && `${customer.name} · `}
         {showPhone(customer.phone)}
       </p>
-      <div className="mt-6 grid gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <div>
+      <div className="mt-6 grid gap-8 lg:grid-cols-[14rem_minmax(0,1fr)] print:mt-0 print:block">
+        <div className="print:hidden">
           <nav aria-label="Account" className="flex flex-wrap gap-2 lg:flex-col">
             {links.map(({ label, href }) => (
               <NavLink
                 key={href}
                 to={href}
-                end
+                end={href === paths.account}
                 className={({ isActive }) =>
                   cx('flex min-h-11 items-center rounded-full px-5', isActive ? 'bg-button text-white' : 'bg-white hover:bg-black/5')
                 }
@@ -84,27 +83,6 @@ export function AccountLayout() {
           <Outlet context={{ customer, leave } satisfies AccountContext} />
         </div>
       </div>
-    </div>
-  );
-}
-
-function SignedOut() {
-  const { signIn: open } = useWindow();
-  // Once: closing the window must not open it again.
-  const asked = useRef(false);
-  useEffect(() => {
-    if (asked.current) return;
-    asked.current = true;
-    open();
-  }, [open]);
-  return (
-    <div className="page-container py-8">
-      <h1 className="sr-only">My account</h1>
-      <EmptyState
-        title="Sign in to see your account"
-        message="Your profile, addresses and orders are shown here."
-        action={<Button onClick={open}>Sign in</Button>}
-      />
     </div>
   );
 }

@@ -71,6 +71,12 @@ const schema = z.object({
   EMAIL_PROVIDER: z.enum(['mock', 'smtp', 'none']).optional(),
   SMTP_URL: z.string().regex(/^smtps?:\/\/.+/, 'must start with smtp:// or smtps://').optional(),
   EMAIL_FROM: z.string().max(200).regex(/^.+@.+$/, 'must be an email address').optional(),
+  PAYMENT_PROVIDER: z.enum(['mock', 'razorpay', 'none']).optional(),
+  RAZORPAY_KEY_ID: z.string().regex(/^rzp_(test|live)_[A-Za-z0-9]+$/, 'must be a Razorpay key id').optional(),
+  RAZORPAY_KEY_SECRET: z.string().max(200).optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().max(200).optional(),
+  LOCATION_PROVIDER: z.enum(['mock', 'url', 'none']).optional(),
+  LOCATION_URL: z.url({ protocol: /^https$/, error: 'must be an https URL' }).optional(),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
@@ -146,6 +152,17 @@ export function loadConfig(
   const emailKeys = { SMTP_URL: v.SMTP_URL, EMAIL_FROM: v.EMAIL_FROM };
   const otpProvider = chooseProvider('OTP_PROVIDER', v.OTP_PROVIDER, 'firebase', firebaseKeys, isProduction, problems);
   const emailProvider = chooseProvider('EMAIL_PROVIDER', v.EMAIL_PROVIDER, 'smtp', emailKeys, isProduction, problems);
+  const paymentKeys = {
+    RAZORPAY_KEY_ID: v.RAZORPAY_KEY_ID,
+    RAZORPAY_KEY_SECRET: v.RAZORPAY_KEY_SECRET,
+    RAZORPAY_WEBHOOK_SECRET: v.RAZORPAY_WEBHOOK_SECRET,
+  };
+  const paymentProvider = chooseProvider('PAYMENT_PROVIDER', v.PAYMENT_PROVIDER, 'razorpay', paymentKeys, isProduction, problems);
+  if (!isProduction && v.RAZORPAY_KEY_ID && !v.RAZORPAY_KEY_ID.startsWith('rzp_test_')) {
+    problems.push('RAZORPAY_KEY_ID: a live key is allowed in production only');
+  }
+  if (paymentProvider === 'razorpay' && v.STORE_CURRENCY !== 'INR') problems.push('STORE_CURRENCY must be INR with Razorpay');
+  const locationProvider = chooseProvider('LOCATION_PROVIDER', v.LOCATION_PROVIDER, 'url', { LOCATION_URL: v.LOCATION_URL }, isProduction, problems);
   if (problems.length > 0) throw new ConfigError(problems);
   return {
     env: v.NODE_ENV,
@@ -168,6 +185,15 @@ export function loadConfig(
       },
     },
     email: { provider: emailProvider, smtpUrl: v.SMTP_URL ?? '', from: v.EMAIL_FROM ?? '' },
+    payment: {
+      provider: paymentProvider,
+      razorpay: {
+        keyId: v.RAZORPAY_KEY_ID ?? '',
+        keySecret: v.RAZORPAY_KEY_SECRET ?? '',
+        webhookSecret: v.RAZORPAY_WEBHOOK_SECRET ?? '',
+      },
+    },
+    location: { provider: locationProvider, url: v.LOCATION_URL ?? '' },
     secureCookies: isProduction || v.PUBLIC_URL.startsWith('https://'),
     logLevel: v.LOG_LEVEL,
   };

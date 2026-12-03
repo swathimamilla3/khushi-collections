@@ -29,7 +29,7 @@ export const hasGuestData = () =>
   pending.get() !== null || bag.lines().length > 0 || wishlist.productIds().length > 0 || guestCoupon.get() !== null;
 
 // Not crypto.randomUUID: that is missing on plain http addresses other than localhost.
-function uuid(): string {
+export function uuid(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
   bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;

@@ -6,6 +6,7 @@ import { createProduct } from '../modules/catalogue/product.service.js';
 import { CouponModel } from '../modules/coupons/coupon.model.js';
 import { createCoupon } from '../modules/coupons/coupon.service.js';
 import { HomeModel, saveHome } from '../modules/home/home.content.js';
+import { createShippingMethod, ShippingMethodModel } from '../modules/shipping/shipping.js';
 import { saveSettings, SettingsModel } from '../modules/settings/settings.js';
 
 interface SeedCategory {
@@ -129,6 +130,11 @@ const sampleCoupons = [
   { code: 'SAMPLEENDED', kind: 'fixed', value: 5_000, endsAt: '2026-02-01T00:00:00Z', listed: true },
 ];
 
+const sampleMethods = [
+  { name: 'Sample standard', cost: 5_000, time: '5 to 7 days', description: 'Placeholder delivery option.' },
+  { name: 'Sample express', cost: 12_000, time: '2 to 3 days', description: 'Placeholder delivery option.' },
+];
+
 /** Adds what is missing and changes nothing that exists, so it can run repeatedly. */
 export async function seedCatalogue(env: string): Promise<{ created: number }> {
   if (env === 'production') throw new Error('Seeding refused: it never runs in production');
@@ -204,6 +210,12 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
   for (const coupon of sampleCoupons) {
     if (await CouponModel.exists({ code: coupon.code })) continue;
     await createCoupon({ startsAt: '2026-01-01T00:00:00Z', ...coupon });
+    created += 1;
+  }
+
+  for (const [position, method] of sampleMethods.entries()) {
+    if (await ShippingMethodModel.exists({ name: method.name })) continue;
+    await createShippingMethod({ ...method, position });
     created += 1;
   }
 

@@ -24,6 +24,14 @@ export const paths = {
 const withQuery = (key: string, value: string) =>
   `${paths.products}?${new URLSearchParams({ [key]: value }).toString()}`;
 
+/** The order is named by its number; what it shows comes from the server. */
+export const orderPath = (number: string) => `${paths.orders}/${number}`;
+export const invoicePath = (number: string) => `${orderPath(number)}/invoice`;
+const result = (page: string) => (number: string) => `${page}?${new URLSearchParams({ order: number }).toString()}`;
+export const thankYouPath = result('/thank-you');
+export const successPath = result('/payment/success');
+export const failurePath = result('/payment/failure');
+
 export const productPath = (slug: string) => `/product/${slug}`;
 export const categoryPath = (slug: string) => withQuery('category', slug);
 export const searchPath = (term: string) => withQuery('search', term);

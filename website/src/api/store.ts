@@ -20,6 +20,7 @@ export interface StoreSettings {
   description: string;
   searchHints: string[];
   social: Partial<Record<SocialNetwork, string>>;
+  contact: { email: string; phone: string; address: string };
 }
 
 function parseSettings(data: unknown): StoreSettings {
@@ -29,7 +30,9 @@ function parseSettings(data: unknown): StoreSettings {
     const url = text(data.social[key]);
     if (url.startsWith('https://')) social[key] = url;
   }
+  const contact = isRecord(data.contact) ? data.contact : {};
   return {
+    contact: { email: text(contact.email), phone: text(contact.phone), address: text(contact.address) },
     tagline: text(data.tagline),
     description: text(data.description),
     searchHints: data.searchHints.filter((hint: unknown) => typeof hint === 'string'),

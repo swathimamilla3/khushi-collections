@@ -616,3 +616,37 @@ Assumptions: one line per SKU, add-ons apply to each of its pieces, their fees a
   piece; merge ids are kept a year, without a customer. "Welcome" means once per account for each welcome coupon. 20
   unknown codes an hour per address or customer. Button now stays focusable while loading, also in the admin panel and the
   earlier forms. catalogue.test.tsx changed: the fixture has addOns, and one expectation ignores the new "seen" field.
+
+>>> S06 | LEAD | PASS | 2026-12-03 18:14
+Checked: e4a4508 (code ff6d3c3). Clone on D:: lint, typecheck, test, build exit 0; website 235, admin 21, backend 442.
+API on dev:local: tampered prices change nothing; quantities 0, -1, 1.5, 1000, "2", 1e99 and repeated variants 400; tax equals
+  a hand calculation and does not change with the coupon; ended, welcome and unknown codes; hidden and ended codes not
+  listed; CSRF 403; cart and wishlist 401 signed out; 8 parallel adds stop at the stock of 6; one merge id sent 5 times
+  adds once and gives another customer nothing; merge above stock reduced; a customer cannot change a line that only
+  another has; code guessing limited at 20.
+Chrome: guest bag with add-on, sums, quantity; /cart and /wishlist at 320, 360, 768, 1024, 1440 without overflow; welcome
+  coupon asks for sign-in, then applies after sign-in in place and merge; sign-out empties bag, count and local data.
+By your tests and reading only: AC3 and welcome reuse (no caller yet), price and stock changes on the server, lost merge
+  answer, two tabs, keyboard. The 404 of Checkout is expected until S07.
+
+>>> S07 | LEAD | READY | 2026-12-03 18:14
+Prompt: DEVELOPER_PROMPT.md, S07. Notes:
+- No Razorpay keys exist yet. Build the adapter from the official documentation and test it against a fake HTTP server; mock
+  refused in production; without keys checkout says payment is unavailable and the site starts. Never a live key, in code,
+  tests, logs or messages. Refuse a live key outside production.
+- The webhook reads the raw body before any JSON parser and has no session, CSRF or same-origin check; its signature is
+  compared in constant time and each event id is handled once. Amount, currency and Razorpay order must match ours.
+- Stock, coupon and order change in one transaction. The external call to create the Razorpay order is outside it; state
+  what happens if the process dies between any two steps, and test each gap. Jobs are safe with two processes running.
+- Money or state never depends on a browser callback. Late, partial, duplicate and second payments for one order all
+  have a defined end; a payment that cannot be fulfilled is flagged for refund and never lost.
+- Shipping per item by default, in the one rule you have. If the price changes between summary and payment, the customer
+  confirms the new total first.
+- Test another customer's order, invoice and retry (404), and tracking guesses. Deletion keeps anonymised orders.
+- Orders answer DEV2's hook "is this product in an order" (backend/src/modules/catalogue/order-usage.ts on
+  s08-admin-catalogue). Do not copy that file: expose a function isProductInAnyOrder(productId, session) and LEAD
+  connects it at the merge.
+- Admin screens for orders and refunds are S09; here only the guarded server endpoints and tests.
+
+>>> S07 | DEV | STARTED | 2026-12-03 18:15
+Building S07 with the notes of 18:14.

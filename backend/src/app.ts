@@ -16,6 +16,12 @@ import { sameOriginOnly } from './modules/auth/guards.js';
 import { catalogueRoutes } from './modules/catalogue/catalogue.routes.js';
 import { accountRoutes, authRoutes, photoRoutes } from './modules/customers/customer.routes.js';
 import { createMailer, type Mailer } from './modules/email/mailer.js';
+import { createGeocoder, type Geocoder } from './modules/location/geocoder.js';
+import { adminOrderRoutes, checkoutRoutes, mockPaymentRoutes, orderRoutes } from './modules/orders/order.routes.js';
+import { createGateway } from './modules/payments/create.js';
+import type { PaymentGateway } from './modules/payments/gateway.js';
+import { isMock } from './modules/payments/mock.js';
+import { webhookRoutes } from './modules/payments/webhook.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { homeRoutes } from './modules/home/home.routes.js';
 import { createPhoneProof, type PhoneProof } from './modules/phone/phone.js';
@@ -31,6 +37,8 @@ export interface AppDependencies {
   /** Replaced in tests. */
   phoneProof?: PhoneProof;
   mailer?: Mailer;
+  gateway?: PaymentGateway;
+  geocoder?: Geocoder;
 }
 
 export function createApp({
@@ -40,6 +48,8 @@ export function createApp({
   frontend,
   phoneProof = createPhoneProof(config, logger),
   mailer = createMailer(config, logger),
+  gateway = createGateway(config),
+  geocoder = createGeocoder(config),
 }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -48,6 +58,7 @@ export function createApp({
 
   // Health checks stay outside the rate limit so monitoring is never throttled.
   app.use('/api/v1/health', healthRoutes(database));
+  app.use('/api/v1/payments/webhook', webhookRoutes(gateway, config.bodyLimitBytes));
   app.use('/api', apiRateLimit(config), sameOriginOnly(config));
   app.use('/api/v1/account/photo', photoRoutes(config));
   app.use('/api', bodySizeLimit(config.bodyLimitBytes));
@@ -59,7 +70,10 @@ export function createApp({
   app.use('/api/v1/cart', cartRoutes(config));
   app.use('/api/v1/wishlist', wishlistRoutes(config));
   app.use('/api/v1/coupons', couponRoutes());
-  app.use('/api/v1/admin', adminRoutes(config, mailer));
+  app.use('/api/v1/checkout', checkoutRoutes(config, gateway, geocoder));
+  app.use('/api/v1/orders', orderRoutes(config, gateway));
+  if (isMock(gateway)) app.use('/api/v1/mock-payments', mockPaymentRoutes(config, gateway));
+  app.use('/api/v1/admin', adminRoutes(config, mailer), adminOrderRoutes(config, gateway));
   app.use('/api/v1/home', homeRoutes());
   app.use('/api/v1', catalogueRoutes());
   app.use('/api', notFound);

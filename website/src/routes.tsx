@@ -5,6 +5,10 @@ import { AccountLayout } from './account/AccountLayout';
 import { AddressesPage } from './account/AddressesPage';
 import { OrdersPage } from './account/OrdersPage';
 import { ProfilePage } from './account/ProfilePage';
+import { InvoicePage, OrderPage } from './account/OrderPage';
+import { CheckoutPage } from './checkout/CheckoutPage';
+import { PaymentFailurePage, PaymentSuccessPage, ThankYouPage } from './pages/PaymentPages';
+import { TrackOrderPage } from './pages/TrackOrderPage';
 import { CartPage } from './pages/CartPage';
 import { HomePage } from './pages/HomePage';
 import { ProductPage } from './pages/ProductPage';
@@ -29,6 +33,11 @@ export const routes: RouteObject[] = [
           { path: 'products', element: <ProductsPage /> },
           { path: 'product/:slug', element: <ProductPage /> },
           { path: 'cart', element: <CartPage /> },
+          { path: 'checkout', element: <CheckoutPage /> },
+          { path: 'payment/success', element: <PaymentSuccessPage /> },
+          { path: 'payment/failure', element: <PaymentFailurePage /> },
+          { path: 'thank-you', element: <ThankYouPage /> },
+          { path: 'track-order', element: <TrackOrderPage /> },
           { path: 'wishlist', element: <WishlistPage /> },
           {
             path: 'account',
@@ -37,6 +46,8 @@ export const routes: RouteObject[] = [
               { index: true, element: <ProfilePage /> },
               { path: 'addresses', element: <AddressesPage /> },
               { path: 'orders', element: <OrdersPage /> },
+              { path: 'orders/:number', element: <OrderPage /> },
+              { path: 'orders/:number/invoice', element: <InvoicePage /> },
             ],
           },
           ...devRoutes,
