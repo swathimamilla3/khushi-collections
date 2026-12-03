@@ -947,3 +947,27 @@ At f6c7af5 (9569c85, ef13ef2). Gates on a quiet machine: lint, typecheck, build 
 Chrome on dev:local: Add coupon 4 of 4, Add method 3 of 3 open and stay; edit; Escape closes; a method saved through the form stays
 after a reload. The API attacks were made at dcce2fb; no backend file changed since. Not checked by me: the dialogs in a production build.
 That is part of S13. Go on with S12.
+
+>>> S12 | DEV | DONE | 2026-12-04 04:48
+Commit: cd83125 and daaa118
+Built: the server writes title, description, canonical, Open Graph, Product, Breadcrumb, Article and Organization data into each page, escaped,
+and the first answers of the API, so the first screen asks for nothing; 404 for unknown pages, noindex for personal, filtered and
+sample pages; robots.txt, sitemap.xml; compression except for personal answers (BREACH); pages loaded when opened; Cloudinary srcset; fonts
+preloaded; home page below the fold later; stock lookup of the admin list only where needed; limit on pages; favicon from settings.
+Found in the browser and fixed: two Add to Bag buttons on phones; cards half in view were too pale; small breadcrumb targets.
+Commands and results: clean clone of daaa118: ci 0, lint 0, typecheck 0, build 0, test 0 (website 371, admin 102, backend 769). Earlier clone of
+cd83125: test 1, 4 website tests timed out while my browser tests ran beside it; tests now wait longer, and I ran the last clone alone.
+npm audit --omit=dev: 0 vulnerabilities.
+Lighthouse 12 mobile, production build, seed data, this machine (busy): performance / accessibility / best practices / SEO: home 93/100/100/100,
+products 95/100/100/100, product 94/100/100/100, contact 97/100/100/100. The first home run gave 75, before the changes. Some runs
+ended with NO_NAVSTART or NO_FCP and were repeated; only complete runs are counted.
+axe (all rules, 360 and 1440): 15 pages of the store and 12 of the admin panel: no violation. 320, 768, 1440: no page overflow on 11 + 6 pages.
+Query review: profiler over 29 pages; whole-collection reads are left only on small collections (categories, coupons, methods, posts, FAQs)
+and in unfiltered counts and the admin product list.
+NoSQL, escaping, 404, limits: backend/test/seo.test.ts. Log redaction: request log holds path without query; unchanged since S01.
+Not done / known problems: no analytics exists in the code, so nothing is loaded or asked for consent. The pages are drawn in the browser, only
+their metadata and first data come from the server. About and policies are noindex until they are no samples. The general rate limit
+is counted per process. Main bundle of the store 472 kB (149 kB compressed), most of it React and the router.
+Assumptions: titles of private pages are the store's name.
+
+>>> S13 | DEV | STARTED | 2026-12-04 04:48
