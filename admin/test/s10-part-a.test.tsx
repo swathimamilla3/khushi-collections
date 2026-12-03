@@ -160,7 +160,7 @@ it('edits About Us page and saves', async () => {
   expect(await screen.findByText(/About Us page saved/)).toBeTruthy();
 });
 
-it('manages policy pages, blogs, FAQs, and newsletter CSV export', async () => {
+it('manages policy pages', async () => {
   const user = userEvent.setup();
 
   replies['GET /admin/content/pages'] = () =>
@@ -200,7 +200,10 @@ it('manages policy pages, blogs, FAQs, and newsletter CSV export', async () => {
   await user.type(pageTitle, 'Returns Policy');
   await user.click(screen.getByRole('button', { name: 'Save Page' }));
   expect(await screen.findByText(/Saved "Returns Policy"/)).toBeTruthy();
+});
 
+it('adds blog posts', async () => {
+  const user = userEvent.setup();
   replies['GET /admin/content/blogs'] = () =>
     Response.json({ items: [], page: 1, pageSize: 20, total: 0, pageCount: 0 });
   replies['POST /admin/content/blogs'] = ({ body }) =>
@@ -222,7 +225,10 @@ it('manages policy pages, blogs, FAQs, and newsletter CSV export', async () => {
   await user.type(screen.getByLabelText('Body'), '<p>Loom craft</p>');
   await user.click(screen.getByRole('button', { name: 'Save Post' }));
   await waitFor(() => expect(calls.some((c) => c.key === 'POST /admin/content/blogs')).toBe(true));
+});
 
+it('adds FAQs', async () => {
+  const user = userEvent.setup();
   replies['GET /admin/content/faqs'] = () => Response.json({ categories: ['Care'], items: [] });
   replies['POST /admin/content/faqs'] = ({ body }) =>
     Response.json(
@@ -236,7 +242,9 @@ it('manages policy pages, blogs, FAQs, and newsletter CSV export', async () => {
   await user.type(screen.getByLabelText('Answer'), '<p>Dry clean</p>');
   await user.click(screen.getByRole('button', { name: 'Save FAQ' }));
   await waitFor(() => expect(calls.some((c) => c.key === 'POST /admin/content/faqs')).toBe(true));
+});
 
+it('lists subscribers and offers their export', async () => {
   replies['GET /admin/newsletter?'] = () =>
     Response.json({
       items: [

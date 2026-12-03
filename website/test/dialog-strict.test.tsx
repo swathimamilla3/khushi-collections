@@ -1,22 +1,18 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Drawer, Modal, Overlay } from '@shared/ui/Dialog';
 import { act, StrictMode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const proto = HTMLDialogElement.prototype;
-const { close } = proto;
 const queued = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 
 beforeEach(() => {
   // As in browsers, where the event of close() comes later.
-  proto.close = function (this: HTMLDialogElement) {
+  vi.spyOn(proto, 'close').mockImplementation(function (this: HTMLDialogElement) {
     if (!this.open) return;
     this.open = false;
     setTimeout(() => this.dispatchEvent(new Event('close')));
-  };
-});
-afterEach(() => {
-  proto.close = close;
+  });
 });
 
 describe.each([['Modal', Modal], ['Drawer', Drawer], ['Overlay', Overlay]] as const)('%s mounted open under StrictMode', (_name, Dialog) => {
