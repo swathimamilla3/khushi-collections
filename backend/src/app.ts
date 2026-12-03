@@ -11,6 +11,7 @@ import {
 } from './http/middleware.js';
 import type { Logger } from './logger.js';
 import { adminRoutes } from './modules/admins/admin.routes.js';
+import { cartRoutes, couponRoutes, wishlistRoutes } from './modules/cart/cart.routes.js';
 import { sameOriginOnly } from './modules/auth/guards.js';
 import { catalogueRoutes } from './modules/catalogue/catalogue.routes.js';
 import { accountRoutes, authRoutes, photoRoutes } from './modules/customers/customer.routes.js';
@@ -55,6 +56,9 @@ export function createApp({
   app.use('/api/v1/settings', settingsRoutes());
   app.use('/api/v1/auth', authRoutes(config, phoneProof));
   app.use('/api/v1/account', accountRoutes(config, phoneProof));
+  app.use('/api/v1/cart', cartRoutes(config));
+  app.use('/api/v1/wishlist', wishlistRoutes(config));
+  app.use('/api/v1/coupons', couponRoutes());
   app.use('/api/v1/admin', adminRoutes(config, mailer));
   app.use('/api/v1/home', homeRoutes());
   app.use('/api/v1', catalogueRoutes());

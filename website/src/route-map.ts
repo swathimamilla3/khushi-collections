@@ -4,6 +4,7 @@ export const paths = {
   products: '/products',
   bestsellers: '/products?flag=bestseller',
   cart: '/cart',
+  checkout: '/checkout',
   wishlist: '/wishlist',
   account: '/account',
   addresses: '/account/addresses',

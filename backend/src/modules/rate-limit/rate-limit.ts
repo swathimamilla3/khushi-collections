@@ -63,6 +63,11 @@ export async function enforce(...limits: Limit[]): Promise<void> {
   }
 }
 
+/** Takes one hit back, for limits that count failures but must count before the check. */
+export async function takeBackHit(key: string): Promise<void> {
+  await RateModel.updateOne({ _id: idOf(key), count: { $gt: 0 } }, { $inc: { count: -1 } });
+}
+
 export async function clearLimit(key: string): Promise<void> {
   await RateModel.deleteOne({ _id: idOf(key) });
 }

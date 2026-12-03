@@ -46,7 +46,7 @@ export async function setBlocked(id: string, blocked: boolean): Promise<void> {
   if (blocked) await endAllSessions('customer', customer._id);
 }
 
-type DeletionStep = (customer: Types.ObjectId, session: ClientSession) => Promise<void>;
+type DeletionStep = (customer: Pick<Customer, '_id' | 'phone'>, session: ClientSession) => Promise<void>;
 const deletionSteps: DeletionStep[] = [];
 
 /** Other modules remove or anonymise what they hold. Orders (S07) keep legally needed records without personal data. */
@@ -59,7 +59,7 @@ export async function deleteCustomer({ _id, phone }: Pick<Customer, '_id' | 'pho
   await mongoose.connection.transaction(async (session) => {
     // First, so that a concurrent address change conflicts with it.
     await CustomerModel.deleteOne({ _id }, { session });
-    for (const step of deletionSteps) await step(_id, session);
+    for (const step of deletionSteps) await step({ _id, phone }, session);
     await AddressModel.deleteMany({ customer: _id }, { session });
     await PhotoModel.deleteOne({ _id }, { session });
     await endAllSessions('customer', _id, session);

@@ -1,6 +1,8 @@
 import { apiRequest, isRecord, noContent, setCsrfToken } from '@shared/api/client';
 import { asString, Reader, unexpected } from '@shared/api/parse';
 import { SESSION_KEY } from '@shared/api/query-client';
+import { notifyTabs } from '../store/tabs';
+import { clearGuest } from '../store/guest';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const GENDERS = ['female', 'male', 'other'] as const;
@@ -73,7 +75,12 @@ export function useSessionUpdate() {
       await client.cancelQueries({ queryKey: SESSION_KEY });
       setCsrfToken(session.csrfToken);
       client.setQueryData<Session>(SESSION_KEY, session);
-      if (!session.customer) client.removeQueries({ queryKey: ['account'] });
+      if (!session.customer) {
+        client.removeQueries({ queryKey: ['account'] });
+        // Nothing of this customer stays for the next person on the device.
+        clearGuest();
+      }
+      notifyTabs('session');
     },
     customer: async (change: (customer: Customer) => Customer) => {
       await client.cancelQueries({ queryKey: SESSION_KEY });

@@ -5,6 +5,10 @@ export const FLAGS = ['festive', 'trending', 'bestseller', 'new-arrival', 'weeke
 export type Flag = (typeof FLAGS)[number];
 export const STATUSES = ['draft', 'active', 'inactive'] as const;
 
+/** Optional services sold with a product, for a fee from the settings. */
+export const ADD_ONS = ['fallPico', 'underskirt'] as const;
+export type AddOn = (typeof ADD_ONS)[number];
+
 export interface ProductImage {
   url: string;
   alt: string;
@@ -30,6 +34,7 @@ export interface Product {
   price: number;
   mrp: number;
   flags: Flag[];
+  addOns: AddOn[];
   seo: { title: string; description: string };
   status: (typeof STATUSES)[number];
   rating: { average: number; count: number };
@@ -58,6 +63,7 @@ const productSchema = new Schema<Product>(
     price: moneyField,
     mrp: moneyField,
     flags: [{ type: String, enum: FLAGS }],
+    addOns: [{ type: String, enum: ADD_ONS }],
     seo: { title: string, description: string },
     status: { type: String, enum: STATUSES, required: true, default: 'draft' },
     rating: {

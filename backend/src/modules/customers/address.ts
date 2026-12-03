@@ -1,9 +1,9 @@
-import mongoose, { type ClientSession, model, Schema, type Types } from 'mongoose';
+import { type ClientSession, model, Schema, type Types } from 'mongoose';
 import { z } from 'zod';
 import { AppError, validate } from '../../http/errors.js';
 import { multilineText, requiredText, text } from '../../validation/text.js';
 import { phoneNumber } from '../phone/phone.js';
-import { CustomerModel } from './customer.model.js';
+import { changeCustomerData } from './change.js';
 
 /** Also listed in the website's address form. */
 export const STATES = [
@@ -66,15 +66,6 @@ const addressId = (id: unknown) => {
   return id;
 };
 
-/** Serialises the changes of one customer. Fails when the account no longer exists. */
-function change<T>(customer: Types.ObjectId, work: (session: ClientSession) => Promise<T>): Promise<T> {
-  return mongoose.connection.transaction(async (session) => {
-    const own = await CustomerModel.updateOne({ _id: customer }, { $inc: { revision: 1 } }, { session });
-    if (own.matchedCount === 0) throw new AppError(401, 'SIGNED_OUT', 'Please sign in');
-    return work(session);
-  });
-}
-
 export async function listAddresses(customer: Types.ObjectId) {
   const list = await AddressModel.find({ customer }).sort({ isDefault: -1, createdAt: 1, _id: 1 }).lean();
   return list.map(toPublic);
@@ -85,7 +76,7 @@ const clearDefault = (customer: Types.ObjectId, session: ClientSession) =>
 
 export async function addAddress(customer: Types.ObjectId, input: unknown) {
   const data = validate(addressInput, input);
-  return change(customer, async (session) => {
+  return changeCustomerData(customer, async (session) => {
     const count = await AddressModel.countDocuments({ customer }).session(session);
     if (count >= MAX_ADDRESSES) {
       throw new AppError(409, 'TOO_MANY_ADDRESSES', `You can keep up to ${MAX_ADDRESSES} addresses`);
@@ -101,7 +92,7 @@ export async function addAddress(customer: Types.ObjectId, input: unknown) {
 export async function updateAddress(customer: Types.ObjectId, id: unknown, input: unknown) {
   const _id = addressId(id);
   const data = validate(addressInput, input);
-  return change(customer, async (session) => {
+  return changeCustomerData(customer, async (session) => {
     const address = await AddressModel.findOne({ _id, customer }).session(session);
     if (!address) throw missing();
     // There is always one default: it moves only by choosing another.
@@ -115,7 +106,7 @@ export async function updateAddress(customer: Types.ObjectId, id: unknown, input
 
 export async function removeAddress(customer: Types.ObjectId, id: unknown): Promise<void> {
   const _id = addressId(id);
-  await change(customer, async (session) => {
+  await changeCustomerData(customer, async (session) => {
     const address = await AddressModel.findOneAndDelete({ _id, customer }, { session }).lean();
     if (!address) throw missing();
     if (!address.isDefault) return;

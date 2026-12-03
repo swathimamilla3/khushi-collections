@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { model, Schema } from 'mongoose';
+import { type ClientSession, model, Schema } from 'mongoose';
 import { z } from 'zod';
 import { validate } from '../../http/errors.js';
 import { multilineText, requiredText, text } from '../../validation/text.js';
@@ -14,15 +14,29 @@ const link = z
   .regex(/^(https:\/\/[^\s"'<>\p{Cc}\p{Cs}]+)?$/u, 'must be an https URL')
   .default('');
 
+const fee = z.number().int().min(0).max(100_000_000).nullable().default(null);
+
 const settingsInput = z.object({
   tagline: line(120),
   description: multilineText(600).default(''),
   searchHints: z.array(requiredText(40)).max(10).default([]),
   contact: z.object({ email: line(254), phone: line(30), address: multilineText(300).default('') }).prefault({}),
   social: z.object({ instagram: link, youtube: link, whatsapp: link }).prefault({}),
+  /** In paise. Without a fee the add-on is not offered. */
+  addOnFees: z.object({ fallPico: fee, underskirt: fee }).prefault({}),
+  tax: z
+    .object({
+      enabled: z.boolean().default(false),
+      label: text(30).default('Tax'),
+      /** Hundredths of a percent. */
+      rate: z.number().int().min(0).max(10_000).default(0),
+    })
+    .prefault({}),
 });
 
 export type StoreSettings = z.infer<typeof settingsInput>;
+export type AddOnFees = StoreSettings['addOnFees'];
+type PublicSettings = Pick<StoreSettings, 'tagline' | 'description' | 'searchHints' | 'contact' | 'social'>;
 
 interface SettingsDocument extends StoreSettings {
   _id: string;
@@ -38,6 +52,8 @@ const schema = new Schema<SettingsDocument>(
     searchHints: [String],
     contact: { email: string, phone: string, address: string },
     social: { instagram: string, youtube: string, whatsapp: string },
+    addOnFees: { fallPico: { type: Number, default: null }, underskirt: { type: Number, default: null } },
+    tax: { enabled: { type: Boolean, default: false }, label: { type: String, default: 'Tax' }, rate: { type: Number, default: 0 } },
   },
   { timestamps: true },
 );
@@ -50,7 +66,7 @@ export async function saveSettings(input: unknown): Promise<void> {
 }
 
 /** Explicit allowlist: private settings added later stay private. */
-export async function publicSettings(): Promise<StoreSettings> {
+export async function publicSettings(): Promise<PublicSettings> {
   const s = await SettingsModel.findById(SETTINGS_ID).lean();
   return {
     tagline: s?.tagline ?? '',
@@ -66,6 +82,15 @@ export async function publicSettings(): Promise<StoreSettings> {
       youtube: s?.social?.youtube ?? '',
       whatsapp: s?.social?.whatsapp ?? '',
     },
+  };
+}
+
+/** What prices depend on. */
+export async function pricingSettings(session: ClientSession | null = null): Promise<Pick<StoreSettings, 'addOnFees' | 'tax'>> {
+  const s = await SettingsModel.findById(SETTINGS_ID, 'addOnFees tax').session(session).lean();
+  return {
+    addOnFees: { fallPico: s?.addOnFees?.fallPico ?? null, underskirt: s?.addOnFees?.underskirt ?? null },
+    tax: { enabled: s?.tax?.enabled ?? false, label: s?.tax?.label || 'Tax', rate: s?.tax?.rate ?? 0 },
   };
 }
 

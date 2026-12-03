@@ -5,7 +5,9 @@ import { AppError, validate } from '../../http/errors.js';
 import { CategoryModel } from './category.model.js';
 import { categoryPath, publicCategoryIds } from './category.service.js';
 import { assetUrl, money, multilineText, objectId, requiredText, sku, slug, slugFrom, text } from './fields.js';
-import { FLAGS, type Product, ProductModel, SkuModel, STATUSES, VariantModel } from './product.model.js';
+import { pricingSettings } from '../settings/settings.js';
+import { offeredAddOns } from './add-ons.js';
+import { ADD_ONS, FLAGS, type Product, ProductModel, SkuModel, STATUSES, VariantModel } from './product.model.js';
 
 const variantInput = z.object({
   colour: z
@@ -39,6 +41,7 @@ const productInput = z.object({
   mrp: money,
   price: money,
   flags: z.array(z.enum(FLAGS)).default([]).transform((flags) => [...new Set(flags)]),
+  addOns: z.array(z.enum(ADD_ONS)).default([]).transform((ids) => [...new Set(ids)]),
   seo: z.object({ title: text(120).default(''), description: text(320).default('') }).prefault({}),
   status: z.enum(STATUSES).default('draft'),
   variants: z.array(variantInput).min(1).max(250),
@@ -128,6 +131,31 @@ const listQuery = z
 const escapeRegex = (value: string) => value.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 
 const CARD_FIELDS = 'name slug fabric price mrp flags rating images createdAt';
+type CardField = '_id' | 'name' | 'slug' | 'fabric' | 'price' | 'mrp' | 'flags' | 'rating' | 'images';
+
+async function toCards(products: readonly Pick<Product, CardField>[]) {
+  const available = await VariantModel.distinct('product', {
+    product: { $in: products.map((p) => p._id) },
+    stock: { $gt: 0 },
+  });
+  const inStock = new Set(available.map(String));
+  return products.map((p) => ({
+    id: p._id.toHexString(),
+    name: p.name,
+    slug: p.slug,
+    fabric: p.fabric,
+    price: p.price,
+    mrp: p.mrp,
+    flags: p.flags,
+    rating: p.rating,
+    image: p.images[0] ?? null,
+    inStock: inStock.has(p._id.toHexString()),
+  }));
+}
+
+export async function cardsFor(ids: readonly string[]) {
+  return toCards(await ProductModel.find({ _id: { $in: ids }, status: 'active' }, CARD_FIELDS).lean());
+}
 
 export async function listProducts(query: unknown) {
   const q = validate(listQuery, query);
@@ -158,25 +186,8 @@ export async function listProducts(query: unknown) {
       .lean(),
     ProductModel.countDocuments(filter),
   ]);
-  const available = await VariantModel.distinct('product', {
-    product: { $in: products.map((p) => p._id) },
-    stock: { $gt: 0 },
-  });
-  const inStock = new Set(available.map(String));
-
   return {
-    items: products.map((p) => ({
-      id: p._id.toHexString(),
-      name: p.name,
-      slug: p.slug,
-      fabric: p.fabric,
-      price: p.price,
-      mrp: p.mrp,
-      flags: p.flags,
-      rating: p.rating,
-      image: p.images[0] ?? null,
-      inStock: inStock.has(p._id.toHexString()),
-    })),
+    items: await toCards(products),
     page: q.page,
     pageSize: q.pageSize,
     total,
@@ -190,9 +201,10 @@ export async function getProduct(productSlug: unknown) {
     ? await ProductModel.findOne({ slug: parsed.data, status: 'active' }).lean()
     : null;
   if (!product) throw new AppError(404, 'PRODUCT_NOT_FOUND', 'The product does not exist');
-  const [variants, path] = await Promise.all([
+  const [variants, path, { addOnFees }] = await Promise.all([
     VariantModel.find({ product: product._id }).sort({ position: 1, _id: 1 }).lean(),
     product.category ? categoryPath(product.category) : [],
+    pricingSettings(),
   ]);
   return {
     id: product._id.toHexString(),
@@ -215,6 +227,7 @@ export async function getProduct(productSlug: unknown) {
     price: product.price,
     mrp: product.mrp,
     flags: product.flags,
+    addOns: offeredAddOns(product, addOnFees),
     seo: product.seo,
     rating: product.rating,
     variants: variants.map((v) => ({

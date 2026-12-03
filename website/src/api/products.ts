@@ -43,6 +43,17 @@ export interface Variant {
   image: string | null;
 }
 
+export interface AddOn {
+  id: string;
+  label: string;
+  fee: number;
+}
+
+export function parseAddOn(value: unknown): AddOn {
+  const r = new Reader(value);
+  return { id: r.string('id'), label: r.string('label'), fee: r.number('fee') };
+}
+
 export interface ProductDetail {
   id: string;
   name: string;
@@ -59,6 +70,7 @@ export interface ProductDetail {
   videoUrl: string | null;
   rating: Rating;
   variants: Variant[];
+  addOns: AddOn[];
 }
 
 export const parseImage = (value: unknown): ImageData => {
@@ -132,6 +144,7 @@ function parseDetail(value: unknown): ProductDetail {
     videoUrl: r.nullable('videoUrl', asString),
     rating: r.object('rating', parseRating),
     variants: r.list('variants', parseVariant),
+    addOns: r.list('addOns', parseAddOn),
   };
 }
 

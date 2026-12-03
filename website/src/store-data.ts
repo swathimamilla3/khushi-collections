@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { categoriesQuery, settingsQuery } from './api/store';
-import { useBagLines, useWishlistIds } from './store/hooks';
+import { useCart } from './store/cart';
+import { useWishlist } from './store/wishes';
 import { devExtras } from './fixtures/dev-store';
 
 export interface CategoryNode {
@@ -36,8 +37,8 @@ const none: readonly never[] = [];
 
 export function useStoreData(): StoreData {
   const categories = useQuery(categoriesQuery);
-  const cartCount = useBagLines().reduce((sum, line) => sum + line.quantity, 0);
-  const wishlistCount = useWishlistIds().length;
+  const cartCount = useCart().count;
+  const wishlistCount = useWishlist().ids.length;
   const settings = useQuery(settingsQuery);
   const { data, isPending, isError, refetch } = categories;
   return useMemo(

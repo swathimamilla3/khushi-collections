@@ -3,6 +3,8 @@ import { CategoryModel } from '../modules/catalogue/category.model.js';
 import { createCategory } from '../modules/catalogue/category.service.js';
 import { FLAGS, ProductModel } from '../modules/catalogue/product.model.js';
 import { createProduct } from '../modules/catalogue/product.service.js';
+import { CouponModel } from '../modules/coupons/coupon.model.js';
+import { createCoupon } from '../modules/coupons/coupon.service.js';
 import { HomeModel, saveHome } from '../modules/home/home.content.js';
 import { saveSettings, SettingsModel } from '../modules/settings/settings.js';
 
@@ -120,6 +122,13 @@ const sampleHome = {
   newsletter: { text: 'Placeholder text about what subscribers receive.' },
 };
 
+const sampleCoupons = [
+  { code: 'SAMPLE10', description: 'Sample: 10% off', kind: 'percentage', value: 1_000, minOrder: 100_000, listed: true },
+  { code: 'SAMPLEWELCOME', description: 'Sample: once per customer', kind: 'fixed', value: 20_000, audience: 'welcome', listed: true },
+  { code: 'SAMPLEHIDDEN', description: 'Sample: not listed', kind: 'fixed', value: 5_000 },
+  { code: 'SAMPLEENDED', kind: 'fixed', value: 5_000, endsAt: '2026-02-01T00:00:00Z', listed: true },
+];
+
 /** Adds what is missing and changes nothing that exists, so it can run repeatedly. */
 export async function seedCatalogue(env: string): Promise<{ created: number }> {
   if (env === 'production') throw new Error('Seeding refused: it never runs in production');
@@ -184,10 +193,17 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
       mrp: n % 4 === 0 ? price : price + 50_000,
       price,
       flags: [at(FLAGS, n), at(FLAGS, n + 2)],
+      addOns: n % 2 === 0 ? ['fallPico', 'underskirt'] : n % 5 === 0 ? ['fallPico'] : [],
       status: n === 58 ? 'draft' : n === 59 ? 'inactive' : 'active',
       variants,
       ...special?.fields(sku),
     });
+    created += 1;
+  }
+
+  for (const coupon of sampleCoupons) {
+    if (await CouponModel.exists({ code: coupon.code })) continue;
+    await createCoupon({ startsAt: '2026-01-01T00:00:00Z', ...coupon });
     created += 1;
   }
 
@@ -202,6 +218,8 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
         youtube: 'https://example.com/youtube',
         whatsapp: 'https://example.com/whatsapp',
       },
+      addOnFees: { fallPico: 15_000, underskirt: 35_000 },
+      tax: { enabled: true, label: 'Sample tax', rate: 500 },
     });
     created += 1;
   }

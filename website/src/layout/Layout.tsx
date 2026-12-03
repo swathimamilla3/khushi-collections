@@ -4,6 +4,8 @@ import { SkipLink } from '@shared/ui/SkipLink';
 import { Outlet, ScrollRestoration } from 'react-router';
 import { SignInProvider } from '../account/SignInProvider';
 import { useStoreData } from '../store-data';
+import { useGuestMerge } from '../store/merge';
+import { useTabSync } from '../store/tabs';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { FloatingSocial } from './social';
@@ -11,6 +13,8 @@ import { FloatingSocial } from './social';
 export function Layout() {
   const data = useStoreData();
   const config = usePublicConfig();
+  useTabSync();
+  useGuestMerge();
 
   return (
     <SignInProvider>

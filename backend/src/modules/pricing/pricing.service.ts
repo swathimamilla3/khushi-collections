@@ -1,0 +1,111 @@
+import type { ClientSession, Types } from 'mongoose';
+import { offeredAddOns } from '../catalogue/add-ons.js';
+import { type AddOn, ProductModel, VariantModel } from '../catalogue/product.model.js';
+import { type AddOnFees, pricingSettings } from '../settings/settings.js';
+import { type CouponTerms, discountFor, type Fulfilment, shippingFor, taxFor, totalFor } from './rules.js';
+
+/** What a customer may say about a line. Prices are never part of it. */
+export interface LineChoice {
+  variantId: string;
+  quantity: number;
+  addOns: AddOn[];
+}
+
+/** Why a line is not counted, or only in part. */
+export type LineProblem = 'unavailable' | 'out-of-stock' | 'quantity';
+
+function priceLine(
+  choice: LineChoice,
+  variants: Awaited<ReturnType<typeof loadVariants>>,
+  products: Awaited<ReturnType<typeof loadProducts>>,
+  fees: AddOnFees,
+) {
+  const variant = variants.find((v) => v._id.toHexString() === choice.variantId);
+  const product = variant && products.find((p) => p._id.equals(variant.product));
+  // Nothing is told about what is not public.
+  if (!variant || !product) {
+    return { ...choice, item: null, counted: 0, lineTotal: 0, problem: 'unavailable' as LineProblem };
+  }
+  const addOns = offeredAddOns(product, fees);
+  const chosen = addOns.filter((a) => choice.addOns.includes(a.id));
+  const counted = Math.min(choice.quantity, variant.stock);
+  const unit = variant.price + chosen.reduce((sum, a) => sum + a.fee, 0);
+  const problem: LineProblem | null = variant.stock === 0 ? 'out-of-stock' : counted < choice.quantity ? 'quantity' : null;
+  return {
+    ...choice,
+    addOns: chosen.map((a) => a.id),
+    item: {
+      productId: product._id.toHexString(),
+      name: product.name,
+      slug: product.slug,
+      sku: variant.sku,
+      colour: variant.colour.name,
+      size: variant.size,
+      image: variant.image ?? product.images[0]?.url ?? null,
+      price: variant.price,
+      mrp: variant.mrp,
+      stock: variant.stock,
+      addOns,
+    },
+    counted,
+    lineTotal: unit * counted,
+    problem,
+  };
+}
+
+export type PricedLine = ReturnType<typeof priceLine>;
+
+const loadVariants = (ids: string[], session: ClientSession | null) =>
+  VariantModel.find({ _id: { $in: ids } }).session(session).lean();
+
+const loadProducts = (ids: Types.ObjectId[], session: ClientSession | null) =>
+  ProductModel.find({ _id: { $in: ids }, status: 'active' }, 'name slug images addOns').session(session).lean();
+
+export interface PriceOptions {
+  /** Known once the customer chose it. Until then there is no shipping charge in the total. */
+  fulfilment?: Fulfilment;
+  session?: ClientSession;
+  /** Decides about the coupon when the subtotal is known. */
+  coupon?: (subtotal: number) => Promise<CouponTerms | null> | CouponTerms | null;
+}
+
+/** The only place that prices a cart, for the cart page, checkout and orders. */
+export async function priceCart(choices: readonly LineChoice[], { fulfilment, session, coupon }: PriceOptions = {}) {
+  const db = session ?? null;
+  // One after the other: a transaction cannot run two operations at once.
+  const settings = await pricingSettings(db);
+  const variants = await loadVariants(choices.map((c) => c.variantId), db);
+  const products = await loadProducts(variants.map((v) => v.product), db);
+  const lines = choices.map((choice) => priceLine(choice, variants, products, settings.addOnFees));
+
+  let quantity = 0;
+  let itemTotal = 0;
+  let mrpTotal = 0;
+  let subtotal = 0;
+  for (const line of lines) {
+    quantity += line.counted;
+    subtotal += line.lineTotal;
+    itemTotal += (line.item?.price ?? 0) * line.counted;
+    mrpTotal += (line.item?.mrp ?? 0) * line.counted;
+  }
+  const terms = (await coupon?.(subtotal)) ?? null;
+  const discount = terms ? discountFor(subtotal, terms) : 0;
+  const tax = taxFor(subtotal, settings.tax);
+  const shipping = fulfilment ? shippingFor(fulfilment, quantity) : null;
+  return {
+    lines,
+    quantity,
+    summary: {
+      mrpTotal,
+      savings: mrpTotal - itemTotal,
+      addOnTotal: subtotal - itemTotal,
+      subtotal,
+      discount,
+      tax: settings.tax.enabled ? { label: settings.tax.label, rate: settings.tax.rate, amount: tax } : null,
+      shipping,
+      total: totalFor({ subtotal, tax, shipping: shipping ?? 0, discount }),
+    },
+  };
+}
+
+export type PricedCart = Awaited<ReturnType<typeof priceCart>>;

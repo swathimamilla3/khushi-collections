@@ -19,9 +19,9 @@ import { ProductRow } from '../catalogue/ProductRow';
 import { chooseColour, chooseSize, colourOptions, pickVariant, sizeOptions } from '../catalogue/variants';
 import { usePageTitle } from '../page-title';
 import { categoryPath, paths } from '../route-map';
-import { bag } from '../store/bag';
-import { useBagLines, useWishlistIds } from '../store/hooks';
-import { wishlist } from '../store/wishlist';
+import { AddOnChoices } from '../cart/AddOnChoices';
+import { useCart, useCartActions } from '../store/cart';
+import { useWishlist } from '../store/wishes';
 import { NotFoundPage } from './NotFoundPage';
 
 export function ProductPage() {
@@ -112,32 +112,38 @@ interface PurchaseProps {
   onSelect: (variant: Variant) => void;
 }
 
-const problems = {
-  'out-of-stock': 'This option is out of stock.',
-  limit: 'There is not enough stock for that quantity.',
-  full: 'Your bag is full.',
-};
-
 function Purchase({ product, variant, onSelect }: PurchaseProps) {
   const [wanted, setWanted] = useState(1);
   const [addedOpen, setAddedOpen] = useState(false);
   const toast = useToast();
   const currency = usePublicConfig().data?.currency;
-  const inBag = useBagLines().find((l) => l.variantId === variant.id)?.quantity ?? 0;
-  const wished = useWishlistIds().includes(product.id);
+  const actions = useCartActions();
+  const line = useCart().lines.find((l) => l.variantId === variant.id);
+  const inBag = line?.quantity ?? 0;
+  const { ids, toggle, busy: wishBusy } = useWishlist();
+  const wished = ids.includes(product.id);
+  const [busy, setBusy] = useState(false);
+  // Until the customer chooses, as it is in the bag.
+  const [choice, setChoice] = useState<readonly string[] | null>(null);
+  const addOns = choice ?? line?.addOns ?? [];
 
   const remaining = Math.max(0, variant.stock - inBag);
   const quantity = Math.min(wanted, Math.max(1, remaining));
   const canAdd = remaining > 0;
 
   const add = () => {
-    const result = bag.add(variant, quantity);
-    if (!result.ok) {
-      toast(problems[result.reason], 'error');
-      return;
-    }
-    setWanted(1);
-    setAddedOpen(true);
+    const done = (problem: string | null) => {
+      setBusy(false);
+      if (problem !== null) {
+        toast(problem, 'error');
+        return;
+      }
+      setWanted(1);
+      setChoice(null);
+      setAddedOpen(true);
+    };
+    setBusy(true);
+    void actions.add({ id: variant.id, stock: variant.stock, price: variant.price, name: product.name }, quantity, addOns).then(done);
   };
   const addLabel = variant.stock === 0 ? 'Out of stock' : canAdd ? 'Add to Bag' : 'All stock is in your bag';
 
@@ -157,6 +163,7 @@ function Purchase({ product, variant, onSelect }: PurchaseProps) {
         options={sizeOptions(product.variants, variant)}
         onChoose={(key) => onSelect(chooseSize(product.variants, variant, key))}
       />
+      <AddOnChoices addOns={product.addOns} chosen={addOns} currency={currency} onChange={setChoice} />
       <p role="status" className={cx('mt-6 font-semibold', variant.stock > 0 ? 'text-success' : 'text-danger')}>
         {variant.stock === 0 ? 'Out of stock' : variant.stock <= 5 ? `Only ${variant.stock} left` : 'In stock'}
         {inBag > 0 && <span className="text-muted"> ({inBag} in your bag)</span>}
@@ -173,17 +180,17 @@ function Purchase({ product, variant, onSelect }: PurchaseProps) {
             <Plus aria-hidden className="size-4" />
           </IconButton>
         </div>
-        <Button disabled={!canAdd} onClick={add} className="hidden lg:inline-flex">
+        <Button disabled={!canAdd} loading={busy} onClick={add} className="hidden lg:inline-flex">
           {addLabel}
         </Button>
-        <Button variant="secondary" aria-pressed={wished} onClick={() => wishlist.toggle(product.id)}>
+        <Button variant="secondary" aria-pressed={wished} loading={wishBusy} onClick={() => void toggle(product.id)}>
           <Heart aria-hidden className={cx('size-5', wished && 'fill-current')} />
           {wished ? 'In your wishlist' : 'Add to wishlist'}
         </Button>
       </div>
       <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-line bg-white px-4 py-3 lg:hidden">
         <Price price={variant.price} mrp={variant.mrp} currency={currency} />
-        <Button disabled={!canAdd} onClick={add} className="shrink-0">
+        <Button disabled={!canAdd} loading={busy} onClick={add} className="shrink-0">
           {addLabel}
         </Button>
       </div>

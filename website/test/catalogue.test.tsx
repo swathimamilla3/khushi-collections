@@ -182,7 +182,7 @@ const page = (items: unknown[], extra = {}) => ({
 const detail = (extra = {}) => ({
   id: id(100), name: 'Test Saree', slug: 'test-saree', sku: 'T', brand: '', description: 'Line one\nLine two',
   categories: [], fabric: '', zariType: '', sareeLength: '', blouseLength: '', hasBlousePiece: false,
-  images: [], videoUrl: null, rating: { average: 0, count: 0 }, variants: uneven, ...extra,
+  images: [], videoUrl: null, rating: { average: 0, count: 0 }, variants: uneven, addOns: [], ...extra,
 });
 
 const requested = () => vi.mocked(fetch).mock.calls.map(([url]) => (typeof url === 'string' ? url : ''));
@@ -387,7 +387,7 @@ describe('product page', () => {
     const dialog = within(await screen.findByRole('dialog', { name: 'Added to your bag' }));
     expect(dialog.getByRole('link', { name: 'Go to Cart' }).getAttribute('href')).toBe('/cart');
     await userEvent.click(dialog.getByRole('button', { name: 'Continue Shopping' }));
-    expect(bag.lines()).toEqual([{ variantId: redS.id, quantity: 2 }]);
+    expect(bag.lines()).toMatchObject([{ variantId: redS.id, quantity: 2 }]);
     expect(screen.getByRole('link', { name: 'Cart, 2 items' })).toBeTruthy();
     for (const button of main().getAllByRole<HTMLButtonElement>('button', { name: 'All stock is in your bag' })) {
       expect(button.disabled).toBe(true);

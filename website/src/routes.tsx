@@ -5,9 +5,11 @@ import { AccountLayout } from './account/AccountLayout';
 import { AddressesPage } from './account/AddressesPage';
 import { OrdersPage } from './account/OrdersPage';
 import { ProfilePage } from './account/ProfilePage';
+import { CartPage } from './pages/CartPage';
 import { HomePage } from './pages/HomePage';
 import { ProductPage } from './pages/ProductPage';
 import { ProductsPage } from './pages/ProductsPage';
+import { WishlistPage } from './pages/WishlistPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 const devRoutes: RouteObject[] = import.meta.env.DEV
@@ -26,6 +28,8 @@ export const routes: RouteObject[] = [
           { index: true, element: <HomePage /> },
           { path: 'products', element: <ProductsPage /> },
           { path: 'product/:slug', element: <ProductPage /> },
+          { path: 'cart', element: <CartPage /> },
+          { path: 'wishlist', element: <WishlistPage /> },
           {
             path: 'account',
             element: <AccountLayout />,

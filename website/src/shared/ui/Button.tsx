@@ -21,14 +21,20 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
 }
 
-export function Button({ variant, loading = false, disabled, className, type, ...rest }: Props) {
+export function Button({ variant, loading = false, disabled, className, type, onClick, ...rest }: Props) {
   return (
     <button
       {...rest}
       type={type ?? 'button'}
-      disabled={disabled === true || loading}
+      disabled={disabled}
+      // Not disabled while loading: that would take the focus away. Presses, also Enter in its form, do nothing.
+      aria-disabled={loading || rest['aria-disabled']}
       aria-busy={loading || undefined}
-      className={cx(buttonClass(variant), 'disabled:cursor-not-allowed disabled:opacity-60', className)}
+      onClick={(event) => {
+        if (loading) event.preventDefault();
+        else onClick?.(event);
+      }}
+      className={cx(buttonClass(variant), 'disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60', className)}
     />
   );
 }

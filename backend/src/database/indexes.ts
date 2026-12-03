@@ -1,5 +1,7 @@
 import { ResetModel } from '../modules/admins/password-reset.js';
 import { SessionModel } from '../modules/auth/session.js';
+import { CartModel, MergeClaimModel, WishlistModel } from '../modules/cart/cart.model.js';
+import { CouponModel, CouponUseModel, WelcomeMemoryModel } from '../modules/coupons/coupon.model.js';
 import { AddressModel } from '../modules/customers/address.js';
 import { CustomerModel } from '../modules/customers/customer.model.js';
 import { OtpModel } from '../modules/customers/otp.js';
@@ -15,6 +17,7 @@ export async function ensureIndexes(): Promise<void> {
   const models = [
     AddressModel, CustomerModel, OtpModel, PhotoModel, RateModel, ResetModel, SessionModel,
     AdminModel, AttributeModel, CategoryModel, ProductModel, SkuModel, VariantModel,
+    CartModel, CouponModel, CouponUseModel, MergeClaimModel, WelcomeMemoryModel, WishlistModel,
   ];
   for (const model of models) await model.createIndexes();
 }
