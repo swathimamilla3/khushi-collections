@@ -1,0 +1,113 @@
+import { isIP } from 'node:net';
+import { z } from 'zod';
+
+export class ConfigError extends Error {
+  constructor(readonly problems: string[]) {
+    super(`Invalid environment configuration:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    this.name = 'ConfigError';
+  }
+}
+
+const integer = (min: number, max: number, fallback: number) =>
+  z
+    .string()
+    .regex(/^\d+$/, 'must be a whole number')
+    .transform(Number)
+    .pipe(z.number().min(min).max(max))
+    .default(fallback);
+
+const NAMED_RANGES = new Set(['loopback', 'linklocal', 'uniquelocal']);
+
+function isProxyAddress(entry: string): boolean {
+  if (NAMED_RANGES.has(entry)) return true;
+  const [address = '', prefix, ...rest] = entry.split('/');
+  const version = isIP(address);
+  if (version === 0 || rest.length > 0) return false;
+  if (prefix === undefined) return true;
+  return /^\d+$/.test(prefix) && Number(prefix) > 0 && Number(prefix) <= (version === 4 ? 32 : 128);
+}
+
+/** "false", a number of proxy hops, or a comma-separated list of proxy addresses. */
+const trustProxy = z
+  .string()
+  .default('false')
+  .transform((value, ctx): false | number | string[] => {
+    if (value === 'false' || value === '0') return false;
+    if (/^\d{1,2}$/.test(value)) return Number(value);
+    const entries = value.split(',').map((entry) => entry.trim());
+    if (entries.every(isProxyAddress)) return entries;
+    ctx.addIssue({
+      code: 'custom',
+      message: 'must be "false", a number of proxy hops, or a comma-separated list of IPs/CIDRs',
+    });
+    return z.NEVER;
+  });
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  HOST: z.string().optional(),
+  PORT: integer(0, 65_535, 4000),
+  PUBLIC_URL: z
+    .url({ protocol: /^https?$/, error: 'must be an http(s) URL' })
+    .default('http://localhost:5173'),
+  MONGODB_URI: z
+    .string()
+    .regex(/^mongodb(\+srv)?:\/\/.+/, 'must start with mongodb:// or mongodb+srv://')
+    .optional(),
+  STORE_NAME: z.string().max(80).default('Demo Store'),
+  STORE_CURRENCY: z
+    .string()
+    .regex(/^[A-Z]{3}$/, 'must be a three-letter ISO 4217 code such as USD')
+    .default('USD'),
+  TRUST_PROXY: trustProxy,
+  RATE_LIMIT_WINDOW_MS: integer(1_000, 86_400_000, 60_000),
+  RATE_LIMIT_MAX: integer(1, 1_000_000, 300),
+  BODY_LIMIT_BYTES: integer(1_024, 10_485_760, 102_400),
+  LOG_LEVEL: z
+    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+    .default('info'),
+});
+
+const REQUIRED_IN_PRODUCTION = ['MONGODB_URI', 'PUBLIC_URL', 'STORE_NAME', 'STORE_CURRENCY'];
+
+export type Config = ReturnType<typeof loadConfig>;
+
+export function loadConfig(source: Record<string, string | undefined>) {
+  // An empty or blank value counts as unset, so a copied .env.example behaves sensibly.
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(source)) {
+    const trimmed = value?.trim();
+    if (trimmed) env[key] = trimmed;
+  }
+
+  const problems: string[] = [];
+  if (env.NODE_ENV === 'production') {
+    for (const name of REQUIRED_IN_PRODUCTION) {
+      if (!env[name]) problems.push(`${name} is required in production`);
+    }
+  }
+  const parsed = schema.safeParse(env);
+  if (!parsed.success) {
+    // Only names and rules are reported: the values may be secrets.
+    for (const issue of parsed.error.issues) {
+      problems.push(`${issue.path.join('.')}: ${issue.message}`);
+    }
+  }
+  if (!parsed.success || problems.length > 0) throw new ConfigError(problems);
+
+  const v = parsed.data;
+  const isProduction = v.NODE_ENV === 'production';
+  return {
+    env: v.NODE_ENV,
+    isProduction,
+    host: v.HOST ?? (isProduction ? '0.0.0.0' : '127.0.0.1'),
+    port: v.PORT,
+    publicUrl: v.PUBLIC_URL,
+    mongodbUri: v.MONGODB_URI,
+    store: { name: v.STORE_NAME, currency: v.STORE_CURRENCY },
+    trustProxy: v.TRUST_PROXY,
+    rateLimit: { windowMs: v.RATE_LIMIT_WINDOW_MS, max: v.RATE_LIMIT_MAX },
+    bodyLimitBytes: v.BODY_LIMIT_BYTES,
+    logLevel: v.LOG_LEVEL,
+  };
+}

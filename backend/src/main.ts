@@ -1,0 +1,78 @@
+import { createServer } from 'node:http';
+import { createApp } from './app.js';
+import { ConfigError, loadConfig } from './config/config.js';
+import { readEnvironment } from './config/env-file.js';
+import { createDatabase } from './database/database.js';
+import { startMemoryDatabase } from './database/memory-server.js';
+import { assertBuilt, defaultBuilds } from './http/frontend.js';
+import { createLogger } from './logger.js';
+
+const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+async function main(): Promise<void> {
+  const config = loadConfig(readEnvironment());
+  const logger = createLogger(config.logLevel);
+  if (config.isProduction) assertBuilt(defaultBuilds);
+
+  // loadConfig guarantees a URI in production, so this branch is development/test only.
+  const memory = config.mongodbUri ? undefined : await startMemoryDatabase(logger);
+  const uri = config.mongodbUri ?? memory?.uri;
+  if (!uri) throw new Error('MONGODB_URI is required');
+
+  const database = createDatabase(uri, logger);
+  const app = createApp({
+    config,
+    logger,
+    database,
+    ...(config.isProduction ? { frontend: defaultBuilds } : {}),
+  });
+  const server = createServer(app);
+
+  let stopping = false;
+  const shutdown = async (reason: string, exitCode: number) => {
+    if (stopping) return;
+    stopping = true;
+    logger.info({ reason }, 'shutting down');
+    setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
+    try {
+      if (server.listening) {
+        await new Promise<void>((resolve) => {
+          server.close(() => resolve());
+          server.closeIdleConnections();
+        });
+      }
+      await database.close();
+      await memory?.stop();
+      process.exit(exitCode);
+    } catch (err) {
+      logger.error({ err }, 'shutdown failed');
+      process.exit(1);
+    }
+  };
+
+  process.on('SIGINT', () => void shutdown('SIGINT', 0));
+  process.on('SIGTERM', () => void shutdown('SIGTERM', 0));
+  process.on('uncaughtException', (err) => {
+    logger.fatal({ err }, 'uncaught exception');
+    void shutdown('uncaughtException', 1);
+  });
+  process.on('unhandledRejection', (err) => {
+    logger.fatal({ err }, 'unhandled rejection');
+    void shutdown('unhandledRejection', 1);
+  });
+
+  server.on('error', (err) => {
+    logger.fatal({ err }, 'server could not listen');
+    void shutdown('listen error', 1);
+  });
+  // Listen first: liveness works and readiness reports 503 until the database connects.
+  server.listen(config.port, config.host, () => {
+    logger.info({ host: config.host, port: config.port, env: config.env }, 'server listening');
+  });
+  await database.connect();
+}
+
+main().catch((err: unknown) => {
+  console.error(err instanceof ConfigError ? err.message : err);
+  process.exit(1);
+});
