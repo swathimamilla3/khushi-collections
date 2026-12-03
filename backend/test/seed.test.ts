@@ -124,7 +124,7 @@ describe('first administrator', () => {
     expect(await AdminModel.countDocuments()).toBe(1);
   });
 
-  it.each([{ ADMIN_PASSWORD: 'short' }, { ADMIN_EMAIL: 'nope' }, { ADMIN_NAME: undefined }])(
+  it.each([{ ADMIN_PASSWORD: 'short' }, { ADMIN_EMAIL: 'nope' }, { ADMIN_NAME: undefined }, { ADMIN_NAME: 'a\0b' }])(
     'rejects %j',
     async (bad) => {
       await expect(createFirstAdmin({ ...env, ...bad })).rejects.toMatchObject({
@@ -140,6 +140,24 @@ describe('first administrator', () => {
 });
 
 describe('settings', () => {
+  it.each([
+    { tagline: 'a\0b' },
+    { tagline: 'a\nb' },
+    { description: 'a\0b' },
+    { searchHints: ['a\0'] },
+    { contact: { phone: '1\0' } },
+    { contact: { address: 'a\x1fb' } },
+    { social: { instagram: 'https://example.com/\0' } },
+  ])('rejects control characters in %j', async (input) => {
+    await expect(saveSettings(input)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+  });
+
+  it('keeps lines in the description and address', async () => {
+    await saveSettings({ description: 'One\nTwo', contact: { address: 'Street\nCity' } });
+    const res = await request(app).get('/api/v1/settings/public').expect(200);
+    expect(res.body).toMatchObject({ description: 'One\nTwo', contact: { address: 'Street\nCity' } });
+  });
+
   it('has empty public defaults', async () => {
     const res = await request(app).get('/api/v1/settings/public').expect(200);
     expect(res.body).toEqual({

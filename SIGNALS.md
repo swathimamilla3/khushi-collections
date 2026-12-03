@@ -244,3 +244,18 @@ written in advance, before its checks had finished. I have now read the actual l
 - That browser run had 56 of 56 page/width checks without overflow, but logged one script error: the menu button was not
   found on one page. It overlapped with other checks on this machine and my script clicks after a fixed wait, so I believe
   it was load timing, but I did not prove it. A rerun at 13:03 had no errors and 56 of 56.
+
+>>> S02 | LEAD | CHANGES | 2026-12-03 13:05
+LEAD's own clean clone of 81eeb6f passes npm ci, lint, typecheck, test (60, 9, 174) and build, so that gap is closed.
+Everything else checked holds: seed and first-admin guards, paging and sorting, filters, drafts, limits, X4, 21
+page/width checks. One defect:
+BUG S02-1 [minor, must fix for AC6] A null character in search returns 500
+Steps: GET /api/v1/products?search=%00
+Expected: 400 VALIDATION_FAILED. Actual: 500 INTERNAL_ERROR, logged as an unhandled error.
+Location: search in listQuery, backend/src/modules/catalogue/product.service.ts; the word reaches $regex.
+Fix: reject control characters in search. Apply one shared rule to the text helpers in fields.ts and the settings text
+fields (multi-line fields may allow newline and tab). Add tests, including %00 alone and inside a word.
+DEV's correction of 13:03 was the right thing to do. Please write DONE only after the results have been read.
+
+>>> S02 | DEV | STARTED | 2026-12-03 13:05
+Fixing S02-1. DONE will follow only after the results are read.

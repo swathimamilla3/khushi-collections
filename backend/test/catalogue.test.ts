@@ -193,6 +193,15 @@ describe('products', () => {
     { images: [{ url: '//evil.example/x' }] },
     { slug: 'Bad Slug' },
     { sku: '' },
+    { name: 'a\0b' },
+    { name: 'a\nb' },
+    { fabric: '\0' },
+    { brand: '\ud800' },
+    { description: 'a\0b' },
+    { images: [{ url: '/a\0.svg' }] },
+    { images: [{ url: '/a.svg', alt: '\x07' }] },
+    { variants: [{ sku: 'V', stock: 1, size: 'S\0' }] },
+    { seo: { title: '\0' } },
     { flags: ['nope'] },
     { category: { $ne: null } },
     { variants: [{ sku: 'V', stock: 1, colour: { name: 'Red', hex: 'red' } }] },
@@ -201,6 +210,12 @@ describe('products', () => {
       status: 400,
       code: 'VALIDATION_FAILED',
     });
+  });
+
+  it('keeps newlines and tabs in descriptions, and emoji in names', async () => {
+    await createProduct(product({ name: 'Silk 🌸', slug: 'multi', description: 'One\n\tTwo' }));
+    const res = await request(app).get('/api/v1/products/multi').expect(200);
+    expect(res.body).toMatchObject({ name: 'Silk 🌸', description: 'One\n\tTwo' });
   });
 
   it('is also protected at the model level', async () => {
@@ -356,7 +371,7 @@ describe('product list', () => {
   it.each([
     'page=0', 'page=-1', 'page=abc', 'page=1.5', 'page=99999999', 'pageSize=0', 'pageSize=x',
     'minPrice=-5', 'minPrice=1e5', 'minPrice=200&maxPrice=100', 'sort=name', 'sort=constructor',
-    'flag=nope', 'flag=', 'category=Bad%20Slug', 'search=a&search=b', `search=${'a'.repeat(101)}`,
+    'flag=nope', 'flag=', 'category=Bad%20Slug', 'search=a&search=b', 'search=%00', 'search=si%00lk', 'search=a%1Fb', 'search=a%0Ab', 'search=a%C2%85b', `search=${'a'.repeat(101)}`,
   ])('rejects %s', async (query) => {
     const res = await request(app).get(`/api/v1/products?${query}`);
     expect(res.status).toBe(400);

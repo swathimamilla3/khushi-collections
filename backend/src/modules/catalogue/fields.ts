@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { AppError } from '../../http/errors.js';
 
+export { multilineText, requiredText, text } from '../../validation/text.js';
+
 const MAX_MONEY = 1_000_000_000; // paise: one crore rupees
 
-export const text = (max: number) => z.string().trim().max(max);
-export const requiredText = (max: number) => text(max).min(1);
 export const money = z.number().int().min(1).max(MAX_MONEY);
 export const objectId = z.string().regex(/^[0-9a-f]{24}$/, 'must be an id');
 export const slug = z
@@ -20,7 +20,7 @@ export const sku = z
 export const assetUrl = z
   .string()
   .max(500)
-  .regex(/^(https:\/\/[^\s"'<>]+|\/(?!\/)[^\s"'<>\\]*)$/, 'must be an https URL or a site path');
+  .regex(/^(https:\/\/[^\s"'<>\p{Cc}\p{Cs}]+|\/(?!\/)[^\s"'<>\\\p{Cc}\p{Cs}]*)$/u, 'must be an https URL or a site path');
 
 /** For Mongoose: the schema is a second line of defence behind the services. */
 export const moneyField = {

@@ -2,22 +2,23 @@ import { Router } from 'express';
 import { model, Schema } from 'mongoose';
 import { z } from 'zod';
 import { validate } from '../../http/errors.js';
+import { multilineText, requiredText, text } from '../../validation/text.js';
 
 const SETTINGS_ID = 'store';
 
-const text = (max: number) => z.string().trim().max(max).default('');
+const line = (max: number) => text(max).default('');
 const link = z
   .string()
   .trim()
   .max(300)
-  .regex(/^(https:\/\/[^\s"'<>]+)?$/, 'must be an https URL')
+  .regex(/^(https:\/\/[^\s"'<>\p{Cc}\p{Cs}]+)?$/u, 'must be an https URL')
   .default('');
 
 const settingsInput = z.object({
-  tagline: text(120),
-  description: text(600),
-  searchHints: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
-  contact: z.object({ email: text(254), phone: text(30), address: text(300) }).prefault({}),
+  tagline: line(120),
+  description: multilineText(600).default(''),
+  searchHints: z.array(requiredText(40)).max(10).default([]),
+  contact: z.object({ email: line(254), phone: line(30), address: multilineText(300).default('') }).prefault({}),
   social: z.object({ instagram: link, youtube: link, whatsapp: link }).prefault({}),
 });
 

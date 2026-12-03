@@ -4,7 +4,7 @@ import { unique } from '../../database/duplicates.js';
 import { AppError, validate } from '../../http/errors.js';
 import { CategoryModel } from './category.model.js';
 import { categoryPath, publicCategoryIds } from './category.service.js';
-import { assetUrl, money, objectId, requiredText, sku, slug, slugFrom, text } from './fields.js';
+import { assetUrl, money, multilineText, objectId, requiredText, sku, slug, slugFrom, text } from './fields.js';
 import { FLAGS, type Product, ProductModel, SkuModel, STATUSES, VariantModel } from './product.model.js';
 
 const variantInput = z.object({
@@ -27,7 +27,7 @@ const productInput = z.object({
   slug: slug.optional(),
   sku,
   brand: text(80).default(''),
-  description: text(10_000).default(''),
+  description: multilineText(10_000).default(''),
   category: objectId.nullable().default(null),
   fabric: text(80).default(''),
   zariType: text(80).default(''),
@@ -104,7 +104,7 @@ const wholeNumber = z.string().regex(/^\d{1,10}$/, 'must be a whole number').tra
 
 const listQuery = z
   .object({
-    search: z.string().trim().max(100).optional(),
+    search: text(100).optional(),
     category: slug.optional(),
     minPrice: wholeNumber.optional(),
     maxPrice: wholeNumber.optional(),

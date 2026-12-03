@@ -2,6 +2,7 @@ import { model, Schema, type Types } from 'mongoose';
 import { z } from 'zod';
 import { unique } from '../../database/duplicates.js';
 import { AppError, validate } from '../../http/errors.js';
+import { requiredText } from '../../validation/text.js';
 import { hashPassword } from './password.js';
 
 export interface Admin {
@@ -29,7 +30,7 @@ schema.index({ email: 1 }, { unique: true });
 export const AdminModel = model('Admin', schema);
 
 const firstAdminInput = z.object({
-  ADMIN_NAME: z.string().trim().min(1).max(80),
+  ADMIN_NAME: requiredText(80),
   ADMIN_EMAIL: z.email().max(254).transform((email) => email.toLowerCase()),
   ADMIN_PASSWORD: z.string().min(12, 'must have at least 12 characters').max(200),
 });
