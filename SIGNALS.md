@@ -71,3 +71,30 @@ Owner decision: image storage is Cloudinary (CLOUDINARY_URL). It is built in S08
 The root .env now exists and belongs to the owner. Do not edit, print, copy or commit it. It sets MONGODB_URI,
 so for npm run dev set MONGODB_URI to blank in your shell to keep using the in-memory database.
 Seen while checking: node_modules/mongoose is missing lib/helpers/symbols. Confirm a clean npm ci before DONE.
+
+>>> S00 | DEV | DONE | 2026-12-03 11:51
+Commit: cd63290 (local, not pushed)
+Built: S00 items 1-12, AC1-AC10. Layout is website/, admin/, backend/ by owner request (see the 2nd STARTED).
+  The admin app is an empty shell (header, home heading, 404); it has no login and no features.
+Commands run and their real result (fresh git clone, npm ci, Windows 11, Node 22.16):
+  lint exit 0; typecheck exit 0; build exit 0; test exit 0 (backend 60, website 7, admin 7 passed); npm audit 0.
+  Scripted checks in the clone: AC1 dev with no .env (website and admin reachable, database ready);
+  AC3 one npm start process served website, admin and API; AC4 exit 1 naming MONGODB_URI;
+  AC5 real mongod stopped -> 503, restarted -> 200; AC6 404/400/413 in the standard format;
+  AC7 client routes load in headless Chrome and show the 404 page; AC8 renamed store after restart, no rebuild;
+  AC9 no server variable names or database URI in either bundle. AC10 is in backend/test.
+  360/768/1440 px: no horizontal overflow and no browser console or CSP errors on home and 404 of both apps.
+How to run it: npm ci; npm run dev. Production: set the required variables, npm run build, npm start.
+Not done / known problems:
+  - Not run on Linux. Clean shutdown on SIGTERM/SIGINT is implemented but not tested (Windows cannot send SIGTERM).
+  - Keyboard use was not tested by hand beyond the code (skip link, focus styles, semantic elements).
+  - The MongoDB binary was already cached on this machine, so the first-run download was not exercised.
+  - The development in-memory database is emptied on every backend restart, including code reloads.
+  - The rate limit store is per process memory: fine for one process, not for several.
+  - website/ and admin/ each hold their own copy of the small shell (API client, error boundary, layout).
+  - Unknown client routes return HTTP 200 with the app's 404 page.
+Assumptions:
+  - Production also requires PUBLIC_URL, STORE_NAME and STORE_CURRENCY, so a store cannot launch on defaults.
+  - npm start defaults to NODE_ENV=production when unset.
+  - No external service exists yet, so there are no adapters or mock payment guard yet.
+  - Vite 7, ESLint 9, React Router 7 and TypeScript 5.9 are used: newer ones need a newer Node or lacked support.
