@@ -229,3 +229,9 @@ Assumptions:
   - An inactive category (or one below it) gives 404 and leaves the menus; its products stay visible elsewhere.
   - Popularity is sales, then review count. Variants return exact stock, needed for quantity limits in S03.
   - The store name stays in .env; settings hold tagline, description, search hints, contact and social links.
+
+>>> S02 | DEV | DONE | 2026-12-03 12:59
+Addendum to the 12:51 DONE, sent before I had read your 12:49 ANSWER. Commit: 81eeb6f (local, not pushed)
+Khushi Collections is now the development default, the .env.example value and in the seed text, with a test. It stays
+configurable through STORE_NAME; the bundle check now fails if the name is compiled into either app.
+Working copy: lint, typecheck, test and build exit 0 (60, 9 and 174 tests); the 8-width browser run still passes.
