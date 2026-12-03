@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { subscribeNewsletter } from './api/content';
 import { categoriesQuery, settingsQuery } from './api/store';
 import { useCart } from './store/cart';
@@ -28,11 +28,30 @@ export interface StoreData extends StoreExtras {
   description?: string;
   searchHints: readonly string[];
   social: Partial<Record<SocialNetwork, string>>;
+  logo: string;
+  footerLogo: string;
 }
+
+/** What the store comes with. */
+const DEFAULT_LOGO = '/images/brand-logo.webp';
 
 const subscribe = (email: string) => subscribeNewsletter(email);
 
 export const useStoreSettings = () => useQuery(settingsQuery);
+
+export function useFavicon() {
+  const favicon = useStoreSettings().data?.favicon;
+  useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!favicon || !link) return;
+    const before = link.href;
+    link.removeAttribute('type');
+    link.href = favicon;
+    return () => {
+      link.href = before;
+    };
+  }, [favicon]);
+}
 
 const none: readonly never[] = [];
 
@@ -54,6 +73,8 @@ export function useStoreData(): StoreData {
       description: settings.data?.description,
       searchHints: settings.data?.searchHints ?? none,
       social: settings.data?.social ?? {},
+      logo: settings.data?.logo ?? DEFAULT_LOGO,
+      footerLogo: settings.data?.footerLogo ?? DEFAULT_LOGO,
     }),
     [data, isPending, isError, refetch, settings.data, cartCount, wishlistCount],
   );

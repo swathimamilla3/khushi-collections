@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { unique } from '../../database/duplicates.js';
 import { AppError, validate } from '../../http/errors.js';
 import type { Logger } from '../../logger.js';
+import { noNote, type Note } from '../audit/audit.js';
 import { removeUnreferencedMedia, verifyMediaRefs } from '../media/media.service.js';
 import type { StorageAdapter } from '../media/storage.js';
 import { type Category, CategoryModel, LEVELS, type Level } from './category.model.js';
@@ -86,7 +87,7 @@ async function claimParent(
   }
 }
 
-export async function createCategory(input: unknown, storage?: StorageAdapter): Promise<Category> {
+export async function createCategory(input: unknown, storage?: StorageAdapter, note: Note = noNote): Promise<Category> {
   const { revision: _ignored, ...data } = validate(categoryInput, input);
   void _ignored;
   await verifyMediaRefs(storage, [
@@ -99,6 +100,7 @@ export async function createCategory(input: unknown, storage?: StorageAdapter): 
       CategoryModel.create([{ ...data, slug: data.slug ?? slugFrom(data.name) }], { session }),
     );
     if (!created) throw new Error('Category was not created');
+    await note(session, 'category.create', created._id.toHexString());
     return created.toObject();
   });
 }
@@ -109,6 +111,7 @@ export async function updateCategory(
   storage?: StorageAdapter,
   logger?: Logger,
   options: { requireRevision?: boolean } = {},
+  note: Note = noNote,
 ): Promise<Category> {
   const { revision, ...data } = validate(categoryInput, input);
   const categoryId = validate(objectId, id);
@@ -148,6 +151,7 @@ export async function updateCategory(
     });
     category.revision += 1;
     await duplicateSlug(category.save({ session }));
+    await note(session, 'category.change', categoryId, { active: category.active });
     return {
       updated: category.toObject(),
       removedMedia: previousMedia.filter((publicId): publicId is string => Boolean(publicId && !nextMedia.has(publicId))),
@@ -220,7 +224,7 @@ export async function listAdminCategories(query: unknown = {}) {
   };
 }
 
-export async function deleteCategory(id: string, storage?: StorageAdapter, logger?: Logger): Promise<void> {
+export async function deleteCategory(id: string, storage?: StorageAdapter, logger?: Logger, note: Note = noNote): Promise<void> {
   const categoryId = validate(objectId, id);
   const removedMedia = await mongoose.connection.transaction(async (session) => {
     const category = await CategoryModel.findById(categoryId).session(session).lean();
@@ -232,6 +236,7 @@ export async function deleteCategory(id: string, storage?: StorageAdapter, logge
       throw new AppError(409, 'CATEGORY_IN_USE', 'This category is used by products. Reassign them first.');
     }
     await CategoryModel.deleteOne({ _id: category._id }).session(session);
+    await note(session, 'category.delete', categoryId);
     return [category.imagePublicId, category.mobileBannerPublicId];
   });
   if (storage) {

@@ -111,6 +111,34 @@ it('renders about, policy placeholder notice, blogs, and FAQs', async () => {
   expect(await screen.findByRole('link', { name: 'Silk Guide' })).toBeTruthy();
 });
 
+it('shows what the owner set: contact details, logos and favicon', async () => {
+  const icon = document.createElement('link');
+  icon.rel = 'icon';
+  icon.href = '/favicon.png';
+  document.head.append(icon);
+  replies['GET /settings/public'] = () =>
+    Response.json({
+      tagline: '', description: '', searchHints: [], social: {}, logo: '/a.webp', footerLogo: '/b.webp', favicon: '/c.webp',
+      contact: { email: 'hello@example.com', phone: '+91 1800 000', address: 'Street\nCity' },
+    });
+  open('/contact');
+  const main = within(screen.getByRole('main'));
+  expect((await main.findByRole('link', { name: 'hello@example.com' })).getAttribute('href')).toBe('mailto:hello@example.com');
+  expect(main.getByRole('link', { name: '+91 1800 000' }).getAttribute('href')).toBe('tel:+911800000');
+  expect(main.getByText(/Street/)).toBeTruthy();
+  expect(document.querySelector('header img')?.getAttribute('src')).toBe('/a.webp');
+  expect(document.querySelector('footer img')?.getAttribute('src')).toBe('/b.webp');
+  expect(icon.getAttribute('href')).toBe('/c.webp');
+  icon.remove();
+});
+
+it('shows no contact details and its own logo when the owner set none', async () => {
+  open('/contact');
+  expect(await screen.findByText('Tagline')).toBeTruthy();
+  expect(within(screen.getByRole('main')).queryByText('Phone')).toBeNull();
+  expect(document.querySelector('header img')?.getAttribute('src')).toBe('/images/brand-logo.webp');
+});
+
 it('validates and submits contact form with honeypot empty', async () => {
   replies['POST /support/tickets'] = () =>
     Response.json({ ticketNumber: 'TKT-1234ABCD', message: 'Thank you.' }, { status: 201 });

@@ -2,7 +2,7 @@ import { setCsrfToken } from '@shared/api/client';
 import { createQueryClient } from '@shared/api/query-client';
 import { ToastProvider } from '@shared/ui/Toast';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
@@ -83,6 +83,34 @@ const sampleHome = {
   },
   revision: 2,
 };
+
+it('edits the social feed, product rows, prices, story steps and second buttons', async () => {
+  const image = { url: '/a.webp', alt: 'One', publicId: 'p1' };
+  const start = structuredClone(sampleHome);
+  Object.assign(start.sections.social, { entries: [{ image, href: '/about' }, { image: { ...image, url: '/b.webp', alt: 'Two' }, href: '/faqs' }] });
+  let sent: Record<string, Record<string, unknown>> = {};
+  replies['GET /admin/content/home'] = () => Response.json(start);
+  replies['PUT /admin/content/home'] = ({ body }) => {
+    sent = body as typeof sent;
+    return Response.json({ ...(body as object), sections: { ...start.sections, ...(body as object) }, revision: 9 });
+  };
+  open('/content/home');
+  fireEvent.click(await screen.findByRole('button', { name: 'Move picture 1 down' }));
+  fireEvent.change(screen.getByLabelText('Link of picture 1'), { target: { value: 'https://example.com/post' } });
+  fireEvent.change(screen.getByLabelText('Trending: title'), { target: { value: 'Loved now' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add Price' }));
+  fireEvent.change(screen.getByLabelText(`Up to, in rupees (${start.sections.prices.limits.length + 1})`), { target: { value: '250' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add Step' }));
+  fireEvent.change(screen.getByLabelText(/Step .* title/), { target: { value: 'Choose' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Home Page' }));
+  await screen.findByText('Home page saved and published to the storefront.');
+  expect(sent.social?.entries).toEqual([
+    { image: { ...image, url: '/b.webp', alt: 'Two' }, href: 'https://example.com/post' }, { image, href: '/about' },
+  ]);
+  expect(sent.trending).toMatchObject({ title: 'Loved now' });
+  expect((sent.prices?.limits as number[]).at(-1)).toBe(25_000);
+  expect(sent.story?.steps).toEqual([{ title: 'Choose', text: '' }]);
+});
 
 it('edits Home page and handles 409 conflict banner', async () => {
   const user = userEvent.setup();
@@ -191,7 +219,7 @@ it('manages policy pages, blogs, FAQs, and newsletter CSV export', async () => {
   open('/content/blogs');
   await user.click(await screen.findByRole('button', { name: 'New Post' }));
   await user.type(screen.getByLabelText('Title'), 'Silk Story');
-  await user.type(screen.getByLabelText('Body (HTML, sanitised on save)'), '<p>Loom craft</p>');
+  await user.type(screen.getByLabelText('Body'), '<p>Loom craft</p>');
   await user.click(screen.getByRole('button', { name: 'Save Post' }));
   await waitFor(() => expect(calls.some((c) => c.key === 'POST /admin/content/blogs')).toBe(true));
 
@@ -205,7 +233,7 @@ it('manages policy pages, blogs, FAQs, and newsletter CSV export', async () => {
   open('/content/faqs');
   await user.click(await screen.findByRole('button', { name: 'New FAQ' }));
   await user.type(screen.getByLabelText('Question'), 'How to wash?');
-  await user.type(screen.getByLabelText('Answer (HTML)'), '<p>Dry clean</p>');
+  await user.type(screen.getByLabelText('Answer'), '<p>Dry clean</p>');
   await user.click(screen.getByRole('button', { name: 'Save FAQ' }));
   await waitFor(() => expect(calls.some((c) => c.key === 'POST /admin/content/faqs')).toBe(true));
 

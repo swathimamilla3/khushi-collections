@@ -17,7 +17,7 @@ function Where() {
 
 const emptyStoreData: StoreData = {
   categories: [], categoriesStatus: 'ready', retryCategories: () => undefined,
-  searchHints: [], social: {}, cartCount: 0, wishlistCount: 0,
+  searchHints: [], social: {}, logo: '/l.webp', footerLogo: '/f.webp', cartCount: 0, wishlistCount: 0,
 };
 
 const leaf = (name: string) => ({ name, slug: name.toLowerCase().replace(/ /g, '-'), children: [] });

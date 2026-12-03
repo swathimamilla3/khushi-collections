@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { Logger } from '../../logger.js';
-import { record } from '../audit/audit.js';
+import { noteBy, record } from '../audit/audit.js';
 import type { StorageAdapter } from '../media/storage.js';
 import {
   adjustVariantStock,
@@ -22,45 +22,37 @@ export function adminCatalogueRoutes(storage: StorageAdapter, logger?: Logger): 
     res.json(await listAdminProducts(req.query));
   });
   router.post('/products', async (req, res) => {
-    const created = await createAdminProduct(req.body, storage);
-    await record(res, 'product.create', created.id);
+    const created = await createAdminProduct(req.body, storage, noteBy(res));
     res.status(201).json(created);
   });
   router.get('/products/:id', async (req, res) => {
     res.json(await getAdminProduct(String(req.params.id)));
   });
   router.put('/products/:id', async (req, res) => {
-    const updated = await updateAdminProduct(String(req.params.id), req.body, storage, logger);
-    await record(res, 'product.change', updated.id, { status: updated.status });
+    const updated = await updateAdminProduct(String(req.params.id), req.body, storage, logger, noteBy(res));
     res.json(updated);
   });
   router.delete('/products/:id', async (req, res) => {
-    const gone = await deleteOrArchiveAdminProduct(String(req.params.id), storage, logger);
-    await record(res, gone.action === 'deleted' ? 'product.delete' : 'product.archive', gone.id);
+    const gone = await deleteOrArchiveAdminProduct(String(req.params.id), storage, logger, noteBy(res));
     res.json(gone);
   });
   router.post('/products/:id/duplicate', async (req, res) => {
-    const copy = await duplicateAdminProduct(String(req.params.id));
-    await record(res, 'product.duplicate', copy.id, { of: String(req.params.id) });
+    const copy = await duplicateAdminProduct(String(req.params.id), noteBy(res));
     res.status(201).json(copy);
   });
   router.post('/products/:id/archive', async (req, res) => {
-    const archived = await archiveAdminProduct(String(req.params.id), req.body);
-    await record(res, 'product.archive', archived.id);
+    const archived = await archiveAdminProduct(String(req.params.id), req.body, noteBy(res));
     res.json(archived);
   });
   router.post('/products/:id/variants/:variantId/stock', async (req, res) => {
-    const { delta, ...adjusted } = await adjustVariantStock(String(req.params.id), String(req.params.variantId), req.body);
-    await record(res, 'product.stock', String(req.params.id), { variant: adjusted.id, delta, stock: adjusted.stock });
-    res.json(adjusted);
+    res.json(await adjustVariantStock(String(req.params.id), String(req.params.variantId), req.body, noteBy(res)));
   });
 
   router.get('/categories', async (req, res) => {
     res.json(await listAdminCategories(req.query));
   });
   router.post('/categories', async (req, res) => {
-    const created = await createCategory(req.body, storage);
-    await record(res, 'category.create', created._id.toHexString());
+    const created = await createCategory(req.body, storage, noteBy(res));
     res.status(201).json({
       id: created._id.toHexString(),
       name: created.name,
@@ -77,8 +69,7 @@ export function adminCatalogueRoutes(storage: StorageAdapter, logger?: Logger): 
     });
   });
   router.put('/categories/:id', async (req, res) => {
-    const updated = await updateCategory(String(req.params.id), req.body, storage, logger, { requireRevision: true });
-    await record(res, 'category.change', updated._id.toHexString(), { active: updated.active });
+    const updated = await updateCategory(String(req.params.id), req.body, storage, logger, { requireRevision: true }, noteBy(res));
     res.json({
       id: updated._id.toHexString(),
       name: updated.name,
@@ -95,8 +86,7 @@ export function adminCatalogueRoutes(storage: StorageAdapter, logger?: Logger): 
     });
   });
   router.delete('/categories/:id', async (req, res) => {
-    await deleteCategory(String(req.params.id), storage, logger);
-    await record(res, 'category.delete', String(req.params.id));
+    await deleteCategory(String(req.params.id), storage, logger, noteBy(res));
     res.status(204).end();
   });
 

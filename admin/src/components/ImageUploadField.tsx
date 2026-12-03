@@ -56,7 +56,7 @@ export function ImageUploadField({ label, url, alt = '', hint, onUploaded, onRem
               event.target.value = '';
               void handleFile(file);
             }}
-            className="block w-full text-sm text-dark file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-full file:border file:border-brown file:bg-white file:px-4 file:py-1.5 file:text-sm file:font-semibold file:text-button hover:file:bg-cream"
+            className="block w-full text-sm text-dark file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-full file:border file:border-brown file:bg-white file:px-4 file:py-1.5 file:text-sm file:font-semibold file:text-button hover:file:bg-cream"
           />
           {hint && <p className="text-xs text-muted">{hint}</p>}
           {busy && <p className="text-xs text-muted">Uploading image…</p>}

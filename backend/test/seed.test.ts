@@ -166,6 +166,9 @@ describe('settings', () => {
       searchHints: [],
       contact: { email: '', phone: '', address: '' },
       social: { instagram: '', youtube: '', whatsapp: '' },
+      logo: null,
+      footerLogo: null,
+      favicon: null,
     });
   });
 

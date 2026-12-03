@@ -18,6 +18,7 @@ import { ReviewsPage } from './pages/ReviewsPage';
 import { SignInPage } from './pages/SignInPage';
 import { StaticPagesPage } from './pages/StaticPagesPage';
 import { SupportTicketsPage } from './pages/SupportTicketsPage';
+import { storeRoutes } from './store/routes';
 
 export const routes: RouteObject[] = [
   {
@@ -36,6 +37,7 @@ export const routes: RouteObject[] = [
         errorElement: <RouteError />,
         children: [
           ...operationsRoutes,
+          ...storeRoutes,
           { path: 'products', element: <ProductsPage /> },
           { path: 'products/new', element: <ProductEditorPage /> },
           { path: 'products/:id', element: <ProductEditorPage /> },

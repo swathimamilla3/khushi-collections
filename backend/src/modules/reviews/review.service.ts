@@ -8,6 +8,7 @@ import { CustomerModel } from '../customers/customer.model.js';
 import { onCustomerDeletion } from '../customers/customer.service.js';
 import { enforce, HOUR } from '../rate-limit/rate-limit.js';
 import { multilineText, text } from '../../validation/text.js';
+import { noNote, type Note } from '../audit/audit.js';
 import { hasCustomerPurchasedProduct } from './purchase-check.js';
 import { REVIEW_STATUSES, ReviewModel } from './review.model.js';
 
@@ -239,7 +240,7 @@ export async function listAdminReviews(query: unknown = {}) {
   };
 }
 
-export async function moderateAdminReview(id: string, status: 'approved' | 'rejected') {
+export async function moderateAdminReview(id: string, status: 'approved' | 'rejected', note: Note = noNote) {
   const reviewId = validate(objectId, id);
   return runWithRetry(async (session) => {
     const updated = await ReviewModel.findByIdAndUpdate(
@@ -249,15 +250,17 @@ export async function moderateAdminReview(id: string, status: 'approved' | 'reje
     ).lean();
     if (!updated) throw new AppError(404, 'NOT_FOUND', 'The review does not exist');
     await recomputeRatingInSession(updated.product, session);
+    await note(session, status === 'approved' ? 'review.approve' : 'review.reject', reviewId);
     return { id: updated._id.toHexString(), status: updated.status };
   });
 }
 
-export async function deleteAdminReview(id: string): Promise<void> {
+export async function deleteAdminReview(id: string, note: Note = noNote): Promise<void> {
   const reviewId = validate(objectId, id);
   await runWithRetry(async (session) => {
     const deleted = await ReviewModel.findByIdAndDelete(reviewId, { session }).lean();
     if (!deleted) throw new AppError(404, 'NOT_FOUND', 'The review does not exist');
     await recomputeRatingInSession(deleted.product, session);
+    await note(session, 'review.delete', reviewId);
   });
 }

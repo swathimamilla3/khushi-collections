@@ -10,6 +10,8 @@ export const ACTIONS = [
   'media.upload', 'media.delete', 'media.cleanup', 'review.approve', 'review.reject', 'review.delete', 'ticket.change',
   'home.change', 'about.change', 'page.change', 'blog.create', 'blog.change', 'blog.delete', 'faq.create', 'faq.change', 'faq.delete',
   'export.newsletter',
+  'settings.general', 'settings.fees', 'settings.tax', 'settings.cities',
+  'shipping.create', 'shipping.change', 'shipping.order', 'shipping.delete', 'coupon.create', 'coupon.change', 'coupon.delete',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -65,6 +67,12 @@ export async function audit(
 ): Promise<void> {
   await AuditModel.create([{ at: new Date(), admin, action, target, details }], session ? { session } : {});
 }
+
+/** Writes the entry of a change in the change's own transaction. */
+export type Note = (session: ClientSession, action: Action, target: string, details?: Details) => Promise<void>;
+export const noNote: Note = () => Promise.resolve();
+export const noteBy = (res: Response): Note => (session, action, target, details) =>
+  audit(session, signedInAdmin(res).admin._id, action, target, details);
 
 /** For changes without a transaction of their own: written after the change, before the answer. */
 export function record(res: Response, action: Action, target: string | null, details: Details = {}): Promise<void> {

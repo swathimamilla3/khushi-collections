@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '@shared/api/client';
+import { Button } from '@shared/ui/Button';
+import { Checkbox, Input, Textarea } from '@shared/ui/Field';
 import {
   getAdminHome,
   saveAdminHome,
   type HomeSections,
   type HomeSlide,
 } from '../api/cms';
+import { PricesEditor, RowsEditor, SlideExtras, SocialEditor, StorySteps } from '../components/HomeSectionEditors';
 import { ImageUploadField } from '../components/ImageUploadField';
 import { UnsavedChangesModal } from '../components/UnsavedChangesModal';
 import { useUnsavedGuard } from '../hooks/useUnsavedGuard';
@@ -61,6 +64,10 @@ export function HomeContentPage() {
 
   const { blocker, markClean } = useUnsavedGuard(dirty);
 
+  function change(patch: Partial<HomeSections>) {
+    setSections((prev) => (prev ? { ...prev, ...patch } : prev));
+  }
+
   function updateSlide(index: number, patch: Partial<HomeSlide>) {
     setSections((prev) => {
       if (!prev) return prev;
@@ -108,14 +115,11 @@ export function HomeContentPage() {
             Manage hero banners, brand story, values, social gallery, and section titles.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void load()}
+        <Button variant="secondary" onClick={() => void load()}
           disabled={loading || saving}
-          className="rounded-lg border border-admin-line bg-white px-3 py-2 text-sm font-medium text-dark hover:bg-admin-page disabled:opacity-50"
         >
           Reload
-        </button>
+        </Button>
       </div>
 
       {loading && <p className="rounded-lg border border-admin-line bg-white p-6 text-sm text-muted">Loading Home page content…</p>}
@@ -123,13 +127,10 @@ export function HomeContentPage() {
       {conflict && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
           <span>{conflict}</span>
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="rounded-md bg-amber-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-800"
+          <Button onClick={() => void load()}
           >
             Reload latest
-          </button>
+          </Button>
         </div>
       )}
       {notice && <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-4 text-sm text-success">{notice}</p>}
@@ -140,9 +141,8 @@ export function HomeContentPage() {
           <section className="space-y-4 rounded-xl border border-admin-line bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold text-dark">Hero Banners</h2>
-              <button
-                type="button"
-                disabled={sections.hero.slides.length >= 6}
+              <Checkbox label="Show banners" checked={sections.hero.enabled} onChange={(e) => change({ hero: { ...sections.hero, enabled: e.target.checked } })} />
+              <Button variant="secondary" disabled={sections.hero.slides.length >= 8}
                 onClick={() =>
                   setSections({
                     ...sections,
@@ -163,10 +163,9 @@ export function HomeContentPage() {
                     },
                   })
                 }
-                className="rounded-lg border border-admin-line px-3 py-1.5 text-xs font-semibold text-dark hover:bg-admin-page disabled:opacity-50"
               >
                 Add Slide
-              </button>
+              </Button>
             </div>
 
             {sections.hero.slides.length === 0 ? (
@@ -178,43 +177,29 @@ export function HomeContentPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-dark">Slide {idx + 1}</span>
                       <div className="flex flex-wrap items-center gap-2">
-                        <label className="flex items-center gap-1.5 text-xs text-dark">
-                          <input
-                            type="checkbox"
-                            checked={slide.enabled}
-                            onChange={(e) => updateSlide(idx, { enabled: e.target.checked })}
-                          />
-                          Active
-                        </label>
-                        <button
-                          type="button"
-                          disabled={idx === 0}
+                        <Checkbox label="Active" checked={slide.enabled}
+                            onChange={(e) => updateSlide(idx, { enabled: e.target.checked })} />
+                        <Button variant="secondary" disabled={idx === 0}
                           onClick={() =>
                             setSections({
                               ...sections,
                               hero: { ...sections.hero, slides: swap(sections.hero.slides, idx, idx - 1) },
                             })
                           }
-                          className="rounded border border-admin-line px-2 py-1 text-xs disabled:opacity-40"
                         >
                           Move Up
-                        </button>
-                        <button
-                          type="button"
-                          disabled={idx === sections.hero.slides.length - 1}
+                        </Button>
+                        <Button variant="secondary" disabled={idx === sections.hero.slides.length - 1}
                           onClick={() =>
                             setSections({
                               ...sections,
                               hero: { ...sections.hero, slides: swap(sections.hero.slides, idx, idx + 1) },
                             })
                           }
-                          className="rounded border border-admin-line px-2 py-1 text-xs disabled:opacity-40"
                         >
                           Move Down
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
+                        </Button>
+                        <Button variant="secondary" onClick={() =>
                             setSections({
                               ...sections,
                               hero: {
@@ -223,47 +208,26 @@ export function HomeContentPage() {
                               },
                             })
                           }
-                          className="rounded border border-danger/30 px-2 py-1 text-xs text-danger hover:bg-danger/10"
                         >
                           Remove
-                        </button>
+                        </Button>
                       </div>
                     </div>
 
                     <div className="grid gap-3 md:grid-cols-2">
-                      <label className="block space-y-1">
-                        <span className="text-xs font-medium text-muted">Tagline</span>
-                        <input
-                          type="text"
-                          maxLength={60}
+                      <Input label="Tagline" maxLength={60}
                           value={slide.tagline}
-                          onChange={(e) => updateSlide(idx, { tagline: e.target.value })}
-                          className="w-full rounded-lg border border-admin-line px-3 py-1.5 text-sm"
-                        />
-                      </label>
-                      <label className="block space-y-1">
-                        <span className="text-xs font-medium text-muted">Headline</span>
-                        <input
-                          type="text"
-                          required
+                          onChange={(e) => updateSlide(idx, { tagline: e.target.value })} />
+                      <Input label="Headline" required
                           maxLength={120}
                           value={slide.headline}
-                          onChange={(e) => updateSlide(idx, { headline: e.target.value })}
-                          className="w-full rounded-lg border border-admin-line px-3 py-1.5 text-sm"
-                        />
-                      </label>
+                          onChange={(e) => updateSlide(idx, { headline: e.target.value })} />
                     </div>
 
-                    <label className="block space-y-1">
-                      <span className="text-xs font-medium text-muted">Description</span>
-                      <textarea
-                        rows={2}
+                    <Textarea label="Description" rows={2}
                         maxLength={280}
                         value={slide.text}
-                        onChange={(e) => updateSlide(idx, { text: e.target.value })}
-                        className="w-full rounded-lg border border-admin-line px-3 py-1.5 text-sm"
-                      />
-                    </label>
+                        onChange={(e) => updateSlide(idx, { text: e.target.value })} />
 
                     <ImageUploadField
                       label="Background Banner Image"
@@ -277,11 +241,7 @@ export function HomeContentPage() {
                     />
 
                     <div className="grid gap-3 md:grid-cols-2">
-                      <label className="block space-y-1">
-                        <span className="text-xs font-medium text-muted">Primary Button Label</span>
-                        <input
-                          type="text"
-                          maxLength={40}
+                      <Input label="Primary Button Label" maxLength={40}
                           value={slide.buttons[0]?.label ?? ''}
                           onChange={(e) => {
                             const label = e.target.value;
@@ -289,15 +249,8 @@ export function HomeContentPage() {
                             updateSlide(idx, {
                               buttons: label ? [{ label, href }, ...slide.buttons.slice(1)] : slide.buttons.slice(1),
                             });
-                          }}
-                          className="w-full rounded-lg border border-admin-line px-3 py-1.5 text-sm"
-                        />
-                      </label>
-                      <label className="block space-y-1">
-                        <span className="text-xs font-medium text-muted">Primary Button Link</span>
-                        <input
-                          type="text"
-                          maxLength={240}
+                          }} />
+                      <Input label="Primary Button Link" maxLength={240}
                           value={slide.buttons[0]?.href ?? ''}
                           onChange={(e) => {
                             const href = e.target.value;
@@ -305,11 +258,9 @@ export function HomeContentPage() {
                             updateSlide(idx, {
                               buttons: [{ label, href }, ...slide.buttons.slice(1)],
                             });
-                          }}
-                          className="w-full rounded-lg border border-admin-line px-3 py-1.5 font-mono text-sm"
-                        />
-                      </label>
+                          }} />
                     </div>
+                    <SlideExtras slide={slide} change={(patch) => updateSlide(idx, patch)} />
                   </div>
                 ))}
               </div>
@@ -320,39 +271,23 @@ export function HomeContentPage() {
           <section className="space-y-4 rounded-xl border border-admin-line bg-white p-6">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-dark">Brand Story</h2>
-              <label className="flex items-center gap-2 text-sm text-dark">
-                <input
-                  type="checkbox"
-                  checked={sections.story.enabled}
+              <Checkbox label="Show on storefront" checked={sections.story.enabled}
                   onChange={(e) =>
                     setSections({
                       ...sections,
                       story: { ...sections.story, enabled: e.target.checked },
                     })
-                  }
-                />
-                Show on storefront
-              </label>
+                  } />
             </div>
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-muted">Section Title</span>
-              <input
-                type="text"
-                maxLength={120}
+            <Input label="Section Title" maxLength={120}
                 value={sections.story.title}
                 onChange={(e) =>
                   setSections({
                     ...sections,
                     story: { ...sections.story, title: e.target.value },
                   })
-                }
-                className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-muted">Story Narrative</span>
-              <textarea
-                rows={4}
+                } />
+            <Textarea label="Story Narrative" rows={4}
                 maxLength={1500}
                 value={sections.story.text}
                 onChange={(e) =>
@@ -360,10 +295,7 @@ export function HomeContentPage() {
                     ...sections,
                     story: { ...sections.story, text: e.target.value },
                   })
-                }
-                className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-              />
-            </label>
+                } />
             <ImageUploadField
               label="Story Feature Image"
               url={sections.story.image?.url ?? ''}
@@ -386,6 +318,7 @@ export function HomeContentPage() {
                 )
               }
             />
+            <StorySteps sections={sections} change={change} />
           </section>
 
           {/* Brand Values */}
@@ -393,22 +326,14 @@ export function HomeContentPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold text-dark">Brand Values</h2>
               <div className="flex items-center gap-3">
-                <label className="flex items-center gap-2 text-sm text-dark">
-                  <input
-                    type="checkbox"
-                    checked={sections.values.enabled}
+                <Checkbox label="Show on storefront" checked={sections.values.enabled}
                     onChange={(e) =>
                       setSections({
                         ...sections,
                         values: { ...sections.values, enabled: e.target.checked },
                       })
-                    }
-                  />
-                  Show on storefront
-                </label>
-                <button
-                  type="button"
-                  disabled={sections.values.items.length >= 4}
+                    } />
+                <Button variant="secondary" disabled={sections.values.items.length >= 6}
                   onClick={() =>
                     setSections({
                       ...sections,
@@ -418,35 +343,25 @@ export function HomeContentPage() {
                       },
                     })
                   }
-                  className="rounded-lg border border-admin-line px-3 py-1.5 text-xs font-semibold text-dark hover:bg-admin-page disabled:opacity-50"
                 >
                   Add Value
-                </button>
+                </Button>
               </div>
             </div>
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-muted">Values Section Title</span>
-              <input
-                type="text"
-                maxLength={120}
+            <Input label="Values Section Title" maxLength={80}
                 value={sections.values.title}
                 onChange={(e) =>
                   setSections({
                     ...sections,
                     values: { ...sections.values, title: e.target.value },
                   })
-                }
-                className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-              />
-            </label>
+                } />
             <div className="grid gap-3 md:grid-cols-2">
               {sections.values.items.map((item, idx) => (
                 <div key={idx} className="space-y-2 rounded-lg border border-admin-line p-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-muted">Value {idx + 1}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
+                    <Button variant="secondary" onClick={() =>
                         setSections({
                           ...sections,
                           values: {
@@ -455,13 +370,12 @@ export function HomeContentPage() {
                           },
                         })
                       }
-                      className="text-xs text-danger hover:underline"
                     >
                       Remove
-                    </button>
+                    </Button>
                   </div>
-                  <input
-                    type="text"
+                  <Input
+                    label="Title"
                     required
                     maxLength={80}
                     value={item.title}
@@ -476,11 +390,11 @@ export function HomeContentPage() {
                         },
                       })
                     }
-                    className="w-full rounded-lg border border-admin-line px-3 py-1.5 text-sm"
                   />
-                  <textarea
+                  <Textarea
+                    label="Text"
                     rows={2}
-                    maxLength={240}
+                    maxLength={300}
                     value={item.text}
                     onChange={(e) =>
                       setSections({
@@ -493,87 +407,62 @@ export function HomeContentPage() {
                         },
                       })
                     }
-                    className="w-full rounded-lg border border-admin-line px-3 py-1.5 text-sm"
                   />
                 </div>
               ))}
             </div>
           </section>
 
+          <SocialEditor sections={sections} change={change} />
+          <RowsEditor sections={sections} change={change} />
+          <PricesEditor sections={sections} change={change} />
+
           {/* Storefront Sections & Newsletter */}
           <section className="space-y-4 rounded-xl border border-admin-line bg-white p-6">
             <h2 className="text-lg font-semibold text-dark">Storefront Sections &amp; Newsletter</h2>
             <div className="grid gap-4 md:grid-cols-2">
-              <label className="block space-y-1">
-                <span className="text-xs font-medium text-muted">Categories Section Title</span>
-                <input
-                  type="text"
-                  maxLength={120}
+              <Input label="Categories Section Title" maxLength={80}
                   value={sections.categories.title}
                   onChange={(e) =>
                     setSections({
                       ...sections,
                       categories: { ...sections.categories, title: e.target.value },
                     })
-                  }
-                  className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-                />
-              </label>
-              <label className="flex items-center gap-2 pt-5 text-sm text-dark">
-                <input
-                  type="checkbox"
-                  checked={sections.categories.enabled}
+                  } />
+              <Checkbox label="Show Categories Grid" checked={sections.categories.enabled}
                   onChange={(e) =>
                     setSections({
                       ...sections,
                       categories: { ...sections.categories, enabled: e.target.checked },
                     })
-                  }
-                />
-                Show Categories Grid
-              </label>
-              <label className="block space-y-1">
-                <span className="text-xs font-medium text-muted">Newsletter Heading</span>
-                <input
-                  type="text"
-                  maxLength={120}
+                  } />
+              <Checkbox label="Show Newsletter" className="md:col-span-2" checked={sections.newsletter.enabled} onChange={(e) => change({ newsletter: { ...sections.newsletter, enabled: e.target.checked } })} />
+              <Input label="Newsletter Heading" maxLength={80}
                   value={sections.newsletter.title}
                   onChange={(e) =>
                     setSections({
                       ...sections,
                       newsletter: { ...sections.newsletter, title: e.target.value },
                     })
-                  }
-                  className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-xs font-medium text-muted">Newsletter Subtitle</span>
-                <input
-                  type="text"
-                  maxLength={240}
+                  } />
+              <Input label="Newsletter Subtitle" maxLength={240}
                   value={sections.newsletter.text}
                   onChange={(e) =>
                     setSections({
                       ...sections,
                       newsletter: { ...sections.newsletter, text: e.target.value },
                     })
-                  }
-                  className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-                />
-              </label>
+                  } />
             </div>
           </section>
 
           <div className="flex items-center justify-between rounded-xl border border-admin-line bg-white p-4">
             <span className="text-xs text-muted">Revision {revision}</span>
-            <button
-              type="submit"
+            <Button type="submit"
               disabled={saving || !dirty}
-              className="rounded-lg bg-navy px-6 py-2 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-50"
             >
               {saving ? 'Saving…' : 'Save Home Page'}
-            </button>
+            </Button>
           </div>
         </form>
       )}

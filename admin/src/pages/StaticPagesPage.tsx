@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '@shared/api/client';
+import { Button } from '@shared/ui/Button';
+import { Checkbox, Input } from '@shared/ui/Field';
+import { HtmlField } from '../components/HtmlField';
 import {
   listAdminStaticPages,
   saveAdminStaticPage,
@@ -112,14 +115,11 @@ export function StaticPagesPage() {
             Manage shipping, returns, fabric care, privacy policy, and terms pages.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void load(selectedSlug)}
+        <Button variant="secondary" onClick={() => void load(selectedSlug)}
           disabled={loading || saving}
-          className="rounded-lg border border-admin-line bg-white px-3 py-2 text-sm font-medium text-dark hover:bg-admin-page disabled:opacity-50"
         >
           Reload
-        </button>
+        </Button>
       </div>
 
       {loading && <p className="rounded-lg border border-admin-line bg-white p-6 text-sm text-muted">Loading policy pages…</p>}
@@ -138,7 +138,7 @@ export function StaticPagesPage() {
                     if (dirty && !window.confirm('Discard unsaved changes on this policy page?')) return;
                     selectPage(page);
                   }}
-                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition ${active ? 'bg-navy text-white font-semibold' : 'text-dark hover:bg-admin-page'
+                  className={`flex w-full items-center justify-between rounded-lg min-h-11 px-3 py-2 text-left text-sm transition ${active ? 'bg-navy text-white font-semibold' : 'text-dark hover:bg-admin-page'
                     }`}
                 >
                   <span className="truncate">{page.title}</span>
@@ -156,13 +156,10 @@ export function StaticPagesPage() {
             {conflict && (
               <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
                 <span>{conflict}</span>
-                <button
-                  type="button"
-                  onClick={() => void load(selectedSlug)}
-                  className="rounded-md bg-amber-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-800"
+                <Button onClick={() => void load(selectedSlug)}
                 >
                   Reload latest
-                </button>
+                </Button>
               </div>
             )}
             {notice && <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-4 text-sm text-success">{notice}</p>}
@@ -172,48 +169,26 @@ export function StaticPagesPage() {
               <span className="text-xs text-muted">Revision {revision}</span>
             </div>
 
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-dark">Page Title</span>
-              <input
-                type="text"
-                required
+            <Input label="Page Title" required
                 maxLength={140}
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-              />
-            </label>
+                onChange={(e) => setTitle(e.target.value)} />
 
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-dark">Content (HTML, sanitised on save)</span>
-              <textarea
-                rows={12}
+            <HtmlField label="Content" rows={12}
                 required
                 maxLength={30000}
                 value={bodyHtml}
-                onChange={(e) => setBodyHtml(e.target.value)}
-                className="w-full rounded-lg border border-admin-line px-3 py-2 font-mono text-xs"
-              />
-            </label>
+                onChange={(value) => setBodyHtml(value)} />
 
-            <label className="flex items-center gap-2 text-sm text-dark">
-              <input
-                type="checkbox"
-                checked={isPlaceholder}
-                onChange={(e) => setIsPlaceholder(e.target.checked)}
-                className="h-4 w-4 rounded border-admin-line"
-              />
-              Mark as placeholder draft
-            </label>
+            <Checkbox label="Mark as placeholder draft" checked={isPlaceholder}
+                onChange={(e) => setIsPlaceholder(e.target.checked)} />
 
             <div className="flex justify-end border-t border-admin-line pt-4">
-              <button
-                type="submit"
+              <Button type="submit"
                 disabled={saving || !dirty}
-                className="rounded-lg bg-navy px-5 py-2 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-50"
               >
                 {saving ? 'Saving…' : 'Save Page'}
-              </button>
+              </Button>
             </div>
           </form>
         </div>

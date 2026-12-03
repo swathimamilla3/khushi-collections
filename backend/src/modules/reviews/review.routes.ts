@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { Config } from '../../config/config.js';
-import { record } from '../audit/audit.js';
+import { noteBy } from '../audit/audit.js';
 import { currentCustomer, noStore, requireCustomer, signedInCustomer } from '../auth/guards.js';
 import { clientKey } from '../rate-limit/rate-limit.js';
 import {
@@ -36,20 +36,17 @@ export function adminReviewRoutes(): Router {
   });
 
   router.post('/:id/approve', async (req, res) => {
-    const review = await moderateAdminReview(String(req.params.id), 'approved');
-    await record(res, 'review.approve', review.id);
+    const review = await moderateAdminReview(String(req.params.id), 'approved', noteBy(res));
     res.json(review);
   });
 
   router.post('/:id/reject', async (req, res) => {
-    const review = await moderateAdminReview(String(req.params.id), 'rejected');
-    await record(res, 'review.reject', review.id);
+    const review = await moderateAdminReview(String(req.params.id), 'rejected', noteBy(res));
     res.json(review);
   });
 
   router.delete('/:id', async (req, res) => {
-    await deleteAdminReview(String(req.params.id));
-    await record(res, 'review.delete', String(req.params.id));
+    await deleteAdminReview(String(req.params.id), noteBy(res));
     res.status(204).end();
   });
 

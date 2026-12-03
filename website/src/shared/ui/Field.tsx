@@ -2,7 +2,7 @@ import { type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, ty
 import { cx } from '../cx';
 
 const control =
-  'min-h-11 w-full rounded-full border border-brown bg-white px-5 py-2 text-dark placeholder:text-muted aria-invalid:border-danger';
+  'min-h-11 w-full border border-brown bg-white px-5 py-2 text-dark placeholder:text-muted aria-invalid:border-danger';
 
 interface FieldProps {
   label: string;
@@ -43,7 +43,7 @@ export function Input({ label, hint, error, className, ...rest }: FieldProps & I
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, { hint, error })}
-        className={cx(control, className)}
+        className={cx(control, 'rounded-full', className)}
       />
     </FieldFrame>
   );
@@ -77,7 +77,7 @@ export function Select({ label, hint, error, options, className, ...rest }: Sele
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, { hint, error })}
-        className={cx(control, className)}
+        className={cx(control, 'rounded-full', className)}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

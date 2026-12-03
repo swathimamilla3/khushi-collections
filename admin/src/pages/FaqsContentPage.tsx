@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '@shared/api/client';
+import { Button } from '@shared/ui/Button';
+import { Checkbox, Input, Select } from '@shared/ui/Field';
+import { HtmlField } from '../components/HtmlField';
 import {
   createAdminFaq,
   deleteAdminFaq,
@@ -170,43 +173,17 @@ export function FaqsContentPage() {
             Organise storefront questions by category, display order, and active status.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openNew}
-          className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90"
+        <Button onClick={openNew}
         >
           New FAQ
-        </button>
+        </Button>
       </div>
 
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-admin-line bg-white p-4">
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-muted">Category</span>
-          <select
-            value={filterCategory}
-            onChange={(e) => setFilterCategory(e.target.value)}
-            className="rounded-lg border border-admin-line bg-white px-3 py-2 text-sm"
-          >
-            <option value="">All categories</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-muted">Status</span>
-          <select
-            value={filterActive}
-            onChange={(e) => setFilterActive(e.target.value as '' | 'true' | 'false')}
-            className="rounded-lg border border-admin-line bg-white px-3 py-2 text-sm"
-          >
-            <option value="">All</option>
-            <option value="true">Active only</option>
-            <option value="false">Inactive only</option>
-          </select>
-        </label>
+        <Select label="Category" value={filterCategory}
+            onChange={(e) => setFilterCategory(e.target.value)} options={[{ value: '', label: 'All categories' }, ...categories.map((c) => ({ value: c, label: c }))]} />
+        <Select label="Status" value={filterActive}
+            onChange={(e) => setFilterActive(e.target.value as '' | 'true' | 'false')} options={[{ value: '', label: 'All' }, { value: 'true', label: 'Active only' }, { value: 'false', label: 'Inactive only' }]} />
       </div>
 
       {error && <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">{error}</p>}
@@ -224,97 +201,56 @@ export function FaqsContentPage() {
           {conflict && (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
               <span>{conflict}</span>
-              <button
-                type="button"
-                onClick={() => {
+              <Button onClick={() => {
                   markClean();
                   setForm(null);
                   void load();
                 }}
-                className="rounded-md bg-amber-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-800"
               >
                 Reload list
-              </button>
+              </Button>
             </div>
           )}
 
           <div className="grid gap-4 md:grid-cols-3">
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-dark">Category</span>
-              <input
-                type="text"
-                required
+            <Input label="Category" required
                 maxLength={80}
                 value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-dark">Sort Order</span>
-              <input
-                type="number"
+                onChange={(e) => setForm({ ...form, category: e.target.value })} />
+            <Input label="Sort Order" type="number"
                 min={0}
                 max={10000}
                 value={form.order}
-                onChange={(e) => setForm({ ...form, order: Number(e.target.value) || 0 })}
-                className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="flex items-center gap-2 pt-6 text-sm text-dark">
-              <input
-                type="checkbox"
-                checked={form.active}
-                onChange={(e) => setForm({ ...form, active: e.target.checked })}
-                className="h-4 w-4 rounded border-admin-line"
-              />
-              Active on storefront
-            </label>
+                onChange={(e) => setForm({ ...form, order: Number(e.target.value) || 0 })} />
+            <Checkbox label="Active on storefront" checked={form.active}
+                onChange={(e) => setForm({ ...form, active: e.target.checked })} />
           </div>
 
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-dark">Question</span>
-            <input
-              type="text"
-              required
+          <Input label="Question" required
               maxLength={240}
               value={form.question}
-              onChange={(e) => setForm({ ...form, question: e.target.value })}
-              className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-            />
-          </label>
+              onChange={(e) => setForm({ ...form, question: e.target.value })} />
 
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-dark">Answer (HTML)</span>
-            <textarea
-              rows={5}
+          <HtmlField label="Answer" rows={5}
               required
               maxLength={10000}
               value={form.answerHtml}
-              onChange={(e) => setForm({ ...form, answerHtml: e.target.value })}
-              className="w-full rounded-lg border border-admin-line px-3 py-2 font-mono text-xs"
-            />
-          </label>
+              onChange={(value) => setForm({ ...form, answerHtml: value })} />
 
           <div className="flex justify-end gap-2 border-t border-admin-line pt-4">
-            <button
-              type="button"
-              onClick={() => {
+            <Button variant="secondary" onClick={() => {
                 if (dirty && !window.confirm('Discard unsaved FAQ changes?')) return;
                 markClean();
                 setForm(null);
               }}
-              className="rounded-lg border border-admin-line px-4 py-2 text-sm font-medium text-dark hover:bg-admin-page"
             >
               Cancel
-            </button>
-            <button
-              type="submit"
+            </Button>
+            <Button type="submit"
               disabled={saving}
-              className="rounded-lg bg-navy px-5 py-2 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-50"
             >
               {saving ? 'Saving…' : 'Save FAQ'}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -359,20 +295,14 @@ export function FaqsContentPage() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(faq)}
-                        className="rounded-md border border-admin-line px-2.5 py-1 text-xs font-medium text-dark hover:bg-admin-page"
+                      <Button variant="secondary" onClick={() => openEdit(faq)}
                       >
                         Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(faq)}
-                        className="rounded-md border border-danger/30 px-2.5 py-1 text-xs font-medium text-danger hover:bg-danger/10"
+                      </Button>
+                      <Button variant="secondary" onClick={() => setDeleteTarget(faq)}
                       >
                         Delete
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>

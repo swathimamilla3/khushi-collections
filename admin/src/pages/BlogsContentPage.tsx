@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '@shared/api/client';
+import { Button } from '@shared/ui/Button';
+import { Input, Select, Textarea } from '@shared/ui/Field';
+import { HtmlField } from '../components/HtmlField';
 import {
   createAdminBlog,
   deleteAdminBlog,
@@ -190,44 +193,25 @@ export function BlogsContentPage() {
             Create, edit, publish, and manage editorial stories with media-verified cover images.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openNew}
-          className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90"
+        <Button onClick={openNew}
         >
           New Post
-        </button>
+        </Button>
       </div>
 
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-admin-line bg-white p-4">
-        <label className="block min-w-[14rem] flex-1 space-y-1">
-          <span className="text-xs font-medium text-muted">Search</span>
-          <input
-            type="search"
+        <Input label="Search" type="search"
             value={search}
             placeholder="Title, slug, author, or tag…"
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(1);
-            }}
-            className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-muted">Status</span>
-          <select
-            value={statusFilter}
+            }} />
+        <Select label="Status" value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value as '' | BlogStatus);
               setPage(1);
-            }}
-            className="rounded-lg border border-admin-line bg-white px-3 py-2 text-sm"
-          >
-            <option value="">All statuses</option>
-            <option value="published">Published</option>
-            <option value="draft">Draft</option>
-          </select>
-        </label>
+            }} options={[{ value: '', label: 'All statuses' }, { value: 'published', label: 'Published' }, { value: 'draft', label: 'Draft' }]} />
       </div>
 
       {error && <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">{error}</p>}
@@ -245,77 +229,37 @@ export function BlogsContentPage() {
           {conflict && (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
               <span>{conflict}</span>
-              <button
-                type="button"
-                onClick={() => {
+              <Button onClick={() => {
                   markClean();
                   setForm(null);
                   void load();
                 }}
-                className="rounded-md bg-amber-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-800"
               >
                 Reload list
-              </button>
+              </Button>
             </div>
           )}
 
           <div className="grid gap-4 md:grid-cols-2">
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-dark">Title</span>
-              <input
-                type="text"
-                required
+            <Input label="Title" required
                 maxLength={160}
                 value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
-                className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-dark">Slug (optional)</span>
-              <input
-                type="text"
-                maxLength={120}
+                onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            <Input label="Slug (optional)" maxLength={120}
                 placeholder="auto-generated-from-title"
                 value={form.slug}
-                onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                className="w-full rounded-lg border border-admin-line px-3 py-2 font-mono text-sm"
-              />
-            </label>
+                onChange={(e) => setForm({ ...form, slug: e.target.value })} />
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-dark">Author</span>
-              <input
-                type="text"
-                maxLength={80}
+            <Input label="Author" maxLength={80}
                 value={form.author}
-                onChange={(e) => setForm({ ...form, author: e.target.value })}
-                className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-dark">Tags (comma-separated)</span>
-              <input
-                type="text"
-                placeholder="silk, weaving, care"
+                onChange={(e) => setForm({ ...form, author: e.target.value })} />
+            <Input label="Tags (comma-separated)" placeholder="silk, weaving, care"
                 value={form.tagsText}
-                onChange={(e) => setForm({ ...form, tagsText: e.target.value })}
-                className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-dark">Status</span>
-              <select
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value as BlogStatus })}
-                className="w-full rounded-lg border border-admin-line bg-white px-3 py-2 text-sm"
-              >
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-              </select>
-            </label>
+                onChange={(e) => setForm({ ...form, tagsText: e.target.value })} />
+            <Select label="Status" value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value as BlogStatus })} options={[{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }]} />
           </div>
 
           <ImageUploadField
@@ -333,48 +277,31 @@ export function BlogsContentPage() {
             }
           />
 
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-dark">Excerpt</span>
-            <textarea
-              rows={2}
+          <Textarea label="Excerpt" rows={2}
               maxLength={400}
               value={form.excerpt}
-              onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
-              className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
-            />
-          </label>
+              onChange={(e) => setForm({ ...form, excerpt: e.target.value })} />
 
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-dark">Body (HTML, sanitised on save)</span>
-            <textarea
-              rows={10}
+          <HtmlField label="Body" rows={10}
               required
               maxLength={50000}
               value={form.bodyHtml}
-              onChange={(e) => setForm({ ...form, bodyHtml: e.target.value })}
-              className="w-full rounded-lg border border-admin-line px-3 py-2 font-mono text-xs"
-            />
-          </label>
+              onChange={(value) => setForm({ ...form, bodyHtml: value })} />
 
           <div className="flex justify-end gap-2 border-t border-admin-line pt-4">
-            <button
-              type="button"
-              onClick={() => {
+            <Button variant="secondary" onClick={() => {
                 if (dirty && !window.confirm('Discard unsaved blog post changes?')) return;
                 markClean();
                 setForm(null);
               }}
-              className="rounded-lg border border-admin-line px-4 py-2 text-sm font-medium text-dark hover:bg-admin-page"
             >
               Cancel
-            </button>
-            <button
-              type="submit"
+            </Button>
+            <Button type="submit"
               disabled={saving}
-              className="rounded-lg bg-navy px-5 py-2 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-50"
             >
               {saving ? 'Saving…' : 'Save Post'}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -426,20 +353,14 @@ export function BlogsContentPage() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(post)}
-                        className="rounded-md border border-admin-line px-2.5 py-1 text-xs font-medium text-dark hover:bg-admin-page"
+                      <Button variant="secondary" onClick={() => openEdit(post)}
                       >
                         Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(post)}
-                        className="rounded-md border border-danger/30 px-2.5 py-1 text-xs font-medium text-danger hover:bg-danger/10"
+                      </Button>
+                      <Button variant="secondary" onClick={() => setDeleteTarget(post)}
                       >
                         Delete
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -455,22 +376,16 @@ export function BlogsContentPage() {
             Page {page} of {pageCount}
           </span>
           <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={page <= 1}
+            <Button variant="secondary" disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-admin-line bg-white px-3 py-1.5 disabled:opacity-50"
             >
               Previous
-            </button>
-            <button
-              type="button"
-              disabled={page >= pageCount}
+            </Button>
+            <Button variant="secondary" disabled={page >= pageCount}
               onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-              className="rounded-lg border border-admin-line bg-white px-3 py-1.5 disabled:opacity-50"
             >
               Next
-            </button>
+            </Button>
           </div>
         </div>
       )}

@@ -96,6 +96,17 @@ export const ACTION_LABELS = {
   'faq.change': 'Changed a FAQ',
   'faq.delete': 'Deleted a FAQ',
   'export.newsletter': 'Exported the newsletter',
+  'settings.general': 'Changed the general settings',
+  'settings.fees': 'Changed add-on fees',
+  'settings.tax': 'Changed tax',
+  'settings.cities': 'Changed service cities',
+  'shipping.create': 'Added a shipping method',
+  'shipping.change': 'Changed a shipping method',
+  'shipping.order': 'Reordered shipping methods',
+  'shipping.delete': 'Deleted a shipping method',
+  'coupon.create': 'Added a coupon',
+  'coupon.change': 'Changed a coupon',
+  'coupon.delete': 'Deleted a coupon',
 } as const;
 
 const oneOf = <T extends string>(labels: Record<T, string>) => (value: unknown): T => {

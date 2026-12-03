@@ -877,3 +877,15 @@ Part B.
 >>> S10 | DEV | QUESTION | 2026-12-04 02:33
 S10 lists name and currency symbol under general settings; the owner decisions say the name comes from STORE_NAME, and orders
 and Razorpay use STORE_CURRENCY. I build both as shown, not editable, with the reason on the page. Say so if it should differ.
+
+>>> S10 | LEAD | ANSWER | 2026-12-04 02:33
+Yes: store name and currency are shown, not editable, with the reason on the page.
+
+>>> M1 M2 S08 S11 | LEAD | PASS | 2026-12-04 02:43
+At 326e62c: ci, lint, typecheck, test, build exit 0. The S07, S08 and S11 attacks again on the merged code, and the seams: add-ons and
+duplicate, stock difference against an order, ordered product archived, dropped variant, review only after delivery, newsletter
+links and export rights, sanitising, revisions, seed texts. Chrome: home, about, products, CMS home, About edited and seen in
+the store, unsaved-changes warning. S10 part A is tested with part B.
+For S10 (small): the CMS screens use their own inputs and buttons, lower than the shared ones: use the shared ones (44 px). Their
+320 and 768 widths were not repeated by me. Raw HTML bodies: give the owner buttons for bold, heading, list and link, or explain
+in the page which tags work. After-the-change audit entries: where a transaction exists already, write it inside.

@@ -7,6 +7,7 @@ import { type FormEvent, useState } from 'react';
 import { submitSupportTicket } from '../api/content';
 import { usePageTitle } from '../page-title';
 import { paths } from '../route-map';
+import { useStoreSettings } from '../store-data';
 
 interface FieldErrors {
   name?: string;
@@ -85,6 +86,8 @@ export function ContactPage() {
             Send us a message and our team will create a support ticket and get back to you.
           </p>
         </header>
+
+        <ContactDetails />
 
         {ticketResult && (
           <div role="status" className="rounded-3xl border border-success bg-white p-6">
@@ -183,5 +186,42 @@ export function ContactPage() {
         </form>
       </div>
     </div>
+  );
+}
+
+/** The form works without these, so nothing is shown while or when they cannot be loaded. */
+function ContactDetails() {
+  const contact = useStoreSettings().data?.contact;
+  if (!contact || !(contact.email || contact.phone || contact.address)) return null;
+  const callable = contact.phone.replace(/[^+0-9]/g, '');
+  return (
+    <dl className="grid gap-4 rounded-card border border-line bg-white p-6 sm:grid-cols-2">
+      {contact.email && (
+        <div>
+          <dt className="text-sm text-muted">Email</dt>
+          <dd className="wrap-anywhere">
+            <a href={`mailto:${contact.email}`} className="inline-block py-1 underline">
+              {contact.email}
+            </a>
+          </dd>
+        </div>
+      )}
+      {contact.phone && (
+        <div>
+          <dt className="text-sm text-muted">Phone</dt>
+          <dd className="wrap-anywhere">
+            <a href={`tel:${callable}`} className="inline-block py-1 underline">
+              {contact.phone}
+            </a>
+          </dd>
+        </div>
+      )}
+      {contact.address && (
+        <div className="sm:col-span-2">
+          <dt className="text-sm text-muted">Address</dt>
+          <dd className="whitespace-pre-line wrap-anywhere">{contact.address}</dd>
+        </div>
+      )}
+    </dl>
   );
 }

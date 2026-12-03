@@ -56,6 +56,7 @@ export const adminNav: readonly AdminNavGroup[] = [
     label: 'Settings',
     items: [
       { label: 'General', href: '/settings/general' },
+      { label: 'Add-on Fees', href: '/settings/fees' },
       { label: 'Shipping', href: '/settings/shipping' },
       { label: 'Tax', href: '/settings/tax' },
       { label: 'Service Cities', href: '/settings/cities' },

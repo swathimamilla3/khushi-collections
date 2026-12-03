@@ -23,6 +23,7 @@ export interface Coupon {
   listed: boolean;
   /** Reserved and committed uses together. */
   uses: number;
+  revision?: number;
 }
 
 const whole = { validator: Number.isInteger, message: 'must be a whole number' };
@@ -41,6 +42,7 @@ const schema = new Schema<Coupon>(
     audience: { type: String, enum: AUDIENCES, required: true },
     listed: { type: Boolean, required: true },
     uses: { type: Number, required: true, default: 0, min: 0 },
+    revision: { type: Number, default: 0 },
   },
   { timestamps: true },
 );

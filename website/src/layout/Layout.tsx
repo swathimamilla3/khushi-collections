@@ -3,7 +3,7 @@ import { ErrorState } from '@shared/ui/ErrorState';
 import { SkipLink } from '@shared/ui/SkipLink';
 import { Outlet, ScrollRestoration } from 'react-router';
 import { SignInProvider } from '../account/SignInProvider';
-import { useStoreData } from '../store-data';
+import { useFavicon, useStoreData } from '../store-data';
 import { useGuestMerge } from '../store/merge';
 import { useTabSync } from '../store/tabs';
 import { Footer } from './Footer';
@@ -13,6 +13,7 @@ import { FloatingSocial } from './social';
 export function Layout() {
   const data = useStoreData();
   const config = usePublicConfig();
+  useFavicon();
   useTabSync();
   useGuestMerge();
 

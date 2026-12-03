@@ -21,6 +21,9 @@ export interface StoreSettings {
   searchHints: string[];
   social: Partial<Record<SocialNetwork, string>>;
   contact: { email: string; phone: string; address: string };
+  logo: string | null;
+  footerLogo: string | null;
+  favicon: string | null;
 }
 
 function parseSettings(data: unknown): StoreSettings {
@@ -34,6 +37,9 @@ function parseSettings(data: unknown): StoreSettings {
   return {
     contact: { email: text(contact.email), phone: text(contact.phone), address: text(contact.address) },
     tagline: text(data.tagline),
+    logo: text(data.logo) || null,
+    footerLogo: text(data.footerLogo) || null,
+    favicon: text(data.favicon) || null,
     description: text(data.description),
     searchHints: data.searchHints.filter((hint: unknown) => typeof hint === 'string'),
     social,

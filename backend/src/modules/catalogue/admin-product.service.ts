@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { unique } from '../../database/duplicates.js';
 import { AppError, validate } from '../../http/errors.js';
 import type { Logger } from '../../logger.js';
+import { noNote, type Note } from '../audit/audit.js';
 import { removeUnreferencedMedia, verifyMediaRefs } from '../media/media.service.js';
 import type { StorageAdapter } from '../media/storage.js';
 import { CategoryModel } from './category.model.js';
@@ -418,7 +419,7 @@ function listingVariant<V extends { price: number; mrp: number }>(
   return match;
 }
 
-export async function createAdminProduct(input: unknown, storage?: StorageAdapter) {
+export async function createAdminProduct(input: unknown, storage?: StorageAdapter, note: Note = noNote) {
   const { variants: rawVariants, ...data } = validate(createProductInput, input);
   await verifyMediaRefs(storage, [
     ...data.images.map((image) => ({ url: image.url, publicId: image.publicId })),
@@ -466,6 +467,7 @@ export async function createAdminProduct(input: unknown, storage?: StorageAdapte
     await skuTaken(
       VariantModel.insertMany(variants.map((v) => ({ ...v, product: product._id })), { session }),
     );
+    await note(session, 'product.create', product._id.toHexString());
     return product._id.toHexString();
   });
 
@@ -477,6 +479,7 @@ export async function updateAdminProduct(
   input: unknown,
   storage?: StorageAdapter,
   logger?: Logger,
+  note: Note = noNote,
 ) {
   const productId = validate(objectId, id);
   const { variants: rawVariants, revision, ...data } = validate(updateProductInput, input);
@@ -658,6 +661,7 @@ export async function updateAdminProduct(
       throw new AppError(409, 'CONFLICT', 'This product was changed by someone else. Reload and try again.');
     }
 
+    await note(session, 'product.change', productId, { status: data.status });
     const previousPublicIds = [
       ...existing.images.map((i) => i.publicId),
       ...existingVariants.map((v) => v.imagePublicId),
@@ -675,7 +679,7 @@ export async function updateAdminProduct(
   return getAdminProduct(productId);
 }
 
-export async function adjustVariantStock(productIdRaw: string, variantIdRaw: string, input: unknown) {
+export async function adjustVariantStock(productIdRaw: string, variantIdRaw: string, input: unknown, note: Note = noNote) {
   const productId = validate(objectId, productIdRaw);
   const variantId = validate(objectId, variantIdRaw);
   const { delta } = validate(stockAdjustInput, input);
@@ -685,19 +689,17 @@ export async function adjustVariantStock(productIdRaw: string, variantIdRaw: str
     product: new mongoose.Types.ObjectId(productId),
     ...(delta < 0 ? { stock: { $gte: -delta } } : {}),
   };
-  const updated = await VariantModel.findOneAndUpdate(
-    filter,
-    { $inc: { stock: delta } },
-    { returnDocument: 'after' },
-  ).lean();
-
-  if (!updated) {
-    if (await VariantModel.exists({ _id: variantId, product: productId })) {
-      throw new AppError(409, 'INSUFFICIENT_STOCK', 'Stock cannot go below zero');
+  return mongoose.connection.transaction(async (session) => {
+    const updated = await VariantModel.findOneAndUpdate(filter, { $inc: { stock: delta } }, { returnDocument: 'after', session }).lean();
+    if (!updated) {
+      if (await VariantModel.exists({ _id: variantId, product: productId }).session(session)) {
+        throw new AppError(409, 'INSUFFICIENT_STOCK', 'Stock cannot go below zero');
+      }
+      throw new AppError(404, 'NOT_FOUND', 'The variant does not exist');
     }
-    throw new AppError(404, 'NOT_FOUND', 'The variant does not exist');
-  }
-  return { id: updated._id.toHexString(), stock: updated.stock, delta };
+    await note(session, 'product.stock', productId, { variant: variantId, delta, stock: updated.stock });
+    return { id: updated._id.toHexString(), stock: updated.stock };
+  });
 }
 
 async function allocateCopySlug(baseSlug: string, session: ClientSession): Promise<string> {
@@ -729,7 +731,7 @@ async function allocateCopySku(
   return fallback;
 }
 
-export async function duplicateAdminProduct(id: string) {
+export async function duplicateAdminProduct(id: string, note: Note = noNote) {
   const sourceId = validate(objectId, id);
   const createdId = await mongoose.connection.transaction(async (session) => {
     const source = await ProductModel.findById(sourceId).session(session).lean();
@@ -802,27 +804,27 @@ export async function duplicateAdminProduct(id: string) {
         { session },
       );
     }
+    await note(session, 'product.duplicate', copy._id.toHexString(), { of: sourceId });
     return copy._id.toHexString();
   });
 
   return getAdminProduct(createdId);
 }
 
-export async function archiveAdminProduct(id: string, input: unknown = {}) {
+export async function archiveAdminProduct(id: string, input: unknown = {}, note: Note = noNote) {
   const productId = validate(objectId, id);
   const { revision } = validate(archiveInput, input);
   const filter = revision === undefined ? { _id: productId } : { _id: productId, revision };
-  const updated = await ProductModel.findOneAndUpdate(
-    filter,
-    { $set: { status: 'archived' }, $inc: { revision: 1 } },
-    { returnDocument: 'after' },
-  ).lean();
-  if (!updated) {
-    if (revision !== undefined && (await ProductModel.exists({ _id: productId }))) {
-      throw new AppError(409, 'CONFLICT', 'This product was changed by someone else. Reload and try again.');
+  await mongoose.connection.transaction(async (session) => {
+    const changed = await ProductModel.updateOne(filter, { $set: { status: 'archived' }, $inc: { revision: 1 } }, { session });
+    if (changed.matchedCount !== 1) {
+      if (revision !== undefined && (await ProductModel.exists({ _id: productId }).session(session))) {
+        throw new AppError(409, 'CONFLICT', 'This product was changed by someone else. Reload and try again.');
+      }
+      throw new AppError(404, 'PRODUCT_NOT_FOUND', 'The product does not exist');
     }
-    throw new AppError(404, 'PRODUCT_NOT_FOUND', 'The product does not exist');
-  }
+    await note(session, 'product.archive', productId);
+  });
   return getAdminProduct(productId);
 }
 
@@ -830,6 +832,7 @@ export async function deleteOrArchiveAdminProduct(
   id: string,
   storage?: StorageAdapter,
   logger?: Logger,
+  note: Note = noNote,
 ): Promise<{ action: 'archived' | 'deleted'; id: string }> {
   const productId = validate(objectId, id);
   const result = await mongoose.connection.transaction(async (session) => {
@@ -841,6 +844,7 @@ export async function deleteOrArchiveAdminProduct(
         { $set: { status: 'archived' }, $inc: { revision: 1 } },
         { session },
       );
+      await note(session, 'product.archive', productId);
       return { action: 'archived' as const, id: productId, publicIds: [] as string[] };
     }
     const variants = await VariantModel.find({ product: product._id }, 'imagePublicId').session(session).lean();
@@ -852,6 +856,7 @@ export async function deleteOrArchiveAdminProduct(
     await VariantModel.deleteMany({ product: product._id }).session(session);
     await SkuModel.deleteMany({ product: product._id }).session(session);
     await ProductModel.deleteOne({ _id: product._id }).session(session);
+    await note(session, 'product.delete', productId);
     return { action: 'deleted' as const, id: productId, publicIds };
   });
 

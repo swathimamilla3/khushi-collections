@@ -13,26 +13,40 @@ export const couponCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-
 
 const instant = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
 
-const couponInput = z
-  .object({
-    code: couponCode,
-    description: text(160).default(''),
-    kind: z.enum(KINDS),
-    value: z.number().int().min(1).max(1_000_000_000),
-    minOrder: z.number().int().min(0).max(1_000_000_000).default(0),
-    maxUses: z.number().int().min(1).max(1_000_000_000).nullable().default(null),
-    startsAt: instant,
-    endsAt: instant.nullable().default(null),
-    active: z.boolean().default(true),
-    audience: z.enum(AUDIENCES).default('regular'),
-    listed: z.boolean().default(false),
-  })
-  .refine((c) => c.kind === 'fixed' || c.value <= 10_000, { path: ['value'], message: 'must not exceed 100 percent' })
-  .refine((c) => c.endsAt === null || c.endsAt > c.startsAt, { path: ['endsAt'], message: 'must be after the start' });
+const couponFields = z.object({
+  code: couponCode,
+  description: text(160).default(''),
+  kind: z.enum(KINDS),
+  value: z.number().int().min(1).max(1_000_000_000),
+  minOrder: z.number().int().min(0).max(1_000_000_000).default(0),
+  maxUses: z.number().int().min(1).max(1_000_000_000).nullable().default(null),
+  startsAt: instant,
+  endsAt: instant.nullable().default(null),
+  active: z.boolean().default(true),
+  audience: z.enum(AUDIENCES).default('regular'),
+  listed: z.boolean().default(false),
+});
 
-export async function createCoupon(input: unknown): Promise<Coupon> {
+const possible = <T extends z.ZodType<{ kind: Coupon['kind']; value: number; startsAt: Date; endsAt: Date | null }>>(schema: T) =>
+  schema
+    .refine((c) => c.kind === 'fixed' || c.value <= 10_000, { path: ['value'], message: 'must not exceed 100 percent' })
+    .refine((c) => c.endsAt === null || c.endsAt > c.startsAt, { path: ['endsAt'], message: 'must be after the start' });
+
+const couponInput = possible(couponFields);
+/** Orders and customers' first uses hold the code and the audience, so these stay as they were made. */
+export const couponChange = possible(
+  z.object({
+    description: text(160), kind: z.enum(KINDS), value: couponFields.shape.value, minOrder: z.number().int().min(0).max(1_000_000_000),
+    maxUses: z.number().int().min(1).max(1_000_000_000).nullable(), startsAt: instant, endsAt: instant.nullable(),
+    active: z.boolean(), listed: z.boolean(), revision: z.number().int().min(0),
+  }),
+);
+
+export async function createCoupon(input: unknown, session: ClientSession | null = null): Promise<Coupon> {
   const data = validate(couponInput, input);
-  const created = await unique('COUPON_TAKEN', 'Another coupon already uses this code', CouponModel.create(data));
+  const creating = CouponModel.create([data], session ? { session } : {});
+  const [created] = await unique('COUPON_TAKEN', 'Another coupon already uses this code', creating);
+  if (!created) throw new Error('not created');
   return created.toObject();
 }
 
