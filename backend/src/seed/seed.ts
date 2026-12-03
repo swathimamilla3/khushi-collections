@@ -3,6 +3,7 @@ import { CategoryModel } from '../modules/catalogue/category.model.js';
 import { createCategory } from '../modules/catalogue/category.service.js';
 import { FLAGS, ProductModel } from '../modules/catalogue/product.model.js';
 import { createProduct } from '../modules/catalogue/product.service.js';
+import { HomeModel, saveHome } from '../modules/home/home.content.js';
 import { saveSettings, SettingsModel } from '../modules/settings/settings.js';
 
 interface SeedCategory {
@@ -78,6 +79,45 @@ const specials: Partial<Record<number, Special>> = {
       ],
     }),
   },
+};
+
+const picture = (n: number, alt = '') => ({ url: image(n), alt });
+
+const sampleHome = {
+  hero: {
+    slides: [
+      {
+        tagline: 'Sample tagline',
+        headline: 'A headline for your first slide',
+        text: 'Placeholder text. Say in one or two sentences what visitors will find here.',
+        background: picture(0),
+        floating: [picture(1), picture(2)],
+        buttons: [{ label: 'Shop New Arrivals', href: '/products?flag=new-arrival' }, { label: 'All Products', href: '/products' }],
+      },
+      {
+        tagline: 'Second sample',
+        headline: 'A slide with one button and no floating images',
+        text: 'Placeholder text for the second slide.',
+        background: picture(3),
+        buttons: [{ label: 'Shop Festive', href: '/products?flag=festive' }],
+      },
+      { headline: 'A slide with a headline only' },
+      { enabled: false, headline: 'A switched-off slide' },
+    ],
+  },
+  story: {
+    title: 'A place for your story',
+    text: 'Placeholder text. Tell visitors who you are.\n\nA second paragraph can say how you choose your products.',
+    image: picture(1, 'Placeholder picture'),
+    steps: ['First step', 'Second step', 'Third step'].map((title) => ({ title, text: 'Placeholder text for this step.' })),
+  },
+  social: {
+    entries: [0, 1, 2, 3, 4, 5].map((n) => ({ image: picture(n, `Sample post ${n + 1}`), href: 'https://example.com/post' })),
+  },
+  values: {
+    items: ['First value', 'Second value', 'Third value', 'Fourth value'].map((title) => ({ title, text: 'Placeholder text for this value.' })),
+  },
+  newsletter: { text: 'Placeholder text about what subscribers receive.' },
 };
 
 /** Adds what is missing and changes nothing that exists, so it can run repeatedly. */
@@ -163,6 +203,10 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
         whatsapp: 'https://example.com/whatsapp',
       },
     });
+    created += 1;
+  }
+  if (!(await HomeModel.exists({}))) {
+    await saveHome(sampleHome);
     created += 1;
   }
   return { created };

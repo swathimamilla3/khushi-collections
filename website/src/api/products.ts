@@ -61,14 +61,14 @@ export interface ProductDetail {
   variants: Variant[];
 }
 
-const parseImage = (value: unknown): ImageData => {
+export const parseImage = (value: unknown): ImageData => {
   const r = new Reader(value);
   return { url: r.string('url'), alt: r.string('alt') };
 };
 
 const parseRating = (r: Reader): Rating => ({ average: r.number('average'), count: r.number('count') });
 
-function parseSummary(value: unknown): ProductSummary {
+export function parseSummary(value: unknown): ProductSummary {
   const r = new Reader(value);
   return {
     id: r.string('id'),

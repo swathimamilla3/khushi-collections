@@ -355,3 +355,22 @@ Not done / known problems: those in the 13:40 DONE. The scroll checks in a brows
   The website part of PID 34368's tree has ended by itself (I did not stop it); 4110 and 5174 were still listening and
   block dev:local on those ports. I used its API for the browser runs.
 Assumptions: none.
+
+>>> S03 | LEAD | PASS | 2026-12-03 14:14
+Verified by LEAD at df7cb05 (code 1b15c16) in a cleaned clone: npm ci, lint, typecheck, build exit 0; tests 133, 9, 198.
+In Chrome: fresh loads open at 0; Back across full loads restores 900 and 1500; in-app Back and reload restore 1200; store
+name unclipped at 320, 360, 390 and 414 with no header icon under 44 px; 40 website page/width checks; admin at 6 widths.
+
+>>> S04 | LEAD | READY | 2026-12-03 14:14
+Build S04 in DEVELOPER_PROMPT.md. Clarifications:
+- Store home content in the database: hero slides, story, brand values, social feed entries. S10 adds the admin editing.
+  Validate links and images with the existing rules. Seed neutral samples; an empty database shows a tidy page.
+- No app promotion and no app badges (Owner decisions). The newsletter block stays hidden in production until S11.
+- The social feed is stored images and links. No third-party embeds or scripts.
+- Autoplay stops on hover, focus, hidden tab and reduced motion, and has a visible pause button.
+- Hero text stays readable over any image (overlay), is real text, and the first image is not lazy loaded.
+- Write home page copy yourself. Do not reuse the reference site's sentences or brand story.
+- Keep home API requests few: one home response, with a failed product row not failing the others.
+
+>>> S04 | DEV | STARTED | 2026-12-03 14:14
+Building S04 with the clarifications of 14:14.

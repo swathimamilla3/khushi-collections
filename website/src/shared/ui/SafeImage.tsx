@@ -7,11 +7,13 @@ interface Props {
   alt: string;
   className?: string;
   eager?: boolean;
+  /** For the largest picture in the first screen. */
+  priority?: boolean;
   onFail?: () => void;
 }
 
 /** Shows a neutral picture when there is no image or it cannot be loaded. */
-export function SafeImage({ src, alt, className, eager = false, onFail }: Props) {
+export function SafeImage({ src, alt, className, eager = false, priority = false, onFail }: Props) {
   const [failed, setFailed] = useState<string | null>(null);
   if (!src || failed === src) {
     return (
@@ -28,7 +30,8 @@ export function SafeImage({ src, alt, className, eager = false, onFail }: Props)
     <img
       src={src}
       alt={alt}
-      loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : undefined}
+      loading={eager || priority ? 'eager' : 'lazy'}
       onError={() => {
         setFailed(src);
         onFail?.();

@@ -12,6 +12,7 @@ import {
 import type { Logger } from './logger.js';
 import { catalogueRoutes } from './modules/catalogue/catalogue.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
+import { homeRoutes } from './modules/home/home.routes.js';
 import { publicConfigRoutes } from './modules/public-config/public-config.routes.js';
 import { settingsRoutes } from './modules/settings/settings.js';
 
@@ -35,6 +36,7 @@ export function createApp({ config, logger, database, frontend }: AppDependencie
   app.use('/api', express.json({ limit: config.bodyLimitBytes }));
   app.use('/api/v1/config', publicConfigRoutes(config));
   app.use('/api/v1/settings', settingsRoutes());
+  app.use('/api/v1/home', homeRoutes());
   app.use('/api/v1', catalogueRoutes());
   app.use('/api', notFound);
 

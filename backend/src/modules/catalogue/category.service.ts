@@ -142,3 +142,8 @@ export async function publicCategoryIds(categorySlug: string): Promise<Types.Obj
   }
   return ids;
 }
+
+export async function publicMainCategories(): Promise<{ name: string; slug: string; image: string | null }[]> {
+  const main = await CategoryModel.find({ active: true, parent: null }).sort({ order: 1, name: 1, _id: 1 }).lean();
+  return main.map(({ name, slug: s, image }) => ({ name, slug: s, image: image ?? null }));
+}
