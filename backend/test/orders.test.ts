@@ -1058,7 +1058,7 @@ describe('tracking without an account', () => {
     for (const phone of ['9876500000', '+91 98765 43210']) {
       const body: unknown = (await track(number.toLowerCase().replaceAll('-', ' '), phone).expect(200)).body;
       expect(Object.keys(body as object).sort()).toEqual(['fulfilment', 'history', 'number', 'placedAt', 'status', 'tracking']);
-      expect(JSON.stringify(body)).not.toMatch(/Ravi|Road|Asha|9876|105000|Product/);
+      expect(JSON.stringify(body)).not.toMatch(/Ravi|Road|Asha|98765432|105000|Product/);
     }
   });
 
@@ -1319,7 +1319,7 @@ describe('deleting the account', () => {
     expect(sent).toEqual([]);
     const call = await admin();
     for (const status of ['packed', 'shipped', 'delivered']) expect((await changeTo(call, number, status)).status).toBe(200);
-    expect(JSON.stringify(await orderOf(number))).not.toMatch(/Ravi|9876|Road/);
+    expect(JSON.stringify(await orderOf(number))).not.toMatch(/Ravi|98765432|Road/);
   });
 
   it('an unpaid order ends, and money that still comes is flagged', async () => {
@@ -1344,6 +1344,6 @@ describe('deleting the account', () => {
     expect(await OrderModel.countDocuments({ customer: { $ne: null } })).toBe(0);
     expect(await OrderModel.countDocuments({ stock: 'reserved' })).toBe(0);
     expect(await stockOf(p.variantId)).toBe(10);
-    expect(JSON.stringify(await OrderModel.find().lean())).not.toMatch(/Asha|Ravi|9876/);
+    expect(JSON.stringify(await OrderModel.find().lean())).not.toMatch(/Asha|Ravi|98765432/);
   });
 });

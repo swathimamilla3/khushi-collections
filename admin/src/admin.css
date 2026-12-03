@@ -1,0 +1,15 @@
+@import '@shared/styles.css';
+
+/* The admin keeps its own look when the store's changes. */
+:root {
+  --color-gold: #dbb37c;
+  --color-gold-deep: #a67c3d;
+  --color-brown: #8c6246;
+  --color-button: #452e20;
+  --color-dark: #2d241e;
+  --color-footer: #26180f;
+  --color-cream: #fcfaf7;
+  --color-line: #eadecb;
+  --color-muted: #6b5647;
+  --color-success: #1d6b3a;
+}

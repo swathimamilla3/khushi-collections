@@ -6,7 +6,6 @@ import { clientKey } from '../rate-limit/rate-limit.js';
 import {
   confirmNewsletter,
   listAdminSubscribers,
-  streamSubscribersCsv,
   subscribeNewsletter,
   unsubscribeNewsletter,
 } from './newsletter.service.js';
@@ -35,10 +34,6 @@ export function adminNewsletterRoutes(): Router {
 
   router.get('/', async (req, res) => {
     res.json(await listAdminSubscribers(req.query));
-  });
-
-  router.get('/export', async (req, res) => {
-    await streamSubscribersCsv(req.query, res);
   });
 
   return router;

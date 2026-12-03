@@ -163,6 +163,7 @@ export interface AdminFaqListResponse {
   items: AdminFaqItem[];
 }
 
+export const SUBSCRIBER_LABELS: Record<SubscriberStatus, string> = { pending: 'Not confirmed', subscribed: 'Subscribed', unsubscribed: 'Unsubscribed' };
 export type SubscriberStatus = 'pending' | 'subscribed' | 'unsubscribed';
 
 export interface AdminSubscriberItem {
@@ -171,15 +172,6 @@ export interface AdminSubscriberItem {
   status: SubscriberStatus;
   subscribedAt: string | null;
   createdAt: string | null;
-  updatedAt: string | null;
-}
-
-export interface AdminSubscriberListResponse {
-  items: AdminSubscriberItem[];
-  page: number;
-  pageSize: number;
-  total: number;
-  pageCount: number;
 }
 
 function readImage(raw: unknown): HomeImage {
@@ -352,7 +344,7 @@ function readFaq(raw: unknown): AdminFaqItem {
   };
 }
 
-function readSubscriber(raw: unknown): AdminSubscriberItem {
+export function parseSubscriber(raw: unknown): AdminSubscriberItem {
   const r = new Reader(raw);
   const status = r.string('status');
   if (status !== 'pending' && status !== 'subscribed' && status !== 'unsubscribed') {
@@ -364,7 +356,6 @@ function readSubscriber(raw: unknown): AdminSubscriberItem {
     status,
     subscribedAt: r.nullable('subscribedAt', asString),
     createdAt: r.nullable('createdAt', asString),
-    updatedAt: r.nullable('updatedAt', asString),
   };
 }
 
@@ -479,8 +470,8 @@ export async function updateAdminBlog(
   });
 }
 
-export async function deleteAdminBlog(id: string): Promise<void> {
-  return apiRequest(`/admin/content/blogs/${encodeURIComponent(id)}`, noContent, { method: 'DELETE' });
+export async function deleteAdminBlog(id: string, revision: number): Promise<void> {
+  return apiRequest(`/admin/content/blogs/${encodeURIComponent(id)}?revision=${revision}`, noContent, { method: 'DELETE' });
 }
 
 export async function listAdminFaqs(params: {
@@ -525,38 +516,6 @@ export async function updateAdminFaq(
   });
 }
 
-export async function deleteAdminFaq(id: string): Promise<void> {
-  return apiRequest(`/admin/content/faqs/${encodeURIComponent(id)}`, noContent, { method: 'DELETE' });
-}
-
-export async function listAdminSubscribers(params: {
-  status?: SubscriberStatus;
-  search?: string;
-  page?: number;
-  pageSize?: number;
-} = {}): Promise<AdminSubscriberListResponse> {
-  const qs = new URLSearchParams();
-  if (params.status) qs.set('status', params.status);
-  if (params.search?.trim()) qs.set('search', params.search.trim());
-  if (params.page) qs.set('page', String(params.page));
-  if (params.pageSize) qs.set('pageSize', String(params.pageSize));
-  const suffix = qs.toString() ? `?${qs.toString()}` : '';
-  return apiRequest(`/admin/newsletter${suffix}`, (raw) => {
-    const r = new Reader(raw);
-    return {
-      items: r.list('items', readSubscriber),
-      page: r.number('page'),
-      pageSize: r.number('pageSize'),
-      total: r.number('total'),
-      pageCount: r.number('pageCount'),
-    };
-  });
-}
-
-export function subscriberExportUrl(params: { status?: SubscriberStatus; search?: string } = {}): string {
-  const qs = new URLSearchParams();
-  if (params.status) qs.set('status', params.status);
-  if (params.search?.trim()) qs.set('search', params.search.trim());
-  const suffix = qs.toString() ? `?${qs.toString()}` : '';
-  return `/api/v1/admin/newsletter/export${suffix}`;
+export async function deleteAdminFaq(id: string, revision: number): Promise<void> {
+  return apiRequest(`/admin/content/faqs/${encodeURIComponent(id)}?revision=${revision}`, noContent, { method: 'DELETE' });
 }

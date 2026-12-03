@@ -146,7 +146,7 @@ export function FaqsContentPage() {
   async function confirmDelete() {
     if (!deleteTarget) return;
     try {
-      await deleteAdminFaq(deleteTarget.id);
+      await deleteAdminFaq(deleteTarget.id, deleteTarget.revision);
       if (form?.id === deleteTarget.id) {
         markClean();
         setForm(null);
@@ -155,8 +155,9 @@ export function FaqsContentPage() {
       setNotice('FAQ deleted.');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not delete FAQ');
       setDeleteTarget(null);
+      await load();
+      setError(err instanceof Error ? err.message : 'Could not delete FAQ');
     }
   }
 

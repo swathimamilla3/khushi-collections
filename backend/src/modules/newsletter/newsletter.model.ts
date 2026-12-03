@@ -1,6 +1,7 @@
 import { model, Schema, type Types } from 'mongoose';
 
-export type SubscriberStatus = 'pending' | 'subscribed' | 'unsubscribed';
+export const SUBSCRIBER_STATUSES = ['pending', 'subscribed', 'unsubscribed'] as const;
+export type SubscriberStatus = (typeof SUBSCRIBER_STATUSES)[number];
 
 export interface NewsletterSubscriber {
   _id: Types.ObjectId;
@@ -14,7 +15,7 @@ export interface NewsletterSubscriber {
 const schema = new Schema<NewsletterSubscriber>(
   {
     email: { type: String, required: true },
-    status: { type: String, enum: ['pending', 'subscribed', 'unsubscribed'], required: true, default: 'pending' },
+    status: { type: String, enum: SUBSCRIBER_STATUSES, required: true, default: 'pending' },
     confirmTokenHash: { type: String, default: null },
     confirmExpiresAt: { type: Date, default: null },
     subscribedAt: { type: Date, default: null },
@@ -24,6 +25,8 @@ const schema = new Schema<NewsletterSubscriber>(
 
 schema.index({ email: 1 }, { unique: true });
 schema.index({ confirmTokenHash: 1 });
+schema.index({ createdAt: -1, _id: -1 });
+schema.index({ status: 1, createdAt: -1, _id: -1 });
 
 export const NewsletterSubscriberModel = model('NewsletterSubscriber', schema);
 

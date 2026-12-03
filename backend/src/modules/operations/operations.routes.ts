@@ -3,6 +3,7 @@ import type { Config } from '../../config/config.js';
 import { audit } from '../audit/audit.js';
 import { noStore, requireAdmin, requireRole, signedInAdmin } from '../auth/guards.js';
 import type { Mailer } from '../email/mailer.js';
+import { SUBSCRIBER_HEAD, subscriberExport, subscriberRows } from '../newsletter/newsletter.service.js';
 import { enforce, HOUR } from '../rate-limit/rate-limit.js';
 import { auditLog } from './audit-log.js';
 import { sendCsv } from './csv.js';
@@ -64,6 +65,12 @@ export function operationsRoutes(config: Config, mailer: Mailer): Router {
     await exportLimit(res);
     await audit(null, admin(res), 'export.transactions', null, details);
     await sendCsv(res, 'transactions', TRANSACTION_HEAD, transactionRows(req.query));
+  });
+  router.get('/exports/newsletter', superAdmin, async (req, res) => {
+    const details = subscriberExport(req.query);
+    await exportLimit(res);
+    await audit(null, admin(res), 'export.newsletter', null, details);
+    await sendCsv(res, 'newsletter', SUBSCRIBER_HEAD, subscriberRows(req.query));
   });
   return router;
 }

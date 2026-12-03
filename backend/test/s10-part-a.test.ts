@@ -8,7 +8,8 @@ import { hashPassword } from '../src/modules/admins/password.js';
 import { MediaAssetModel } from '../src/modules/media/media.model.js';
 import { createLocalStorage } from '../src/modules/media/storage.js';
 import { NewsletterSubscriberModel } from '../src/modules/newsletter/newsletter.model.js';
-import { formatCsvCell } from '../src/modules/newsletter/newsletter.service.js';
+import { AuditModel } from '../src/modules/audit/audit.js';
+import { cell } from '../src/modules/operations/csv.js';
 import { testApp } from './helpers.js';
 import { useDatabase } from './with-database.js';
 
@@ -246,6 +247,18 @@ describe('S10 Part A: Admin CMS & Newsletter Export', () => {
       .delete(`/api/v1/admin/content/blogs/${blogBody.id}`)
       .set('Cookie', cookie)
       .set('X-CSRF-Token', csrf)
+      .expect(400);
+
+    await request(app)
+      .delete(`/api/v1/admin/content/blogs/${blogBody.id}?revision=0`)
+      .set('Cookie', cookie)
+      .set('X-CSRF-Token', csrf)
+      .expect(409);
+
+    await request(app)
+      .delete(`/api/v1/admin/content/blogs/${blogBody.id}?revision=1`)
+      .set('Cookie', cookie)
+      .set('X-CSRF-Token', csrf)
       .expect(204);
 
     const faq = await request(app)
@@ -285,6 +298,18 @@ describe('S10 Part A: Admin CMS & Newsletter Export', () => {
       .delete(`/api/v1/admin/content/faqs/${faqBody.id}`)
       .set('Cookie', cookie)
       .set('X-CSRF-Token', csrf)
+      .expect(400);
+
+    await request(app)
+      .delete(`/api/v1/admin/content/faqs/${faqBody.id}?revision=0`)
+      .set('Cookie', cookie)
+      .set('X-CSRF-Token', csrf)
+      .expect(409);
+
+    await request(app)
+      .delete(`/api/v1/admin/content/faqs/${faqBody.id}?revision=1`)
+      .set('Cookie', cookie)
+      .set('X-CSRF-Token', csrf)
       .expect(204);
   });
 
@@ -297,12 +322,12 @@ describe('S10 Part A: Admin CMS & Newsletter Export', () => {
       { email: '=CMD("calc")@example.com', status: 'pending' },
     ]);
 
-    expect(formatCsvCell('=SUM(A1:A2)')).toBe("'=SUM(A1:A2)");
-    expect(formatCsvCell('+1234')).toBe("'+1234");
-    expect(formatCsvCell('-1234')).toBe("'-1234");
-    expect(formatCsvCell('@evil')).toBe("'@evil");
-    expect(formatCsvCell('\t=evil')).toBe("'\t=evil");
-    expect(formatCsvCell(' =evil')).toBe("' =evil");
+    expect(cell('=SUM(A1:A2)')).toBe(`"'=SUM(A1:A2)"`);
+    expect(cell('+1234')).toBe(`"'+1234"`);
+    expect(cell('-1234')).toBe(`"'-1234"`);
+    expect(cell('@evil')).toBe(`"'@evil"`);
+    expect(cell('\t=evil')).toBe(`"'\t=evil"`);
+    expect(cell(' =evil')).toBe(`"' =evil"`);
 
     const listRes = await request(app)
       .get('/api/v1/admin/newsletter?status=subscribed')
@@ -312,13 +337,33 @@ describe('S10 Part A: Admin CMS & Newsletter Export', () => {
     expect(listBody.items).toHaveLength(1);
     expect(listBody.items[0]?.email).toBe('safe@example.com');
 
-    const csvRes = await request(app)
-      .get('/api/v1/admin/newsletter/export')
-      .set('Cookie', cookie)
-      .expect(200);
+    const csv = (query = '') => request(app).get(`/api/v1/admin/exports/newsletter${query}`).set('Cookie', cookie);
+    const refused = await csv().expect(403);
+    expect(refused.text).not.toContain('@');
+    expect(await AuditModel.countDocuments({ action: 'export.newsletter' })).toBe(0);
+    await request(app).get('/api/v1/admin/newsletter/export').set('Cookie', cookie).expect(404);
+
+    await AdminModel.updateOne({}, { role: 'super-admin' });
+    const csvRes = await csv('?q=SAFE@example.com').expect(200);
     expect(csvRes.headers['content-type']).toContain('text/csv');
-    expect(csvRes.text).toContain('email,status,subscribedAt,createdAt');
-    expect(csvRes.text).toContain('"\'=CMD(""calc"")@example.com"');
-    expect(csvRes.text).toContain('safe@example.com,subscribed');
+    expect(csvRes.text).toContain('"Email","Status","Confirmed (India)","Created (India)"');
+    expect(csvRes.text).toContain('"safe@example.com","subscribed"');
+    expect(csvRes.text).not.toContain('CMD');
+    expect((await csv().expect(200)).text).toContain(`"'=CMD(""calc"")@example.com"`);
+    const log = await AuditModel.find({ action: 'export.newsletter' }).sort({ _id: 1 }).lean();
+    expect(log.map((e) => e.details.searched)).toEqual([true, false]);
+    expect(JSON.stringify(log)).not.toContain('safe@');
+  });
+
+  it('an error in the middle of the export ends the download instead of completing it', async () => {
+    const app = testApp({ RATE_LIMIT_MAX: '100000' });
+    const { cookie } = await signIn(app);
+    await AdminModel.updateOne({}, { role: 'super-admin' });
+    await NewsletterSubscriberModel.insertMany(
+      Array.from({ length: 500 }, (_, i) => ({ email: `p${i}@example.com`, status: 'pending', createdAt: new Date(2026, 0, 1, 0, 0, 500 - i) })),
+    );
+    // A row that cannot be written, far behind the first.
+    await NewsletterSubscriberModel.collection.updateOne({ email: 'p450@example.com' }, { $set: { subscribedAt: 'broken' } });
+    await expect(request(app).get('/api/v1/admin/exports/newsletter').set('Cookie', cookie)).rejects.toThrow(/aborted|hang up/);
   });
 });

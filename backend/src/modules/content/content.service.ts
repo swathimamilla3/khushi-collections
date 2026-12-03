@@ -595,10 +595,16 @@ export async function updateAdminBlog(
   return toAdminBlogDto(updated);
 }
 
-export async function deleteAdminBlog(rawId: unknown, storage?: StorageAdapter, logger?: Logger) {
+const deleteInput = z.object({ revision: z.coerce.number().int().min(0) });
+
+export async function deleteAdminBlog(rawId: unknown, query: unknown, storage?: StorageAdapter, logger?: Logger) {
   const id = requireId(rawId, 'BLOG_NOT_FOUND', 'This article does not exist');
-  const deleted = await BlogModel.findByIdAndDelete(id).lean();
-  if (!deleted) throw new AppError(404, 'BLOG_NOT_FOUND', 'This article does not exist');
+  const { revision } = validate(deleteInput, query);
+  const deleted = await BlogModel.findOneAndDelete({ _id: id, revision: revision }).lean();
+  if (!deleted) {
+    if (!(await BlogModel.exists({ _id: id }))) throw new AppError(404, 'BLOG_NOT_FOUND', 'This article does not exist');
+    throw new AppError(409, 'CONFLICT', 'This blog post was changed by someone else. Reload and try again.');
+  }
   if (storage && deleted.coverImagePublicId) {
     await removeUnreferencedMedia(storage, [deleted.coverImagePublicId], logger);
   }
@@ -687,8 +693,12 @@ export async function updateAdminFaq(rawId: unknown, input: unknown) {
   return toAdminFaqDto(updated);
 }
 
-export async function deleteAdminFaq(rawId: unknown) {
+export async function deleteAdminFaq(rawId: unknown, query: unknown) {
   const id = requireId(rawId, 'FAQ_NOT_FOUND', 'This FAQ does not exist');
-  const deleted = await FaqModel.findByIdAndDelete(id).lean();
-  if (!deleted) throw new AppError(404, 'FAQ_NOT_FOUND', 'This FAQ does not exist');
+  const { revision } = validate(deleteInput, query);
+  const deleted = await FaqModel.findOneAndDelete({ _id: id, revision: revision }).lean();
+  if (!deleted) {
+    if (!(await FaqModel.exists({ _id: id }))) throw new AppError(404, 'FAQ_NOT_FOUND', 'This FAQ does not exist');
+    throw new AppError(409, 'CONFLICT', 'This FAQ was changed by someone else. Reload and try again.');
+  }
 }

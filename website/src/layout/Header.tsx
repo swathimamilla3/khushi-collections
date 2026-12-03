@@ -31,8 +31,10 @@ export function Header({ data }: { data: StoreData }) {
         </IconButton>
         <Link to={paths.home} className="group flex min-h-11 min-w-0 flex-1 items-center gap-2.5 font-heading text-[clamp(0.75rem,0.1rem+3.3vw,1.125rem)] leading-tight font-semibold max-sm:tracking-tight lg:max-w-80 lg:flex-none lg:text-2xl">
           <img
-            src="/images/brand-logo.jpg"
+            src="/images/brand-logo.webp"
             alt=""
+            width={160}
+            height={160}
             className="h-9 w-9 shrink-0 rounded-full border border-gold/50 object-cover shadow-sm transition-transform duration-300 group-hover:scale-105 sm:h-10 sm:w-10"
           />
           {/* Two lines on phones, where the icons leave little room. */}

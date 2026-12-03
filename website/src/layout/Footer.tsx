@@ -31,8 +31,10 @@ export function Footer({ data }: { data: StoreData }) {
         <div>
           <div className="flex items-center gap-3">
             <img
-              src="/images/brand-logo.jpg"
+              src="/images/brand-logo.webp"
               alt=""
+              width={160}
+              height={160}
               className="h-11 w-11 shrink-0 rounded-full border border-gold/60 object-cover shadow-md"
             />
             <p className="font-heading text-2xl font-semibold text-gold">

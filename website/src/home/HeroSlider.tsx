@@ -25,7 +25,7 @@ function subscribeVisibility(changed: () => void) {
   return () => document.removeEventListener('visibilitychange', changed);
 }
 
-const control = 'border border-white/60 bg-footer/70 text-white hover:bg-footer';
+const control = 'border border-white/60 bg-footer/85 text-white hover:bg-footer';
 
 export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
   // A slide is asked for (wanted), then shown once its picture is there. The one before stays underneath.
@@ -150,7 +150,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
               <SafeImage src={slide.background.url} alt={slide.background.alt} priority={i === 0} eager onLoaded={() => settle(i)} onFail={() => settle(i)} className="absolute inset-0 size-full object-cover" />
             )}
             {/* Dark enough for white text over any picture. */}
-            <div aria-hidden className="absolute inset-0 bg-footer/75" />
+            <div aria-hidden className="absolute inset-0 bg-footer/85" />
             <div className="page-container relative grid items-center gap-8 pt-12 pb-24 lg:grid-cols-[1.2fr_1fr]">
               <div className="min-w-0 wrap-anywhere">
                 {slide.tagline && <p className="eyebrow text-gold">{slide.tagline}</p>}

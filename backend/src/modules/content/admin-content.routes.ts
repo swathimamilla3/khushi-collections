@@ -73,7 +73,7 @@ export function adminContentRoutes(storage?: StorageAdapter, logger?: Logger): R
   });
 
   router.delete('/blogs/:id', async (req, res) => {
-    await deleteAdminBlog(req.params.id, storage, logger);
+    await deleteAdminBlog(req.params.id, req.query, storage, logger);
     await record(res, 'blog.delete', req.params.id);
     res.status(204).end();
   });
@@ -95,7 +95,7 @@ export function adminContentRoutes(storage?: StorageAdapter, logger?: Logger): R
   });
 
   router.delete('/faqs/:id', async (req, res) => {
-    await deleteAdminFaq(req.params.id);
+    await deleteAdminFaq(req.params.id, req.query);
     await record(res, 'faq.delete', req.params.id);
     res.status(204).end();
   });

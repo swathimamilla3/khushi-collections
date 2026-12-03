@@ -209,7 +209,7 @@ it('manages policy pages, blogs, FAQs, and newsletter CSV export', async () => {
   await user.click(screen.getByRole('button', { name: 'Save FAQ' }));
   await waitFor(() => expect(calls.some((c) => c.key === 'POST /admin/content/faqs')).toBe(true));
 
-  replies['GET /admin/newsletter'] = () =>
+  replies['GET /admin/newsletter?'] = () =>
     Response.json({
       items: [
         {
@@ -229,6 +229,5 @@ it('manages policy pages, blogs, FAQs, and newsletter CSV export', async () => {
 
   open('/newsletter');
   expect(await screen.findByText('patron@test.local')).toBeTruthy();
-  const exportLink = screen.getByRole('link', { name: 'Export CSV' });
-  expect(exportLink.getAttribute('href')).toBe('/api/v1/admin/newsletter/export');
+  expect(screen.getByRole('button', { name: 'Export CSV' })).toBeTruthy();
 });

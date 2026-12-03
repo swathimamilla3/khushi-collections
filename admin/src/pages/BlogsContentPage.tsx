@@ -166,7 +166,7 @@ export function BlogsContentPage() {
   async function confirmDelete() {
     if (!deleteTarget) return;
     try {
-      await deleteAdminBlog(deleteTarget.id);
+      await deleteAdminBlog(deleteTarget.id, deleteTarget.revision);
       if (form?.id === deleteTarget.id) {
         markClean();
         setForm(null);
@@ -175,8 +175,9 @@ export function BlogsContentPage() {
       setNotice('Blog post deleted.');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not delete blog post');
       setDeleteTarget(null);
+      await load();
+      setError(err instanceof Error ? err.message : 'Could not delete blog post');
     }
   }
 

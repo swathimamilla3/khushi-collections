@@ -8,6 +8,7 @@ import { CustomerModel } from '../customers/customer.model.js';
 import { onCustomerDeletion } from '../customers/customer.service.js';
 import type { Mailer } from '../email/mailer.js';
 import { enforce, HOUR } from '../rate-limit/rate-limit.js';
+import { contains, escapeRegex } from '../operations/query.js';
 import { multilineText, requiredText, text } from '../../validation/text.js';
 import { TICKET_STATUSES, TicketModel } from './ticket.model.js';
 
@@ -119,13 +120,10 @@ export async function listAdminTickets(query: unknown = {}) {
   const filter: Record<string, unknown> = {};
   if (q.status) filter.status = q.status;
   if (q.search) {
-    const escaped = q.search.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
-    filter.$or = [
-      { ticketNumber: { $regex: escaped, $options: 'i' } },
-      { name: { $regex: escaped, $options: 'i' } },
-      { email: { $regex: escaped, $options: 'i' } },
-      { subject: { $regex: escaped, $options: 'i' } },
-    ];
+    // A number or an address is found through its index; words need a look at all tickets.
+    if (/^tkt-[0-9a-f]{8}$/i.test(q.search)) filter.ticketNumber = q.search.toUpperCase();
+    else if (q.search.includes('@')) filter.email = { $regex: `^${escapeRegex(q.search.toLowerCase())}` };
+    else filter.$or = [{ name: contains(q.search) }, { subject: contains(q.search) }, { ticketNumber: contains(q.search) }, { email: contains(q.search) }];
   }
 
   const [items, total] = await Promise.all([

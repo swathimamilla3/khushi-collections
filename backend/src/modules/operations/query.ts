@@ -30,7 +30,8 @@ export function between({ from, to }: { from?: string | undefined; to?: string |
   return { ...(from ? { $gte: startOf(from) } : {}), ...(to ? { $lt: endOf(to) } : {}) };
 }
 
-export const contains = (text: string) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+export const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const contains = (text: string) => new RegExp(escapeRegex(text), 'i');
 
 /** The phone as it is stored, when the text is one. */
 export function phoneIn(text: string): string | null {
