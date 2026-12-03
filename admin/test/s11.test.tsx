@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { routes } from '../src/routes';
+import './pages';
 
 const adminSession = () =>
   Response.json({

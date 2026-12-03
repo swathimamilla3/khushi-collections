@@ -1,7 +1,13 @@
+import { lazy } from 'react';
 import type { RouteObject } from 'react-router';
-import { CouponsPage } from './CouponsPage';
-import { AddOnFeesPage, GeneralSettingsPage, PaymentsPage, ServiceCitiesPage, TaxPage } from './settings';
-import { ShippingPage } from './ShippingPage';
+
+const CouponsPage = lazy(async () => ({ default: (await import('./CouponsPage')).CouponsPage }));
+const AddOnFeesPage = lazy(async () => ({ default: (await import('./settings')).AddOnFeesPage }));
+const GeneralSettingsPage = lazy(async () => ({ default: (await import('./settings')).GeneralSettingsPage }));
+const PaymentsPage = lazy(async () => ({ default: (await import('./settings')).PaymentsPage }));
+const ServiceCitiesPage = lazy(async () => ({ default: (await import('./settings')).ServiceCitiesPage }));
+const TaxPage = lazy(async () => ({ default: (await import('./settings')).TaxPage }));
+const ShippingPage = lazy(async () => ({ default: (await import('./ShippingPage')).ShippingPage }));
 
 /** Keys keep two pages of the same kind from sharing what was typed. */
 export const storeRoutes: RouteObject[] = [

@@ -1,8 +1,15 @@
+import { lazy } from 'react';
 import type { RouteObject } from 'react-router';
-import { DashboardPage } from './DashboardPage';
-import { AuditLogPage, MissedBookingsPage, OrdersPage, TransactionsPage } from './lists';
-import { InvoicePage, OrderPage } from './OrderPage';
-import { AdministratorsPage, CustomersPage } from './people';
+
+const DashboardPage = lazy(async () => ({ default: (await import('./DashboardPage')).DashboardPage }));
+const AuditLogPage = lazy(async () => ({ default: (await import('./lists')).AuditLogPage }));
+const MissedBookingsPage = lazy(async () => ({ default: (await import('./lists')).MissedBookingsPage }));
+const OrdersPage = lazy(async () => ({ default: (await import('./lists')).OrdersPage }));
+const TransactionsPage = lazy(async () => ({ default: (await import('./lists')).TransactionsPage }));
+const InvoicePage = lazy(async () => ({ default: (await import('./OrderPage')).InvoicePage }));
+const OrderPage = lazy(async () => ({ default: (await import('./OrderPage')).OrderPage }));
+const AdministratorsPage = lazy(async () => ({ default: (await import('./people')).AdministratorsPage }));
+const CustomersPage = lazy(async () => ({ default: (await import('./people')).CustomersPage }));
 
 /** Keys keep two pages of the same kind from sharing what was typed. */
 export const operationsRoutes: RouteObject[] = [

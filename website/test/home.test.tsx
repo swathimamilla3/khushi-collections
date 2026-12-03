@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Slide } from '../src/api/home';
 import { HeroSlider } from '../src/home/HeroSlider';
 import { routes } from '../src/routes';
+import './pages';
 
 const slide = (n: number, extra: Partial<Slide> = {}): Slide => ({
   tagline: '', headline: `Headline ${n}`, text: '', background: { url: `/bg${n}.svg`, alt: `Picture ${n}` }, floating: [], buttons: [], ...extra,

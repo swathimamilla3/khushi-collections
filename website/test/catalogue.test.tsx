@@ -11,6 +11,7 @@ import { PRICE_BANDS, rupeesToPaise } from '../src/catalogue/price-bands';
 import { chooseColour, chooseSize, colourOptions, pickVariant, sizeOptions } from '../src/catalogue/variants';
 import { SearchForm } from '../src/layout/SearchForm';
 import { routes } from '../src/routes';
+import './pages';
 import { bag } from '../src/store/bag';
 import { wishlist } from '../src/store/wishlist';
 

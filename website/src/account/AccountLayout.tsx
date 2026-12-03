@@ -1,10 +1,11 @@
+import { PageLoading } from '@shared/ui/PageLoading';
 import { errorText } from '@shared/api/client';
 import { cx } from '@shared/cx';
 import { Button } from '@shared/ui/Button';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { usePageTitle } from '../page-title';
 import { paths } from '../route-map';
@@ -80,7 +81,9 @@ export function AccountLayout() {
           <SignOut leave={leave} />
         </div>
         <div className="min-w-0">
-          <Outlet context={{ customer, leave } satisfies AccountContext} />
+          <Suspense fallback={<PageLoading />}>
+            <Outlet context={{ customer, leave } satisfies AccountContext} />
+          </Suspense>
         </div>
       </div>
     </div>

@@ -4,6 +4,8 @@ import { errorHandler, notFound } from './http/errors.js';
 import { type FrontendBuilds, frontendRouter } from './http/frontend.js';
 import {
   apiRateLimit,
+  compressed,
+  pageRateLimit,
   bodySizeLimit,
   requestId,
   requestLogger,
@@ -32,6 +34,7 @@ import { newsletterRoutes } from './modules/newsletter/newsletter.routes.js';
 import { createPhoneProof, type PhoneProof } from './modules/phone/phone.js';
 import { publicConfigRoutes } from './modules/public-config/public-config.routes.js';
 import { reviewRoutes } from './modules/reviews/review.routes.js';
+import { pageHandler, seoRoutes } from './modules/seo/seo.routes.js';
 import { settingsRoutes } from './modules/settings/settings.js';
 import { supportRoutes } from './modules/support/ticket.routes.js';
 
@@ -74,6 +77,8 @@ export function createApp({
   app.set('trust proxy', config.trustProxy);
   app.use(requestId, requestLogger(logger), securityHeaders(config));
 
+  app.use(compressed());
+
   // Health checks stay outside the rate limit so monitoring is never throttled.
   app.use('/api/v1/health', healthRoutes(database));
   app.use('/api/v1/payments/webhook', webhookRoutes(gateway, config.bodyLimitBytes));
@@ -105,7 +110,11 @@ export function createApp({
   app.use('/api/v1', catalogueRoutes());
   app.use('/api', notFound);
 
-  if (frontend) app.use(frontendRouter(frontend));
+  const pages = pageRateLimit(config);
+  app.use(seoRoutes(config, pages));
+  if (frontend) {
+    app.use(frontendRouter(frontend, (template) => [pages, pageHandler(config, template, () => database.isReady())]));
+  }
   app.use(notFound);
   app.use(errorHandler);
   return app;

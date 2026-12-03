@@ -12,6 +12,7 @@ import { showPhone, tenDigits } from '../src/account/phone';
 import { useWindow } from '../src/account/window-context';
 import { Layout } from '../src/layout/Layout';
 import { routes } from '../src/routes';
+import './pages';
 
 const firebase = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock('../src/account/firebase', () => ({ sendFirebaseCode: firebase.send }));

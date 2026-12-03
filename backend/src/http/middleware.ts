@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import compression from 'compression';
 import type { RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
@@ -87,6 +88,27 @@ export function apiRateLimit(config: Config): RequestHandler {
       next(new AppError(429, 'RATE_LIMITED', 'Too many requests, please try again later'));
     },
   });
+}
+
+/** Pages read the database too. Files do not count. */
+export function pageRateLimit(config: Config): RequestHandler {
+  return rateLimit({
+    windowMs: config.rateLimit.windowMs,
+    limit: config.rateLimit.max,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    validate: { xForwardedForHeader: false },
+    handler: (_req, res) => {
+      res.status(429).type('text/plain').send('Too many requests. Please try again later.');
+    },
+  });
+}
+
+/** Answers about one person stay as they are: a compressed length could tell what is in them. */
+const PERSONAL = /^\/api\/v1\/(auth|account|admin|cart|wishlist|checkout|orders)(\/|$)/;
+
+export function compressed(): RequestHandler {
+  return compression({ filter: (req, res) => !PERSONAL.test(req.originalUrl.split('?')[0] ?? '') && compression.filter(req, res) });
 }
 
 const MAX_DISCARDED_BYTES = 8 * 1024 * 1024;

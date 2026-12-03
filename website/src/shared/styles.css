@@ -166,7 +166,7 @@
 
 @keyframes reveal {
   from {
-    opacity: 0.45;
+    /* Not the opacity: a card that is half in view stays as it is until someone scrolls. */
     transform: translateY(1.75rem) scale(0.985);
   }
 }

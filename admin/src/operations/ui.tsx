@@ -72,7 +72,9 @@ export interface Column<T> {
 export function Table<T>({ label, columns, rows, keyOf }: { label: string; columns: readonly Column<T>[]; rows: readonly T[]; keyOf: (row: T) => string }) {
   return (
     // Wide tables scroll by themselves, never the page. Relative keeps what is hidden visually inside.
-    <div className="relative overflow-x-auto rounded-3xl border border-admin-line bg-white">
+    // Focusable, so that the keyboard can scroll it.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <div role="region" aria-label={`${label} table`} tabIndex={0} className="relative overflow-x-auto rounded-3xl border border-admin-line bg-white">
       <table aria-label={label} className="w-full min-w-max text-left text-sm">
         <thead className="border-b border-admin-line bg-admin-page">
           <tr>

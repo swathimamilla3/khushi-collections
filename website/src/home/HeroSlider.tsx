@@ -174,7 +174,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                       className={cx('aspect-3/4 w-36 overflow-hidden rounded-card border-4 border-white/20 shadow-soft xl:w-44', n % 2 === 1 && 'translate-y-8')}
                     >
                       {/* Lazy, because phones never show it. */}
-                      <SafeImage src={picture.url} alt={picture.alt} className="size-full object-cover" />
+                      <SafeImage src={picture.url} alt={picture.alt} sizes="25vw" className="size-full object-cover" />
                     </div>
                   ))}
                 </div>

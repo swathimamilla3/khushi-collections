@@ -135,15 +135,16 @@ export function ProductsPage() {
             )
           ) : (
             <>
+              <h2 className="sr-only">Products</h2>
               <ul
                 className={cx(
                   'grid grid-cols-1 gap-5 min-[26rem]:grid-cols-2 xl:grid-cols-3',
                   isPlaceholderData && 'opacity-60',
                 )}
               >
-                {data.items.map((product) => (
+                {data.items.map((product, index) => (
                   <li key={product.id}>
-                    <ProductCard product={toCard(product, currency)} />
+                    <ProductCard product={toCard(product, currency)} priority={index === 0} />
                   </li>
                 ))}
               </ul>

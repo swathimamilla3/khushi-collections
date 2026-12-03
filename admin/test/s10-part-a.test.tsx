@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { routes } from '../src/routes';
+import './pages';
 
 const adminSession = () =>
   Response.json({
@@ -95,7 +96,7 @@ it('edits the social feed, product rows, prices, story steps and second buttons'
     return Response.json({ ...(body as object), sections: { ...start.sections, ...(body as object) }, revision: 9 });
   };
   open('/content/home');
-  fireEvent.click(await screen.findByRole('button', { name: 'Move picture 1 down' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Move down picture 1' }));
   fireEvent.change(screen.getByLabelText('Link of picture 1'), { target: { value: 'https://example.com/post' } });
   fireEvent.change(screen.getByLabelText('Trending: title'), { target: { value: 'Loved now' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add Price' }));

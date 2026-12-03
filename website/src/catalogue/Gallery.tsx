@@ -35,7 +35,7 @@ export function Gallery({ name, images, initialUrl, videoUrl }: Props) {
           </video>
         ) : (
           <>
-            <SafeImage key={image?.url} src={image?.url} alt={alt} eager onFail={() => setFailedUrl(image?.url ?? null)} className="size-full object-cover" />
+            <SafeImage key={image?.url} src={image?.url} alt={alt} sizes="(min-width: 64rem) 50vw, 100vw" priority onFail={() => setFailedUrl(image?.url ?? null)} className="size-full object-cover" />
             {image && image.url !== failedUrl && (
               <button
                 type="button"
@@ -68,7 +68,7 @@ export function Gallery({ name, images, initialUrl, videoUrl }: Props) {
                   }}
                   className={cx(thumb, current ? 'border-button' : 'border-line')}
                 >
-                  <SafeImage src={item.url} alt="" className="size-full object-cover" />
+                  <SafeImage src={item.url} alt="" sizes="6rem" className="size-full object-cover" />
                 </button>
               </li>
             );
@@ -108,6 +108,7 @@ export function Gallery({ name, images, initialUrl, videoUrl }: Props) {
           <SafeImage
             src={image?.url}
             alt={alt}
+            sizes={enlarged ? '200vw' : '100vw'}
             eager
             className={enlarged ? 'w-[200%] max-w-none' : 'mx-auto max-h-[64dvh] w-full object-contain'}
           />

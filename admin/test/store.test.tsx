@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../src/routes';
+import './pages';
 import { fromIndia, hundredths, toIndia } from '../src/store/api';
 
 const settings = (extra = {}) => ({

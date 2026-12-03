@@ -1,7 +1,9 @@
 import { usePublicConfig } from '@shared/api/public-config';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { SkipLink } from '@shared/ui/SkipLink';
-import { Outlet, ScrollRestoration } from 'react-router';
+import { PageLoading } from '@shared/ui/PageLoading';
+import { Suspense, useEffect, useRef } from 'react';
+import { Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { SignInProvider } from '../account/SignInProvider';
 import { useFavicon, useStoreData } from '../store-data';
 import { useGuestMerge } from '../store/merge';
@@ -10,10 +12,20 @@ import { Footer } from './Footer';
 import { Header } from './Header';
 import { FloatingSocial } from './social';
 
+/** What the server wrote into the head describes the page it answered with, not the next one. */
+function useOwnHead() {
+  const { pathname, search } = useLocation();
+  const first = useRef(pathname + search);
+  useEffect(() => {
+    if (first.current !== pathname + search) document.querySelectorAll('head [data-page]').forEach((element) => element.remove());
+  }, [pathname, search]);
+}
+
 export function Layout() {
   const data = useStoreData();
   const config = usePublicConfig();
   useFavicon();
+  useOwnHead();
   useTabSync();
   useGuestMerge();
 
@@ -31,7 +43,9 @@ export function Layout() {
               onAction={() => void config.refetch()}
             />
           ) : (
-            <Outlet />
+            <Suspense fallback={<PageLoading />}>
+              <Outlet />
+            </Suspense>
           )}
         </main>
         <FloatingSocial social={data.social} />

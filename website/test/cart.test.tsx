@@ -11,6 +11,7 @@ import { bag, type BagLine } from '../src/store/bag';
 import { clearGuest, guestCoupon, hasGuestData, pending, takeGuestData } from '../src/store/guest';
 import { wishlist } from '../src/store/wishlist';
 import { routes } from '../src/routes';
+import './pages';
 
 const id = (n: number) => String(n).padStart(24, '0');
 const A = { phone: '+919876543210', name: 'Asha', email: '', age: null, gender: null, hasPhoto: false };

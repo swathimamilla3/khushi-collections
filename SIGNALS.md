@@ -941,3 +941,9 @@ Commands and results: clean clone of ef13ef2: ci 0, lint 0, typecheck 0, build 0
 alone fails lint (my new test), fixed in ef13ef2. Chrome on the dev servers (StrictMode): Add coupon, Add method, attributes and
 categories add and edit open, stay, close with Cancel.
 Not done / known problems: one earlier clone run failed in ci (EPERM, my stopped run still held a file); the run above is complete.
+
+>>> S10 | LEAD | PASS | 2026-12-04 04:05
+At f6c7af5 (9569c85, ef13ef2). Gates on a quiet machine: lint, typecheck, build 0; website 370, admin 102, backend 734; 0 vulnerabilities.
+Chrome on dev:local: Add coupon 4 of 4, Add method 3 of 3 open and stay; edit; Escape closes; a method saved through the form stays
+after a reload. The API attacks were made at dcce2fb; no backend file changed since. Not checked by me: the dialogs in a production build.
+That is part of S13. Go on with S12.

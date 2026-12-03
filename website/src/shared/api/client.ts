@@ -28,12 +28,38 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
+let boot: Map<string, unknown> | undefined;
+
+/** What the server put into the page, so that the first screen asks for nothing. Each answer is used once. */
+function takeBoot(path: string): unknown {
+  if (!boot) {
+    boot = new Map();
+    const element = typeof document === 'undefined' ? null : document.getElementById('boot');
+    try {
+      const data: unknown = JSON.parse(element?.textContent ?? '{}');
+      if (isRecord(data)) boot = new Map(Object.entries(data));
+    } catch {
+      // Asked for instead.
+    }
+    element?.remove();
+    // What is asked for later is asked again.
+    setTimeout(() => boot?.clear(), 10_000);
+  }
+  const data = boot.get(path);
+  boot.delete(path);
+  return data;
+}
+
 /** Calls the API. The response is unknown until the caller's parse function accepts it. */
 export async function apiRequest<T>(
   path: string,
   parse: (data: unknown) => T,
   { method = 'GET', body, signal }: RequestOptions = {},
 ): Promise<T> {
+  if (method === 'GET') {
+    const given = takeBoot(path);
+    if (given !== undefined) return parse(given);
+  }
   const file = body instanceof Blob;
   const type = file ? body.type : 'application/json';
   let response: Response;

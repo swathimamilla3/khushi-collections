@@ -3,17 +3,34 @@ import { ErrorState } from '@shared/ui/ErrorState';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { StoreName } from '@shared/ui/StoreName';
 import { useQuery } from '@tanstack/react-query';
-import { homeQuery } from '../api/home';
+import { startTransition, useEffect, useState } from 'react';
+import { type HomeData, homeQuery } from '../api/home';
 import { HeroSlider } from '../home/HeroSlider';
 import { SectionBoundary } from '../home/SectionBoundary';
 import { Categories, Newsletter, PriceStrip, Row, SocialFeed, StorySection, Values } from '../home/sections';
 import { usePageTitle } from '../page-title';
 import { useStoreData } from '../store-data';
 
+let visited = false;
+
+/** Someone who comes new sees the top first; what is below follows without holding up the page. */
+function useLater(): boolean {
+  const [now, setNow] = useState(() => {
+    const [entry] = performance.getEntriesByType?.('navigation') ?? [];
+    // Whoever comes back is taken to where they were, so everything must be there.
+    return visited || !(entry && 'type' in entry && entry.type === 'navigate');
+  });
+  useEffect(() => {
+    visited = true;
+    startTransition(() => setNow(true));
+  }, []);
+  return now;
+}
+
 export function HomePage() {
   usePageTitle();
   const { data, isError, isFetching, refetch } = useQuery(homeQuery);
-  const { subscribe } = useStoreData();
+  const later = useLater();
   const retry = { retry: () => void refetch(), retrying: isFetching };
 
   if (!data) {
@@ -57,12 +74,21 @@ export function HomePage() {
           <Categories data={data.categories} {...retry} />
         </SectionBoundary>
       )}
+      {!hasGoods && <EmptyState title="Our collection is on its way" message="Please visit again soon." />}
+      {later && <Below data={data} {...retry} />}
+    </>
+  );
+}
+
+function Below({ data, ...retry }: { data: HomeData; retry: () => void; retrying: boolean }) {
+  const { subscribe } = useStoreData();
+  return (
+    <>
       {data.rows.map((row) => (
         <SectionBoundary key={row.flag}>
           <Row data={row} {...retry} />
         </SectionBoundary>
       ))}
-      {!hasGoods && <EmptyState title="Our collection is on its way" message="Please visit again soon." />}
       {data.story && (
         <SectionBoundary>
           <StorySection data={data.story} />

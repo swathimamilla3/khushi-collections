@@ -15,11 +15,11 @@ export interface ProductCardData {
   inStock: boolean;
 }
 
-export function ProductCard({ product }: { product: ProductCardData }) {
+export function ProductCard({ product, priority = false }: { product: ProductCardData; priority?: boolean }) {
   return (
     <article className="reveal relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-white shadow-soft">
       <div className="relative aspect-3/4 bg-line">
-        <SafeImage src={product.imageUrl} alt="" className="size-full object-cover" />
+        <SafeImage src={product.imageUrl} alt="" priority={priority} sizes="(min-width: 64rem) 25vw, (min-width: 40rem) 50vw, 100vw" className="size-full object-cover" />
         <div className="absolute top-4 left-4 flex max-w-[80%] flex-wrap gap-1">
           {!product.inStock && <Badge tone="dark">Out of stock</Badge>}
           {product.badges?.map((badge) => <Badge key={badge}>{badge}</Badge>)}

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openProviderWindow } from '../src/checkout/provider-window';
 import { clearGuest } from '../src/store/guest';
 import { routes } from '../src/routes';
+import './pages';
 
 const NUMBER = 'AAAA-BBBB-CCCC';
 const A = { phone: '+919876543210', name: 'Asha', email: 'a@example.com', age: null, gender: null, hasPhoto: false };

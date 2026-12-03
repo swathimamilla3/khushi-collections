@@ -11,13 +11,13 @@ export function Breadcrumb({ items }: { items: readonly Crumb[] }) {
       <ol className="flex flex-wrap gap-x-2 text-sm text-muted">
         {items.map((item, index) => (
           <li key={item.label} className="flex min-w-0 gap-2 wrap-anywhere">
-            {index > 0 && <span aria-hidden>/</span>}
+            {index > 0 && <span aria-hidden className="py-1">/</span>}
             {item.href ? (
-              <Link to={item.href} className="underline">
+              <Link to={item.href} className="inline-block py-1 underline">
                 {item.label}
               </Link>
             ) : (
-              <span aria-current="page">{item.label}</span>
+              <span aria-current="page" className="py-1">{item.label}</span>
             )}
           </li>
         ))}

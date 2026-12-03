@@ -18,7 +18,8 @@ type Present<K extends keyof HomeData> = NonNullable<HomeData[K]>;
 
 function Section({ title, link, children }: { title: string; link?: { label: string; href: string }; children: ReactNode }) {
   return (
-    <section className="page-container py-8 md:py-12">
+    // What is not near the screen is laid out when it comes near.
+    <section className="page-container [contain-intrinsic-size:auto_40rem] py-8 [content-visibility:auto] md:py-12">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 className="text-2xl font-semibold wrap-anywhere md:text-3xl">{title}</h2>
         {link && (
@@ -82,7 +83,7 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
             <li key={category.slug}>
               <Link to={categoryPath(category.slug)} className="group block h-full overflow-hidden rounded-card border border-line bg-white shadow-soft">
                 <span className="block aspect-square overflow-hidden bg-line">
-                  <SafeImage src={category.image} alt="" className="size-full object-cover transition-transform group-hover:scale-105" />
+                  <SafeImage src={category.image} alt="" sizes="(min-width: 64rem) 25vw, 50vw" className="size-full object-cover transition-transform group-hover:scale-105" />
                 </span>
                 <span className="block p-4 text-center font-heading font-medium wrap-anywhere">{category.name}</span>
               </Link>
@@ -118,7 +119,7 @@ export function StorySection({ data }: { data: Story }) {
         <div className={cx('grid items-center gap-10', data.image !== null && 'md:grid-cols-2')}>
           {data.image && (
             <div className="aspect-4/3 overflow-hidden rounded-card bg-line">
-              <SafeImage src={data.image.url} alt={data.image.alt} className="size-full object-cover" />
+              <SafeImage src={data.image.url} alt={data.image.alt} sizes="(min-width: 64rem) 50vw, 100vw" className="size-full object-cover" />
             </div>
           )}
           <div className="min-w-0 wrap-anywhere">
@@ -154,7 +155,7 @@ export function SocialFeed({ data }: { data: Present<'social'> }) {
         {data.entries.map((entry, i) => (
           <li key={i}>
             <SmartLink href={entry.href} className="block aspect-square overflow-hidden rounded-3xl bg-line">
-              <SafeImage src={entry.image.url} alt={entry.image.alt} className="size-full object-cover" />
+              <SafeImage src={entry.image.url} alt={entry.image.alt} sizes="(min-width: 64rem) 25vw, 50vw" className="size-full object-cover" />
             </SmartLink>
           </li>
         ))}

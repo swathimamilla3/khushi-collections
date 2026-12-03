@@ -218,8 +218,9 @@ export async function listAdminProducts(query: unknown = {}) {
     match.$and = words.map((word) => ({ searchText: { $regex: escapeRegex(word) } }));
   }
 
-  const pipeline: PipelineStage[] = [
-    { $match: match },
+  // Every product's stock is counted only when it decides what is listed.
+  const stockDecides = q.stock !== undefined || q.sort === 'stock-asc' || q.sort === 'stock-desc';
+  const withStock = [
     {
       $lookup: {
         from: VariantModel.collection.name,
@@ -235,6 +236,7 @@ export async function listAdminProducts(query: unknown = {}) {
       },
     },
   ];
+  const pipeline: PipelineStage[] = [{ $match: match }, ...(stockDecides ? withStock : [])];
 
   if (q.stock === 'out-of-stock') {
     pipeline.push({ $match: { totalStock: 0 } });
@@ -251,6 +253,7 @@ export async function listAdminProducts(query: unknown = {}) {
         { $sort: ADMIN_PRODUCT_SORTS[q.sort] },
         { $skip: (q.page - 1) * q.pageSize },
         { $limit: q.pageSize },
+        ...(stockDecides ? [] : withStock),
         {
           $project: {
             name: 1,

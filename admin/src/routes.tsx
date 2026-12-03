@@ -1,24 +1,26 @@
 import { RouteError } from '@shared/ui/RouteError';
+import { lazy } from 'react';
 import type { RouteObject } from 'react-router';
 import { RequireAdmin } from './layout/RequireAdmin';
 import { operationsRoutes } from './operations/routes';
-import { AboutContentPage } from './pages/AboutContentPage';
-import { AttributesPage } from './pages/AttributesPage';
-import { BlogsContentPage } from './pages/BlogsContentPage';
-import { CategoriesPage } from './pages/CategoriesPage';
-import { FaqsContentPage } from './pages/FaqsContentPage';
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-import { HomeContentPage } from './pages/HomeContentPage';
-import { NewsletterSubscribersPage } from './pages/NewsletterSubscribersPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { ProductEditorPage } from './pages/ProductEditorPage';
-import { ProductsPage } from './pages/ProductsPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
-import { ReviewsPage } from './pages/ReviewsPage';
 import { SignInPage } from './pages/SignInPage';
-import { StaticPagesPage } from './pages/StaticPagesPage';
-import { SupportTicketsPage } from './pages/SupportTicketsPage';
 import { storeRoutes } from './store/routes';
+
+const AboutContentPage = lazy(async () => ({ default: (await import('./pages/AboutContentPage')).AboutContentPage }));
+const AttributesPage = lazy(async () => ({ default: (await import('./pages/AttributesPage')).AttributesPage }));
+const BlogsContentPage = lazy(async () => ({ default: (await import('./pages/BlogsContentPage')).BlogsContentPage }));
+const CategoriesPage = lazy(async () => ({ default: (await import('./pages/CategoriesPage')).CategoriesPage }));
+const FaqsContentPage = lazy(async () => ({ default: (await import('./pages/FaqsContentPage')).FaqsContentPage }));
+const HomeContentPage = lazy(async () => ({ default: (await import('./pages/HomeContentPage')).HomeContentPage }));
+const NewsletterSubscribersPage = lazy(async () => ({ default: (await import('./pages/NewsletterSubscribersPage')).NewsletterSubscribersPage }));
+const ProductEditorPage = lazy(async () => ({ default: (await import('./pages/ProductEditorPage')).ProductEditorPage }));
+const ProductsPage = lazy(async () => ({ default: (await import('./pages/ProductsPage')).ProductsPage }));
+const ReviewsPage = lazy(async () => ({ default: (await import('./pages/ReviewsPage')).ReviewsPage }));
+const StaticPagesPage = lazy(async () => ({ default: (await import('./pages/StaticPagesPage')).StaticPagesPage }));
+const SupportTicketsPage = lazy(async () => ({ default: (await import('./pages/SupportTicketsPage')).SupportTicketsPage }));
 
 export const routes: RouteObject[] = [
   {

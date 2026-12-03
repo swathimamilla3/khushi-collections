@@ -8,6 +8,7 @@ import { Layout } from '../src/layout/Layout';
 import { RouteError } from '@shared/ui/RouteError';
 import { createQueryClient } from '@shared/api/query-client';
 import { routes } from '../src/routes';
+import './pages';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 // One answer for both requests: the config and the session of a signed-in administrator.

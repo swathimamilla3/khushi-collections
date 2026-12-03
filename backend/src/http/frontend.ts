@@ -1,7 +1,7 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import express, { Router } from 'express';
+import express, { type RequestHandler, Router } from 'express';
 import { AppError } from './errors.js';
 
 export interface FrontendBuilds {
@@ -25,7 +25,7 @@ export function assertBuilt(builds: FrontendBuilds): void {
   }
 }
 
-function singlePageApp(dir: string): Router {
+function singlePageApp(dir: string, page: RequestHandler[]): Router {
   const router = Router();
   router.use(
     '/assets',
@@ -40,25 +40,33 @@ function singlePageApp(dir: string): Router {
       next(new AppError(404, 'NOT_FOUND', 'The requested resource does not exist'));
     },
   );
+  // Only with its metadata.
+  router.get('/index.html', page);
   router.use(
     express.static(dir, {
       index: false,
       redirect: false,
-      setHeaders: (res, file) => {
-        res.setHeader('Cache-Control', file.endsWith('.html') ? 'no-store' : 'no-cache');
+      setHeaders: (res) => {
+        // Pictures and icons keep their name when they change.
+        res.setHeader('Cache-Control', 'public, max-age=86400');
       },
     }),
   );
-  router.get('/{*path}', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    res.sendFile('index.html', { root: dir, cacheControl: false });
-  });
+  router.get('/{*path}', page);
   return router;
 }
 
-export function frontendRouter(builds: FrontendBuilds): Router {
+const indexOf = (dir: string) => readFileSync(path.join(dir, 'index.html'), 'utf8');
+
+export function frontendRouter(builds: FrontendBuilds, websitePage: (template: string) => RequestHandler[]): Router {
   const router = Router();
-  router.use('/admin', singlePageApp(builds.admin));
-  router.use(singlePageApp(builds.website));
+  const adminIndex = indexOf(builds.admin);
+  const adminPage: RequestHandler = (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    res.type('html').send(adminIndex);
+  };
+  router.use('/admin', singlePageApp(builds.admin, [adminPage]));
+  router.use(singlePageApp(builds.website, websitePage(indexOf(builds.website))));
   return router;
 }

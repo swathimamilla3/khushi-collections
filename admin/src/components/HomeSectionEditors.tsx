@@ -31,10 +31,10 @@ const Item = ({ children }: { children: ReactNode }) => <div className="space-y-
 function Places({ what, index, length, move, remove }: { what: string; index: number; length: number; move: (to: number) => void; remove: () => void }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="secondary" aria-label={`Move ${what} up`} disabled={index === 0} onClick={() => move(index - 1)}>
+      <Button variant="secondary" aria-label={`Move up ${what}`} disabled={index === 0} onClick={() => move(index - 1)}>
         Move Up
       </Button>
-      <Button variant="secondary" aria-label={`Move ${what} down`} disabled={index === length - 1} onClick={() => move(index + 1)}>
+      <Button variant="secondary" aria-label={`Move down ${what}`} disabled={index === length - 1} onClick={() => move(index + 1)}>
         Move Down
       </Button>
       <Button variant="secondary" aria-label={`Remove ${what}`} onClick={remove}>

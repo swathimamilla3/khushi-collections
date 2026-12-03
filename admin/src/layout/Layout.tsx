@@ -3,11 +3,12 @@ import { Button } from '@shared/ui/Button';
 import { Drawer } from '@shared/ui/Dialog';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { IconButton } from '@shared/ui/IconButton';
+import { PageLoading } from '@shared/ui/PageLoading';
 import { SkipLink } from '@shared/ui/SkipLink';
 import { StoreName } from '@shared/ui/StoreName';
 import { useToast } from '@shared/ui/toast-context';
 import { Menu } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, Outlet } from 'react-router';
 import type { AdminSession } from '../session';
 import { Sidebar } from './Sidebar';
@@ -45,7 +46,9 @@ export function Layout({ session = null }: { session?: AdminSession | null }) {
               onAction={() => void config.refetch()}
             />
           ) : (
-            <Outlet />
+            <Suspense fallback={<PageLoading />}>
+              <Outlet />
+            </Suspense>
           )}
         </main>
       </div>
