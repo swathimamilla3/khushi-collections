@@ -1,9 +1,11 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { Response } from 'express';
 import { z } from 'zod';
 import type { Config } from '../../config/config.js';
 import { AppError, validate } from '../../http/errors.js';
 import type { Logger } from '../../logger.js';
 import { hashToken, randomToken } from '../auth/session.js';
+import { text } from '../catalogue/fields.js';
 import type { Mailer } from '../email/mailer.js';
 import { countHit, enforce, HOUR } from '../rate-limit/rate-limit.js';
 import { NewsletterKeyModel, type NewsletterSubscriber, NewsletterSubscriberModel } from './newsletter.model.js';
@@ -198,4 +200,95 @@ export async function unsubscribeNewsletter(input: unknown) {
   ).lean();
 
   return { message: 'You have been unsubscribed from the newsletter.' };
+}
+
+const adminSubscriberFilter = z.object({
+  status: z.enum(['pending', 'subscribed', 'unsubscribed']).optional(),
+  search: text(160).optional(),
+});
+
+const adminSubscriberQuery = adminSubscriberFilter.extend({
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+function buildSubscriberFilter(q: { status?: 'pending' | 'subscribed' | 'unsubscribed'; search?: string }) {
+  const filter: Record<string, unknown> = {};
+  if (q.status) filter.status = q.status;
+  if (q.search) {
+    const escaped = q.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.email = new RegExp(escaped, 'i');
+  }
+  return filter;
+}
+
+export async function listAdminSubscribers(query: unknown = {}) {
+  const q = validate(adminSubscriberQuery, query);
+  const filter = buildSubscriberFilter(q);
+  const [items, total] = await Promise.all([
+    NewsletterSubscriberModel.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((q.page - 1) * q.pageSize)
+      .limit(q.pageSize)
+      .lean(),
+    NewsletterSubscriberModel.countDocuments(filter),
+  ]);
+
+  return {
+    items: items.map((doc) => {
+      const timestamps = doc as NewsletterSubscriber & { createdAt?: Date; updatedAt?: Date };
+      return {
+        id: doc._id.toHexString(),
+        email: doc.email,
+        status: doc.status,
+        subscribedAt: doc.subscribedAt ? doc.subscribedAt.toISOString() : null,
+        createdAt: timestamps.createdAt ? timestamps.createdAt.toISOString() : null,
+        updatedAt: timestamps.updatedAt ? timestamps.updatedAt.toISOString() : null,
+      };
+    }),
+    page: q.page,
+    pageSize: q.pageSize,
+    total,
+    pageCount: Math.ceil(total / q.pageSize),
+  };
+}
+
+/** Escapes a CSV cell and neutralises spreadsheet formula injection (`=`, `+`, `-`, `@`, tab, CR). */
+export function formatCsvCell(raw: string): string {
+  const safe = /^[\s]*[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+export async function streamSubscribersCsv(query: unknown, res: Response): Promise<void> {
+  const q = validate(adminSubscriberFilter, query);
+  const filter = buildSubscriberFilter(q);
+
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="newsletter-subscribers.csv"');
+  res.setHeader('Cache-Control', 'no-store');
+  res.write('email,status,subscribedAt,createdAt\r\n');
+
+  const cursor = NewsletterSubscriberModel.find(filter)
+    .sort({ createdAt: -1, _id: -1 })
+    .lean()
+    .cursor();
+
+  try {
+    for await (const doc of cursor) {
+      const timestamps = doc as NewsletterSubscriber & { createdAt?: Date };
+      const row = [
+        formatCsvCell(doc.email),
+        formatCsvCell(doc.status),
+        formatCsvCell(doc.subscribedAt ? doc.subscribedAt.toISOString() : ''),
+        formatCsvCell(timestamps.createdAt ? timestamps.createdAt.toISOString() : ''),
+      ].join(',');
+      res.write(`${row}\r\n`);
+    }
+  } finally {
+    await cursor.close();
+  }
+  res.end();
 }

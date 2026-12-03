@@ -16,6 +16,7 @@ export interface StaticPage {
   title: string;
   bodyHtml: string;
   isPlaceholder: boolean;
+  revision: number;
 }
 
 const staticPageSchema = new Schema<StaticPage>(
@@ -25,6 +26,7 @@ const staticPageSchema = new Schema<StaticPage>(
     title: { type: String, required: true },
     bodyHtml: { type: String, required: true },
     isPlaceholder: { type: Boolean, required: true, default: true },
+    revision: { type: Number, required: true, default: 0 },
   },
   { timestamps: true },
 );
@@ -43,6 +45,7 @@ export interface AboutPage {
   storyBodyHtml: string;
   footerNote: string;
   isPlaceholder: boolean;
+  revision: number;
 }
 
 const string = { type: String, default: '' };
@@ -60,6 +63,7 @@ const aboutSchema = new Schema<AboutPage>(
     storyBodyHtml: string,
     footerNote: string,
     isPlaceholder: { type: Boolean, required: true, default: true },
+    revision: { type: Number, required: true, default: 0 },
   },
   { timestamps: true },
 );
@@ -75,8 +79,10 @@ export interface BlogPost {
   author: string;
   tags: string[];
   coverImage?: string;
+  coverImagePublicId?: string;
   status: 'draft' | 'published';
   publishedAt: Date | null;
+  revision: number;
 }
 
 const blogSchema = new Schema<BlogPost>(
@@ -88,8 +94,10 @@ const blogSchema = new Schema<BlogPost>(
     author: string,
     tags: { type: [String], default: [] },
     coverImage: String,
+    coverImagePublicId: String,
     status: { type: String, enum: ['draft', 'published'], required: true, default: 'draft' },
     publishedAt: { type: Date, default: null },
+    revision: { type: Number, required: true, default: 0 },
   },
   { timestamps: true },
 );
@@ -105,6 +113,7 @@ export interface FaqItem {
   answerHtml: string;
   order: number;
   active: boolean;
+  revision: number;
 }
 
 const faqSchema = new Schema<FaqItem>(
@@ -114,6 +123,7 @@ const faqSchema = new Schema<FaqItem>(
     answerHtml: { type: String, required: true },
     order: { type: Number, required: true, default: 0 },
     active: { type: Boolean, required: true, default: true },
+    revision: { type: Number, required: true, default: 0 },
   },
   { timestamps: true },
 );

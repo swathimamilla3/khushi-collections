@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="cotton-handloom">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1b2b4b"/>
+      <stop offset="55%" stop-color="#2f4b7c"/>
+      <stop offset="100%" stop-color="#5c7fb8"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f5f1e8"/>
+      <stop offset="50%" stop-color="#e0b964"/>
+      <stop offset="100%" stop-color="#9a7220"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#e0b964" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#1b2b4b" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="zari" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 16 L16 0 L32 16 L16 32 Z" fill="none" stroke="#e0b964" stroke-width="0.6" opacity="0.14"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#zari)"/>
+  <rect width="800" height="1000" fill="url(#glow)"/>
+  <path d="M0,760 Q240,680 480,790 T800,720 L800,1000 L0,1000 Z" fill="#1b2b4b" opacity="0.45"/>
+  <path d="M0,840 Q320,760 560,860 T800,800 L800,1000 L0,1000 Z" fill="url(#goldGrad)" opacity="0.14"/>
+  <rect x="36" y="36" width="728" height="928" rx="34" fill="none" stroke="#e0b964" stroke-width="1.5" opacity="0.45"/>
+  <rect x="48" y="48" width="704" height="904" rx="26" fill="none" stroke="#f5f1e8" stroke-width="0.75" opacity="0.25"/>
+  
+        <g opacity="0.85">
+          <path d="M90,240 Q245,212 400,240 T710,240" fill="none" stroke="#e0b964" stroke-width="2.5" opacity="0.85"/><path d="M90,305 Q245,277 400,305 T710,305" fill="none" stroke="#f5f1e8" stroke-width="1.5" opacity="0.4"/><path d="M90,370 Q245,342 400,370 T710,370" fill="none" stroke="#e0b964" stroke-width="2.5" opacity="0.85"/><path d="M90,435 Q245,407 400,435 T710,435" fill="none" stroke="#f5f1e8" stroke-width="1.5" opacity="0.4"/><path d="M90,500 Q245,472 400,500 T710,500" fill="none" stroke="#e0b964" stroke-width="2.5" opacity="0.85"/><path d="M90,565 Q245,537 400,565 T710,565" fill="none" stroke="#f5f1e8" stroke-width="1.5" opacity="0.4"/><path d="M90,630 Q245,602 400,630 T710,630" fill="none" stroke="#e0b964" stroke-width="2.5" opacity="0.85"/><path d="M90,695 Q245,667 400,695 T710,695" fill="none" stroke="#f5f1e8" stroke-width="1.5" opacity="0.4"/><path d="M90,760 Q245,732 400,760 T710,760" fill="none" stroke="#e0b964" stroke-width="2.5" opacity="0.85"/>
+          <rect x="250" y="340" width="300" height="300" rx="150" fill="none" stroke="#e0b964" stroke-width="2" opacity="0.75"/>
+          <path d="M400,375 L465,490 L400,605 L335,490Z" fill="#e0b964" fill-opacity="0.22" stroke="#e0b964" stroke-width="2"/>
+        </g>
+</svg>

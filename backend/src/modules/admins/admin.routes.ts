@@ -6,9 +6,11 @@ import type { Logger } from '../../logger.js';
 import { currentAdmin, noStore, requireAdmin, requireRole, signedInAdmin } from '../auth/guards.js';
 import { clearSessionCookie, createSession, endSession, setSessionCookie } from '../auth/session.js';
 import { adminCatalogueRoutes } from '../catalogue/admin-catalogue.routes.js';
+import { adminContentRoutes } from '../content/admin-content.routes.js';
 import { setBlocked } from '../customers/customer.service.js';
 import type { Mailer } from '../email/mailer.js';
 import { createUnavailableStorage, type StorageAdapter } from '../media/storage.js';
+import { adminNewsletterRoutes } from '../newsletter/newsletter.routes.js';
 import { clearLimit, clientKey, countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
 import { adminReviewRoutes } from '../reviews/review.routes.js';
 import { adminSupportRoutes } from '../support/ticket.routes.js';
@@ -102,5 +104,7 @@ export function adminRoutes(
   router.use(adminCatalogueRoutes(storage, logger));
   router.use('/reviews', adminReviewRoutes());
   router.use('/support', adminSupportRoutes());
+  router.use('/content', adminContentRoutes(storage, logger));
+  router.use('/newsletter', adminNewsletterRoutes());
   return router;
 }
