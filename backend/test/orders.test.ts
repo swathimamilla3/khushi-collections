@@ -820,6 +820,185 @@ describe('stock and late payments (AC3)', () => {
   });
 });
 
+describe('the coupon of an own unpaid order', () => {
+  const coupon = (extra = {}) =>
+    createCoupon({ code: 'ONE', kind: 'fixed', value: 1_000, startsAt: '2026-01-01T00:00:00Z', ...extra });
+  const apply = (me: Client) => me.call('put', '/cart/coupon').send({ code: 'ONE' });
+  const uses = async () => ({
+    uses: (await CouponModel.findOne().orFail().lean()).uses,
+    states: (await CouponUseModel.find().sort({ createdAt: 1 }).lean()).map((u) => u.state),
+  });
+  async function buyer(phone = '+919876543210', stock = 10) {
+    const p = await product({ stock });
+    const me = await customer(phone);
+    await addToCart(me, p.variantId);
+    return { p, me };
+  }
+  const more = (me: Client, p: { variantId: string }, quantity = 2) =>
+    me.call('put', `/cart/lines/${p.variantId}`).send({ quantity }).expect(200);
+  const KINDS = [{ audience: 'welcome' }, { maxUses: 1 }, { audience: 'welcome', maxUses: 1 }];
+
+  describe.each(KINDS)('%j', (kind) => {
+    beforeEach(() => coupon(kind));
+
+    it('still counts for them in bag, quote and code, and the order is found again', async () => {
+      const { me } = await buyer();
+      await apply(me).expect(200);
+      const first = await started(me);
+      const cart = (await me.call('get', '/cart').expect(200)).body as { coupon: { problem: unknown }; summary: { discount: number } };
+      expect(cart.coupon.problem).toBeNull();
+      expect(cart.summary.discount).toBe(1_000);
+      await apply(me).expect(200);
+      expect((await quoteOf(me)).summary.discount).toBe(1_000);
+      const again = await started(me);
+      expect([again.number, again.payment?.amount]).toEqual([first.number, 104_000]);
+      expect(await uses()).toEqual({ uses: 1, states: ['reserved'] });
+    });
+
+    it('a changed bag keeps it: the old use is released first', async () => {
+      const { me, p } = await buyer();
+      await apply(me).expect(200);
+      const first = await started(me);
+      await more(me, p);
+      const next = await started(me);
+      expect(next.number).not.toBe(first.number);
+      expect(next.payment?.amount).toBe(209_000);
+      expect(await uses()).toEqual({ uses: 1, states: ['reserved'] });
+    });
+
+    it('two tabs at once get one order and one use', async () => {
+      const { me, p } = await buyer();
+      await apply(me).expect(200);
+      await started(me);
+      await more(me, p);
+      const { id } = await quoteOf(me);
+      const all = await Promise.all([place(me, { quote: id }), place(me, { quote: id })]);
+      expect(new Set(all.map((r) => (r.body as Started).number)).size).toBe(1);
+      expect(await uses()).toEqual({ uses: 1, states: ['reserved'] });
+    });
+
+    it('two tabs with different orders at once leave one use', async () => {
+      const { me } = await buyer();
+      await apply(me).expect(200);
+      const [a, b] = [await quoteOf(me), await quoteOf(me, { type: 'rapido' })];
+      const all = await Promise.all([place(me, { quote: a.id }), place(me, { quote: b.id, fulfilment: { type: 'rapido' } })]);
+      expect(all.map((r) => r.status).filter((s) => s === 201).length).toBeGreaterThanOrEqual(1);
+      expect(await OrderModel.countDocuments({ stock: 'reserved' })).toBe(1);
+      expect(await uses()).toEqual({ uses: 1, states: ['reserved'] });
+    });
+
+    it('a late payment of the replaced order takes the use, and the replacement ends', async () => {
+      const { me, p } = await buyer();
+      await apply(me).expect(200);
+      const first = await started(me);
+      await more(me, p);
+      const next = await started(me);
+      const { paymentId } = gateway.pay(first.gatewayOrder);
+      await applyPayment(gateway, await read(paymentId));
+      expect(states(await orderOf(first.number))).toEqual(PAID);
+      expect(states(await orderOf(next.number))).toMatchObject({ stock: 'released', closed: 'replaced' });
+      expect(await uses()).toEqual({ uses: 1, states: ['committed'] });
+      expect(await stockOf(p.variantId)).toBe(9);
+      // Its window was still open.
+      const second = gateway.pay(next.gatewayOrder);
+      await confirm(me, next.number, second).expect(200);
+      expect((await PaymentModel.findById(second.paymentId).lean())?.refundDue).toBe('replaced');
+      expect(await stockOf(p.variantId)).toBe(9);
+      expect(await uses()).toEqual({ uses: 1, states: ['committed'] });
+    });
+
+    it('both paid at the same moment: one counts', async () => {
+      const { me, p } = await buyer();
+      await apply(me).expect(200);
+      const first = await started(me);
+      await more(me, p);
+      const next = await started(me);
+      const ids = [gateway.pay(first.gatewayOrder), gateway.pay(next.gatewayOrder)].map((x) => x.paymentId);
+      await Promise.all(ids.map(async (id) => applyPayment(gateway, await read(id))));
+      expect(await OrderModel.countDocuments({ paymentStatus: 'paid' })).toBe(1);
+      expect(await PaymentModel.countDocuments({ refundDue: 'replaced' })).toBe(1);
+      expect(await uses()).toEqual({ uses: 1, states: ['committed'] });
+    });
+
+    it('never a committed one, and never another customer\'s', async () => {
+      const { me, p } = await buyer();
+      await apply(me).expect(200);
+      const other = await buyer(B);
+      const first = await started(me);
+      const theirs = await apply(other.me);
+      if (kind.maxUses) expect(code(theirs)).toBe('COUPON_USED_UP');
+      else expect(theirs.status).toBe(200);
+      await confirm(me, first.number, gateway.pay(first.gatewayOrder)).expect(200);
+      await addToCart(me, p.variantId);
+      expect(code(await apply(me).expect(409))).toBe(kind.maxUses ? 'COUPON_USED_UP' : 'COUPON_WELCOME_USED');
+    });
+
+    it('a chain of replacements: the first paid late after the last was bought is refunded', async () => {
+      const { me, p } = await buyer();
+      await apply(me).expect(200);
+      const first = await started(me);
+      await more(me, p);
+      await started(me);
+      await more(me, p, 3);
+      const last = await started(me);
+      await confirm(me, last.number, gateway.pay(last.gatewayOrder)).expect(200);
+      const { paymentId } = gateway.pay(first.gatewayOrder);
+      await applyPayment(gateway, await read(paymentId));
+      expect((await PaymentModel.findById(paymentId).lean())?.refundDue).toBe('replaced');
+      expect(await uses()).toEqual({ uses: 1, states: ['committed'] });
+    });
+  });
+
+  it('also when its order holds the last pieces and the code has a minimum', async () => {
+    await coupon({ minOrder: 50_000 });
+    const { me } = await buyer('+919876543210', 1);
+    await apply(me).expect(200);
+    await started(me);
+    await apply(me).expect(200);
+  });
+
+  it('an expired order paid late does not use a welcome code that another order used', async () => {
+    await coupon({ audience: 'welcome' });
+    const { me, p } = await buyer();
+    await apply(me).expect(200);
+    const first = await started(me);
+    await jobs(31);
+    const next = await started(me);
+    expect(next.number).not.toBe(first.number);
+    await confirm(me, next.number, gateway.pay(next.gatewayOrder)).expect(200);
+    const { paymentId } = gateway.pay(first.gatewayOrder);
+    await applyPayment(gateway, await read(paymentId));
+    expect((await PaymentModel.findById(paymentId).lean())?.refundDue).toBe('coupon-used');
+    expect(await stockOf(p.variantId)).toBe(9);
+    expect(await uses()).toEqual({ uses: 1, states: ['committed'] });
+  });
+
+  it('counts the late use also when the code ended meanwhile', async () => {
+    await coupon({ audience: 'welcome' });
+    const { me, p } = await buyer();
+    await apply(me).expect(200);
+    const first = await started(me);
+    await more(me, p);
+    const next = await started(me);
+    await CouponModel.updateOne({}, { $set: { active: false } });
+    await applyPayment(gateway, await read(gateway.pay(first.gatewayOrder).paymentId));
+    expect((await orderOf(next.number)).closed).toBe('replaced');
+    expect(await uses()).toEqual({ uses: 1, states: ['committed'] });
+  });
+
+  it('a coupon with enough uses lets both orders be bought', async () => {
+    await coupon();
+    const { me, p } = await buyer();
+    await apply(me).expect(200);
+    const first = await started(me);
+    await more(me, p);
+    const next = await started(me);
+    await applyPayment(gateway, await read(gateway.pay(first.gatewayOrder).paymentId));
+    expect((await orderOf(next.number)).paymentStatus).toBe('pending');
+    expect(await uses()).toEqual({ uses: 2, states: expect.arrayContaining(['committed', 'reserved']) as string[] });
+  });
+});
+
 describe('what an order keeps', () => {
   it('later edits do not change it (AC4)', async () => {
     const { me, number, p } = await paid();
@@ -964,6 +1143,72 @@ describe('administrators', () => {
     const call = await admin();
     for (const to of ['packed', 'shipped', 'cancelled']) await status(call, number, to);
     expect(await stockOf(p.variantId)).toBe(9);
+  });
+
+  describe('an order without its money can only be cancelled', () => {
+    const tryForward = async (call: Awaited<ReturnType<typeof admin>>, number: string) => {
+      expect(code(await status(call, number, 'packed'))).toBe('NOT_PAID');
+      expect((await call('get', `/orders/${number}`)).body).toMatchObject({ next: ['cancelled'] });
+    };
+    const cancelOnce = async (call: Awaited<ReturnType<typeof admin>>, number: string, variantId: string, payment: string) => {
+      for (let n = 0; n < 2; n++) expect((await status(call, number, 'cancelled')).status).toBe(200);
+      expect(states(await orderOf(number))).toMatchObject({ status: 'cancelled', paymentStatus: payment, stock: 'released' });
+      expect(await stockOf(variantId)).toBe(10);
+    };
+
+    it('refunded by us', async () => {
+      const { number, paymentId, p } = await paid();
+      const call = await admin();
+      await call('post', `/payments/${paymentId}/refund`).expect(200);
+      await tryForward(call, number);
+      await cancelOnce(call, number, p.variantId, 'refunded');
+      expect((await PaymentModel.findById(paymentId).lean())?.refundDue).toBeNull();
+    });
+
+    it('refunded in the dashboard', async () => {
+      const { number, paymentId, p } = await paid();
+      const call = await admin();
+      await gateway.refund({ paymentId, amount: 105_000, key: 'dashboard' });
+      await applyPayment(gateway, await read(paymentId));
+      await tryForward(call, number);
+      await cancelOnce(call, number, p.variantId, 'refunded');
+    });
+
+    it('with a refund that failed: it stays due, and can be tried again before and after cancelling', async () => {
+      const { number, paymentId, p } = await paid();
+      const call = await admin();
+      const no = () => vi.spyOn(gateway, 'refund').mockRejectedValueOnce(new GatewayError('refused', 'NO_BALANCE'));
+      no();
+      await call('post', `/payments/${paymentId}/refund`).expect(200);
+      await tryForward(call, number);
+      await cancelOnce(call, number, p.variantId, 'refund-pending');
+      expect((await call('get', '/refunds/due')).body).toMatchObject({ items: [{ payment: paymentId, refund: { status: 'failed' } }] });
+      no();
+      await call('post', `/payments/${paymentId}/refund`).expect(200);
+      expect((await call('post', `/payments/${paymentId}/refund`).expect(200)).body).toMatchObject({ status: 'processed' });
+      expect(states(await orderOf(number))).toMatchObject({ status: 'cancelled', paymentStatus: 'refunded' });
+      expect(await stockOf(p.variantId)).toBe(10);
+    });
+
+    it('on its way: not delivered either, cancelling does not restock', async () => {
+      const { number, paymentId, p } = await paid();
+      const call = await admin();
+      for (const to of ['packed', 'shipped']) await status(call, number, to);
+      await call('post', `/payments/${paymentId}/refund`).expect(200);
+      expect(code(await status(call, number, 'delivered'))).toBe('NOT_PAID');
+      expect((await status(call, number, 'cancelled')).status).toBe(200);
+      expect(await stockOf(p.variantId)).toBe(9);
+    });
+
+    it('asked for both at once, it is never packed after its money went', async () => {
+      const { number, paymentId } = await paid();
+      const call = await admin();
+      await Promise.all([status(call, number, 'packed'), call('post', `/payments/${paymentId}/refund`)]);
+      const { history } = await orderOf(number);
+      const gone = history.findIndex((h) => h.payment === 'refund-pending');
+      expect(gone).toBeGreaterThan(0);
+      expect(history.slice(gone).every((h) => h.status === history[gone]?.status)).toBe(true);
+    });
   });
 
   it('Rapido orders skip shipping', async () => {

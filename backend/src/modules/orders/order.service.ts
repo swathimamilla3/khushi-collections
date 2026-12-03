@@ -142,8 +142,12 @@ export async function trackOrder(input: unknown, guesser: string) {
 
 // --- Administrators ---
 
+/** Without its money, returned or on its way back, an order can only be cancelled. */
+const nextOf = (order: Pick<Order, 'status' | 'fulfilment' | 'paymentStatus'>): Status[] =>
+  order.paymentStatus === 'paid' ? following(order) : following(order).filter((s) => s === 'cancelled');
+
 /** What may follow each status. */
-function nextOf(order: Pick<Order, 'status' | 'fulfilment'>): Status[] {
+function following(order: Pick<Order, 'status' | 'fulfilment'>): Status[] {
   switch (order.status) {
     case 'new':
       return ['packed', 'cancelled'];
@@ -173,6 +177,9 @@ export async function changeStatus(number: string, input: unknown, admin: Types.
       return;
     }
     if (!nextOf(order).includes(status)) {
+      if (following(order).includes(status)) {
+        throw new AppError(409, 'NOT_PAID', 'The money of this order was or is being returned. It can only be cancelled');
+      }
       throw new AppError(409, 'STATUS_NOT_ALLOWED', `An order cannot go from ${order.status ?? 'unpaid'} to ${status}`);
     }
     const cancelled = status === 'cancelled';

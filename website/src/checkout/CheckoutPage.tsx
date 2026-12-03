@@ -285,6 +285,8 @@ const BAG_PROBLEMS = new Set(['CART_CHANGED', 'CART_EMPTY', 'TOTAL_TOO_SMALL', '
 function Pay({ quote, body, options, currency, fresh, reload }: PayProps) {
   const pay = usePayment();
   const [busy, setBusy] = useState(false);
+  // State changes only with the next render, and a second press can come before it.
+  const running = useRef(false);
   const [problem, setProblem] = useState<{ text: string; bag: boolean } | null>(null);
   const alert = useRef<HTMLDivElement>(null);
   // One key for each agreed order, so pressing again or retrying a lost answer finds the same one.
@@ -293,7 +295,8 @@ function Pay({ quote, body, options, currency, fresh, reload }: PayProps) {
   const coupon = quote.coupon && !quote.coupon.problem ? quote.coupon.code : null;
 
   const submit = async () => {
-    if (busy || !fresh) return;
+    if (running.current || !fresh) return;
+    running.current = true;
     setBusy(true);
     setProblem(null);
     if (keys.current.quote !== quote.id) keys.current = { quote: quote.id, key: uuid() };
@@ -316,6 +319,7 @@ function Pay({ quote, body, options, currency, fresh, reload }: PayProps) {
           : 'The payment window could not be opened. Please try again.';
       setProblem({ text, bag: BAG_PROBLEMS.has(code) });
       setBusy(false);
+      running.current = false;
       alert.current?.focus();
     }
   };

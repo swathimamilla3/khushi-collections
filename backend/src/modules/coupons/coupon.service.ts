@@ -61,6 +61,8 @@ interface CheckInput {
   buyer: Buyer | null;
   session?: ClientSession;
   now?: Date;
+  /** What the customer's own unpaid orders reserve is still theirs. Not when a use is taken. */
+  ownReserved?: boolean;
 }
 
 /** Slow, because phone numbers can be guessed. The coupon is the salt. */
@@ -76,24 +78,30 @@ function memoryId(coupon: Types.ObjectId, phone: string): Promise<string> {
 const welcomeKey = (coupon: Types.ObjectId, customer: Types.ObjectId) =>
   `${coupon.toHexString()}:${customer.toHexString()}`;
 
-async function welcomeUsed(coupon: Coupon, buyer: Buyer, session: ClientSession | null): Promise<boolean> {
-  if (await CouponUseModel.exists({ welcome: welcomeKey(coupon._id, buyer._id) }).session(session)) return true;
+async function welcomeUsed(coupon: Coupon, buyer: Buyer, ownReserved: boolean, session: ClientSession | null): Promise<boolean> {
+  const state = ownReserved ? { state: 'committed' as const } : {};
+  if (await CouponUseModel.exists({ welcome: welcomeKey(coupon._id, buyer._id), ...state }).session(session)) return true;
   if (!(await WelcomeMemoryModel.exists({ coupon: coupon._id }).session(session))) return false;
   const memory = await memoryId(coupon._id, buyer.phone);
   return (await WelcomeMemoryModel.exists({ _id: memory }).session(session)) !== null;
 }
 
 /** Uses nothing up. */
-export async function checkCoupon({ code, subtotal, buyer, session, now = new Date() }: CheckInput): Promise<CouponCheck> {
+export async function checkCoupon(input: CheckInput): Promise<CouponCheck> {
+  const { code, subtotal, buyer, session, now = new Date(), ownReserved = true } = input;
   const db = session ?? null;
   const coupon = await CouponModel.findOne({ code }).session(db).lean();
   // Coupons that are not public yet look like codes that do not exist.
   if (!coupon?.active || coupon.startsAt > now) return { coupon: null, problem: 'INVALID' };
   if (coupon.endsAt && coupon.endsAt <= now) return { coupon, problem: 'EXPIRED' };
-  if (coupon.maxUses !== null && coupon.uses >= coupon.maxUses) return { coupon, problem: 'USED_UP' };
+  if (coupon.maxUses !== null && coupon.uses >= coupon.maxUses) {
+    const own = buyer && ownReserved ? { customer: buyer._id, coupon: coupon._id, state: 'reserved' as const } : null;
+    const reserved = own ? await CouponUseModel.countDocuments(own).session(db) : 0;
+    if (coupon.uses - reserved >= coupon.maxUses) return { coupon, problem: 'USED_UP' };
+  }
   if (coupon.audience === 'welcome') {
     if (!buyer) return { coupon, problem: 'SIGN_IN' };
-    if (await welcomeUsed(coupon, buyer, db)) return { coupon, problem: 'WELCOME_USED' };
+    if (await welcomeUsed(coupon, buyer, ownReserved, db)) return { coupon, problem: 'WELCOME_USED' };
   }
   if (subtotal < coupon.minOrder) return { coupon, problem: 'MINIMUM' };
   return { coupon, problem: null };
@@ -119,7 +127,8 @@ interface Reservation {
 }
 
 /**
- * Takes one use for an order, inside the transaction that creates it. Throws when the coupon gives nothing.
+ * Takes one use for an order, inside the transaction that creates it. Throws when the coupon gives nothing:
+ * what the customer's replaced orders reserved must be released before.
  * Asking again for the same order changes nothing.
  */
 export async function reserveCoupon(session: ClientSession, reservation: Reservation): Promise<Coupon> {
@@ -130,7 +139,7 @@ export async function reserveCoupon(session: ClientSession, reservation: Reserva
     if (coupon?.code !== code) throw new AppError(409, 'COUPON_CHANGED', 'This order already uses another code');
     return coupon;
   }
-  const check = await checkCoupon({ code, subtotal, buyer, session, now });
+  const check = await checkCoupon({ code, subtotal, buyer, session, now, ownReserved: false });
   if (check.problem !== null) throw refuse(check.problem);
   const { coupon } = check;
   const taken = await CouponModel.updateOne(
@@ -155,6 +164,24 @@ export async function commitCoupon(session: ClientSession, order: Types.ObjectId
     { session },
   );
   return result.matchedCount === 1;
+}
+
+/** Other orders of this customer that reserve a use this order needs, and whether one used up its welcome. */
+export async function otherUses(session: ClientSession, order: Types.ObjectId, code: string, customer: Types.ObjectId) {
+  const coupon = await CouponModel.findOne({ code }).session(session).lean();
+  const others = { _id: { $ne: order }, customer, coupon: coupon?._id ?? order };
+  const reserved = await CouponUseModel.find({ ...others, state: 'reserved' }).session(session).lean();
+  const used = await CouponUseModel.exists({ ...others, state: 'committed', welcome: { $exists: true } }).session(session);
+  const scarce = coupon && (coupon.audience === 'welcome' || (coupon.maxUses !== null && coupon.uses >= coupon.maxUses));
+  return { reservedBy: scarce ? reserved.map((u) => u._id) : [], welcomeUsed: used !== null };
+}
+
+/** The order was paid with this discount after its reservation ended: counted, even if the coupon ended or is used up. */
+export async function recordUse(session: ClientSession, order: Types.ObjectId, code: string, customer: Types.ObjectId): Promise<void> {
+  const coupon = await CouponModel.findOneAndUpdate({ code }, { $inc: { uses: 1 } }, { session, returnDocument: 'after' }).lean();
+  if (!coupon) return;
+  const welcome = coupon.audience === 'welcome' ? { welcome: welcomeKey(coupon._id, customer) } : {};
+  await CouponUseModel.create([{ _id: order, coupon: coupon._id, state: 'committed', customer, ...welcome }], { session });
 }
 
 /** The order will not be paid. A committed use stays. Safe to repeat. False when nothing was released. */

@@ -690,3 +690,38 @@ Not done / known problems: no real Razorpay key, so no real order, payment, capt
 Assumptions: 30 minute hold; 30 orders an hour per customer; tracking 20 an hour per IP and per order; totals under Rs 1
   refused; expired orders are not retried; refunds are for the whole remainder, super-admin only; cancelling before shipping
   restocks, later does not; Rapido skips Shipped; open orders of a deleted account keep the address until they end.
+
+>>> S07 | LEAD | CHANGES | 2026-12-03 19:25
+Checked at 6cfd6bb: lint, typecheck, build exit 0; tests 273 + 21 + 557. API attacks on access, forged confirm and webhook, parallel
+orders, second payment, parallel refunds, stock, status race: held. Chrome with the mock: double click, fail, retry, never
+returned, thank-you, order, invoice; no sideways scroll at 320, 360, 768 on seven pages. The payment design is good. Two fixes:
+S07-1 (must, reproduced in API and Chrome) A customer's own unpaid order holds its stock back for them, but not its coupon.
+  SAMPLEWELCOME in the bag, Pay (1,623.45), close the window, open /checkout again: WELCOME_USED, 1,823.45; paying makes a new
+  order without the discount, and the visit after that gives the discount again. The bag shows the same false problem, and a
+  coupon with its last use held behaves alike (USED_UP, from reading). Do for coupons what heldBy does for stock: the
+  customer's own reserved use counts as available in bag, quote and applying the code, never a committed one and never another
+  customer's. The unchanged order is then found again with the same number and amount. Replacing it must release the old use
+  before reserving (also the last use, and two tabs at once); a late payment of a replaced order must not use a welcome code
+  twice. Tests for each.
+S07-2 (must, from reading, not reproduced) changeStatus ignores paymentStatus for forward moves: after a super-admin refund, or
+  one made in the provider's dashboard, an order that is still "new" can be packed, shipped and delivered with its money
+  returned. Refuse forward moves unless paid; cancelling stays possible and restocks once. Also: a refund that fails at the
+  provider. State and test what the order allows then.
+S07-3 (small) Two clicks fired by script within one task open two payment windows (a real double click opens one). Guard Pay and
+  "Try to pay again" with a ref, not only state.
+When these are DONE, go on with S09 without waiting (READY below) on top of that commit.
+
+>>> S09 | LEAD | READY | 2026-12-03 19:25
+Prompt: DEVELOPER_PROMPT.md, S09. Notes:
+- DEV2 works on admin catalogue and CMS on its own branches, which LEAD merges. Keep new admin screens in their own folders and
+  touch the shared admin layout and route list as little as possible; list each shared file you change.
+- Refund screens use your S07 endpoints: whole remainder, super-admin only, a confirmation naming amount and order. A lost
+  answer must not lead to a second refund. Flagged money (refundDue) is visible on the dashboard.
+- Dashboard days are India time. State how revenue treats refunds on a later day. AC4 measured with real numbers and explain().
+- CSV: streamed, formula-safe, no more personal data than its columns need, and every export is in the audit log. The audit log
+  is append-only and holds no secrets and no personal data beyond ids.
+- Role change, block and last super-admin: safe with two requests at once; a blocked person's sessions end at once.
+- Two administrators on the same order: the second sees the new state and is never silently overwritten.
+
+>>> S07 | DEV | STARTED | 2026-12-03 19:25
+Fixing S07-1 to S07-3.

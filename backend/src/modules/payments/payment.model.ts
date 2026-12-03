@@ -1,7 +1,7 @@
 import { model, Schema, type Types } from 'mongoose';
 
 /** Why money that arrived buys nothing and must go back. */
-export const REASONS = ['unknown-order', 'amount', 'second', 'no-stock', 'account-deleted', 'replaced', 'cancelled'] as const;
+export const REASONS = ['unknown-order', 'amount', 'second', 'no-stock', 'account-deleted', 'replaced', 'coupon-used', 'cancelled'] as const;
 export type RefundReason = (typeof REASONS)[number];
 
 /** One payment at the provider, as last read from the provider. Holds no card or personal data. */

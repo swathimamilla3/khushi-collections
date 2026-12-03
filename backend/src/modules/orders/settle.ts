@@ -1,12 +1,11 @@
 import mongoose, { type ClientSession } from 'mongoose';
-import { AppError } from '../../http/errors.js';
 import { CartModel } from '../cart/cart.model.js';
-import { commitCoupon, reserveCoupon } from '../coupons/coupon.service.js';
+import { commitCoupon, otherUses, recordUse } from '../coupons/coupon.service.js';
 import { CustomerModel } from '../customers/customer.model.js';
 import { GatewayError, type GatewayPayment, type PaymentGateway } from '../payments/gateway.js';
 import { type Payment, PaymentModel, type RefundReason, RefundModel } from '../payments/payment.model.js';
 import { type Order, OrderModel } from './order.model.js';
-import { countSales, entry, queueEmail, takeStock } from './stock.js';
+import { countSales, endReservation, entry, queueEmail, takeStock } from './stock.js';
 
 const RANK: Record<Payment['status'], number> = { created: 0, failed: 1, authorized: 2, captured: 3, refunded: 4 };
 
@@ -84,9 +83,25 @@ async function flag(session: ClientSession, payment: string, refundDue: RefundRe
 /** Why a payment that came after the reservation ended buys nothing. Takes the stock when it still can. */
 async function reasonAgainstLate(session: ClientSession, order: Order): Promise<RefundReason | null> {
   if (order.closed === 'account-deleted') return 'account-deleted';
-  const replacement = order.replacedBy && (await OrderModel.findById(order.replacedBy).session(session).lean());
-  if (replacement?.placedAt) return 'replaced';
+  if (await replacementBought(session, order)) return 'replaced';
+  // The discount of a welcome code is given once, also when two orders with it are paid late.
+  if (order.coupon && order.customer && (await otherUses(session, order._id, order.coupon, order.customer)).welcomeUsed) {
+    return 'coupon-used';
+  }
   return (await takeStock(session, order.lines)) ? null : 'no-stock';
+}
+
+/** The replacement may itself have been replaced. */
+async function replacementBought(session: ClientSession, order: Order): Promise<boolean> {
+  const seen = new Set<string>();
+  let next = order.replacedBy;
+  while (next && !seen.has(next.toHexString())) {
+    seen.add(next.toHexString());
+    const replacement = await OrderModel.findById(next).session(session).lean();
+    if (replacement?.placedAt) return true;
+    next = replacement?.replacedBy ?? null;
+  }
+  return false;
 }
 
 /** The money for this order is here. */
@@ -119,15 +134,16 @@ async function fulfil(session: ClientSession, order: Order, payment: string): Pr
   await queueEmail(session, order._id, 'placed');
 }
 
-/** The customer paid the agreed price, so it stands. The use is counted again where that is still possible. */
+/**
+ * The customer paid the agreed price, so it stands and its use counts. Where one customer cannot have two, a newer
+ * unpaid order with the same code ends: this one was paid first.
+ */
 async function reclaimCoupon(session: ClientSession, order: Order): Promise<void> {
   if (!order.coupon || !order.customer) return;
-  const buyer = { _id: order.customer, phone: order.contact.phone };
-  try {
-    await reserveCoupon(session, { order: order._id, code: order.coupon, subtotal: order.summary.subtotal, buyer });
-  } catch (error) {
-    if (!(error instanceof AppError)) throw error;
-  }
+  const { reservedBy } = await otherUses(session, order._id, order.coupon, order.customer);
+  const newer = await OrderModel.find({ _id: { $in: reservedBy } }).session(session).lean();
+  for (const other of newer) await endReservation(session, other, 'replaced', order._id);
+  await recordUse(session, order._id, order.coupon, order.customer);
 }
 
 /** Only what was bought leaves the cart. Something may have been added in another tab while paying. */

@@ -589,6 +589,10 @@ describe('using coupons (AC3)', () => {
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     await expect(reserve(a)).rejects.toMatchObject({ code: 'COUPON_WELCOME_USED' });
     await reserve(b);
+    // Reserved by their own unpaid order it is still theirs, but not once that order is paid.
+    await a.call('put', '/cart/coupon').send({ code: 'CODE' }).expect(200);
+    const [own] = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+    await inTransaction((s) => commitCoupon(s, own ?? new Types.ObjectId()));
     expect(errorCode(await a.call('put', '/cart/coupon').send({ code: 'CODE' }))).toBe('COUPON_WELCOME_USED');
     expect(await uses()).toBe(2);
   });

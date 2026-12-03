@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { setCsrfToken } from '@shared/api/client';
 import { createQueryClient } from '@shared/api/query-client';
 import { ToastProvider } from '@shared/ui/Toast';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -242,6 +242,37 @@ describe('paying', () => {
     await userEvent.dblClick(await payButton());
     await windowOpen();
     expect(called('POST /orders')).toHaveLength(1);
+  });
+
+  it('two presses before the page could react start one order and open one window', async () => {
+    open();
+    const button = await payButton();
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await windowOpen();
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(called('POST /orders')).toHaveLength(1);
+    expect(shown).toHaveLength(1);
+  });
+
+  it('two presses of "Try to pay again" open one window, and it can be pressed again', async () => {
+    replies[`POST /orders/${NUMBER}/refresh`] = ok(order());
+    open(`/payment/failure?order=${NUMBER}`);
+    const button = await screen.findByRole('button', { name: 'Try to pay again' });
+    act(() => {
+      button.click();
+      button.click();
+    });
+    const { modal } = await windowOpen();
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(called(`POST /orders/${NUMBER}/pay`)).toHaveLength(1);
+    expect(shown).toHaveLength(1);
+    act(() => modal.ondismiss());
+    await waitFor(() => expect(button.getAttribute('aria-disabled')).not.toBe('true'));
+    await userEvent.click(button);
+    await windowOpen(2);
   });
 
   it('a lost answer is repeated with the same key', async () => {

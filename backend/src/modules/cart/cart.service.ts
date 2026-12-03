@@ -149,7 +149,7 @@ export async function acceptPrices(buyer: Buyer): Promise<void> {
 export async function applyCoupon(buyer: Buyer, input: unknown): Promise<void> {
   const { code } = validate(z.object({ code: couponCode }), input);
   const cart = await CartModel.findById(buyer._id).lean();
-  const { summary } = await priceCart(choicesOf(cart?.lines ?? []));
+  const { summary } = await priceCart(choicesOf(cart?.lines ?? []), { held: await heldBy(buyer._id) });
   const { problem } = await tryCoupon({ code, subtotal: summary.subtotal, buyer }, buyer._id.toHexString());
   if (problem !== null) {
     throw new AppError(problem === 'LIMITED' ? 429 : 409, `COUPON_${problem}`, PROBLEMS[problem]);
@@ -188,7 +188,7 @@ export async function mergeGuest(buyer: Buyer, input: unknown): Promise<{ reduce
     await MergeClaimModel.create([{ _id: data.id, expiresAt: new Date(Date.now() + 365 * 24 * HOUR) }], { session });
     if (coupon && cart.coupon === null) cart.coupon = coupon.code;
 
-    const { lines } = await priceCart(data.lines, { session });
+    const { lines } = await priceCart(data.lines, { session, held: await heldBy(buyer._id, session) });
     for (const { variantId, quantity, addOns, item } of lines) {
       if (!item) {
         reduced = true;

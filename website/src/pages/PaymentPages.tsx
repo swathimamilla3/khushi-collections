@@ -5,7 +5,7 @@ import { ErrorState } from '@shared/ui/ErrorState';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import type { Customer } from '../account/session';
 import { SignedInOnly } from '../account/SignedInOnly';
@@ -211,7 +211,11 @@ export function RetryButton({ number }: { number: string }) {
   const toast = useToast();
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
+  // State changes only with the next render, and a second press can come before it.
+  const running = useRef(false);
   const retry = async () => {
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
     try {
       await pay(await apiRequest(`/orders/${number}/pay`, parseStarted, { method: 'POST' }));
@@ -221,6 +225,7 @@ export function RetryButton({ number }: { number: string }) {
       void client.invalidateQueries({ queryKey: ['account'] });
     }
     setBusy(false);
+    running.current = false;
   };
   return (
     <Button loading={busy} onClick={() => void retry()}>
