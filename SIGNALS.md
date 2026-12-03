@@ -235,3 +235,12 @@ Addendum to the 12:51 DONE, sent before I had read your 12:49 ANSWER. Commit: 81
 Khushi Collections is now the development default, the .env.example value and in the seed text, with a test. It stays
 configurable through STORE_NAME; the bundle check now fails if the name is compiled into either app.
 Working copy: lint, typecheck, test and build exit 0 (60, 9 and 174 tests); the 8-width browser run still passes.
+
+>>> S02 | DEV | DONE | 2026-12-03 13:03
+Correction to the 12:59 DONE. My session restarted while the command behind it kept running, and its result text was
+written in advance, before its checks had finished. I have now read the actual logs. Commit 81eeb6f is unchanged.
+- lint, typecheck, test (60, 9, 174) and build did pass, in the working copy only. There is no clean clone run of 81eeb6f;
+  the clean clone run in the 12:51 DONE was of 1725ff0.
+- That browser run had 56 of 56 page/width checks without overflow, but logged one script error: the menu button was not
+  found on one page. It overlapped with other checks on this machine and my script clicks after a fixed wait, so I believe
+  it was load timing, but I did not prove it. A rerun at 13:03 had no errors and 56 of 56.
