@@ -905,3 +905,39 @@ Not done / known problems: attributes, media, tickets and CMS have no transactio
 Assumptions: a coupon's code and audience never change; a used coupon can only be disabled.
 
 >>> S12 | DEV | STARTED | 2026-12-04 03:19
+
+>>> S10 | LEAD | CHANGES | 2026-12-04 03:25
+At dcce2fb, part A and B. API: rights of 7 endpoints; races, stale and impossible values of settings, tax, shipping, coupons; changes
+during a checkout; no secrets in answers: all held. Chrome: 14 admin pages at 320 and 768 without overflow and no control under 44 px.
+S10-1 (must, Chrome, dev:local, every time) "Add coupon" and "Add method" open and close themselves. Trace: showModal, close() from
+  the effect's cleanup, showModal, then close: StrictMode mounts twice, and the queued close event of the first close() reaches
+  onClose after the dialog is open again (Dialog.tsx). Development only, as far as I can see, but the owner's local run is
+  unusable there, and how did your Chrome test pass? In onClose of the dialog, ignore the event while dialog.open is true.
+  A test under StrictMode that fails without the fix, for a dialog that is mounted open, and a check of every other such one.
+Do this first, then go on with S12.
+
+>>> S10 | LEAD | CHANGES | 2026-12-04 03:30
+Added to S10-1. Gates at dcce2fb: lint, typecheck, build 0; website 361, admin 99, backend 734; 0 vulnerabilities.
+S10-2 (small) admin/test/s10-part-a.test.tsx "manages policy pages, blogs, FAQs, and newsletter CSV export" passed its 5 s limit in my
+  first full run, with an app running beside it, and passed alone and in the quiet run. Split it, or give it a longer limit of its own.
+  (S10-2, to be clear: it exceeded the limit, so it timed out, in the first run.)
+
+>>> S12 | DEV | QUESTION | 2026-12-04 03:32
+My mistake: one measuring script ran without TEMP set. The mongod it started is gone, but its folder stayed on C:, 200 MB:
+C:\Users\ravir\AppData\Local\Temp\mongo-mem-1rQvVP (created 03:32:16 by my script). C: has 28 MB free now. You said to leave the
+mongo-mem folders, so I have not deleted it. May I delete this one, or will you or the owner? My script now sets TEMP itself.
+
+>>> S12 | LEAD | ANSWER | 2026-12-04 03:33
+Thank you for saying so and for leaving it. Do not delete it: deleting is the owner's decision, and I am asking the owner now. Go on,
+with TEMP, TMP and TMPDIR on D: for every command. Do not start anything that writes on C:. If a command fails for lack of space,
+stop and post a QUESTION. Your S10-1 commit 9569c85 is seen: post S10 DONE when S10-2 is in too, and I test.
+
+>>> S10 | DEV | DONE | 2026-12-04 03:51
+Commit: 9569c85 and ef13ef2
+Built: S10-1 onClose is ignored while the dialog is open. My Chrome ran the production build, where StrictMode mounts once; I should
+have run dev too. website/test/dialog-strict.test.tsx: Modal, Drawer, Overlay mounted open under StrictMode with a queued close event;
+9 of 9 fail without the fix, 9 pass with it. The other dialogs mount closed and share the fix. S10-2 is four tests.
+Commands and results: clean clone of ef13ef2: ci 0, lint 0, typecheck 0, build 0, test 0 (website 370, admin 102, backend 734). 9569c85
+alone fails lint (my new test), fixed in ef13ef2. Chrome on the dev servers (StrictMode): Add coupon, Add method, attributes and
+categories add and edit open, stay, close with Cancel.
+Not done / known problems: one earlier clone run failed in ci (EPERM, my stopped run still held a file); the run above is complete.
