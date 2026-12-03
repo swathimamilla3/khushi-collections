@@ -151,9 +151,13 @@ const blogListQuery = z.object({
   pageSize: z.coerce.number().int().min(1).max(24).default(12),
 });
 
+const faqListQuery = z.object({
+  category: text(80).optional(),
+});
+
 export async function listPublishedBlogs(query: unknown = {}) {
   const q = validate(blogListQuery, query);
-  const filter: Record<string, unknown> = { status: 'published' };
+  const filter: Record<string, unknown> = { status: 'published', publishedAt: { $lte: new Date() } };
   if (q.tag) filter.tags = q.tag;
 
   const [items, total] = await Promise.all([
@@ -186,7 +190,7 @@ export async function listPublishedBlogs(query: unknown = {}) {
 export async function getPublishedBlog(rawSlug: unknown) {
   const parsed = slug.safeParse(rawSlug);
   const blog = parsed.success
-    ? await BlogModel.findOne({ slug: parsed.data, status: 'published' }).lean()
+    ? await BlogModel.findOne({ slug: parsed.data, status: 'published', publishedAt: { $lte: new Date() } }).lean()
     : null;
   if (!blog) throw new AppError(404, 'BLOG_NOT_FOUND', 'This article does not exist');
   return {
@@ -211,8 +215,8 @@ export async function createFaq(input: unknown) {
   return created.toObject();
 }
 
-export async function listActiveFaqs(category?: unknown) {
-  const cat = text(80).optional().parse(category);
+export async function listActiveFaqs(query: unknown = {}) {
+  const { category: cat } = validate(faqListQuery, query);
   const all = await FaqModel.find({ active: true }).sort({ category: 1, order: 1, _id: 1 }).lean();
   const categories = [...new Set(all.map((f) => f.category))];
   const filtered = cat ? all.filter((f) => f.category === cat) : all;

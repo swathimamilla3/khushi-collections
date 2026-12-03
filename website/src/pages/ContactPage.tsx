@@ -8,6 +8,13 @@ import { submitSupportTicket } from '../api/content';
 import { usePageTitle } from '../page-title';
 import { paths } from '../route-map';
 
+interface FieldErrors {
+  name?: string;
+  email?: string;
+  subject?: string;
+  message?: string;
+}
+
 export function ContactPage() {
   usePageTitle('Contact Us');
   const [name, setName] = useState('');
@@ -16,7 +23,8 @@ export function ContactPage() {
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [website, setWebsite] = useState('');
-  const [formError, setFormError] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitError, setSubmitError] = useState('');
   const [ticketResult, setTicketResult] = useState<{ ticketNumber: string; message: string } | null>(null);
 
   const mutation = useMutation({
@@ -31,7 +39,8 @@ export function ContactPage() {
       }),
     onSuccess: (res) => {
       setTicketResult(res);
-      setFormError('');
+      setErrors({});
+      setSubmitError('');
       setName('');
       setEmail('');
       setPhone('');
@@ -39,28 +48,28 @@ export function ContactPage() {
       setMessage('');
       setWebsite('');
     },
-    onError: (err) => setFormError(errorText(err)),
+    onError: (err) => setSubmitError(errorText(err)),
   });
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!name.trim()) {
-      setFormError('Enter your name.');
+    const nextErrors: FieldErrors = {};
+    if (!name.trim()) nextErrors.name = 'Enter your name.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) nextErrors.email = 'Enter a valid email address.';
+    if (!subject.trim()) nextErrors.subject = 'Enter a subject.';
+    if (message.trim().length < 5) nextErrors.message = 'Enter a message of at least 5 characters.';
+
+    const firstBad = (['name', 'email', 'subject', 'message'] as const).find((key) => nextErrors[key]);
+    if (firstBad) {
+      setErrors(nextErrors);
+      setSubmitError('');
+      const el = event.currentTarget.elements.namedItem(firstBad);
+      if (el instanceof HTMLElement) el.focus();
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setFormError('Enter a valid email address.');
-      return;
-    }
-    if (!subject.trim()) {
-      setFormError('Enter a subject.');
-      return;
-    }
-    if (message.trim().length < 5) {
-      setFormError('Enter a message of at least 5 characters.');
-      return;
-    }
-    setFormError('');
+
+    setErrors({});
+    setSubmitError('');
     mutation.mutate();
   };
 
@@ -99,24 +108,35 @@ export function ContactPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
+              name="name"
               label="Your name"
               required
               maxLength={80}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              error={errors.name}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+              }}
             />
             <Input
+              name="email"
               label="Email address"
               type="email"
               required
               maxLength={254}
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              error={errors.email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+              }}
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
+              name="phone"
               label="Phone (optional)"
               type="tel"
               maxLength={20}
@@ -124,26 +144,36 @@ export function ContactPage() {
               onChange={(e) => setPhone(e.target.value)}
             />
             <Input
+              name="subject"
               label="Subject"
               required
               maxLength={140}
               value={subject}
-              onChange={(e) => setSubject(e.target.value)}
+              error={errors.subject}
+              onChange={(e) => {
+                setSubject(e.target.value);
+                if (errors.subject) setErrors((prev) => ({ ...prev, subject: undefined }));
+              }}
             />
           </div>
 
           <Textarea
+            name="message"
             label="Message"
             required
             rows={5}
             maxLength={2000}
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            error={errors.message}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              if (errors.message) setErrors((prev) => ({ ...prev, message: undefined }));
+            }}
           />
 
-          {formError && (
+          {submitError && (
             <p role="alert" className="text-sm font-semibold text-danger">
-              {formError}
+              {submitError}
             </p>
           )}
 

@@ -3,15 +3,18 @@ import { Breadcrumb } from '@shared/ui/Breadcrumb';
 import { Button, buttonClass } from '@shared/ui/Button';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { confirmNewsletterToken, unsubscribeNewsletterToken } from '../api/content';
 import { usePageTitle } from '../page-title';
 import { paths } from '../route-map';
 
 export function NewsletterPage({ mode }: { mode: 'confirm' | 'unsubscribe' }) {
   usePageTitle(mode === 'confirm' ? 'Confirm Newsletter Subscription' : 'Unsubscribe from Newsletter');
-  const [params] = useSearchParams();
-  const token = params.get('token') ?? '';
+  const { hash, search } = useLocation();
+  const token =
+    new URLSearchParams(hash.replace(/^#/, '')).get('token') ??
+    new URLSearchParams(search).get('token') ??
+    '';
   const [doneMessage, setDoneMessage] = useState('');
   const [error, setError] = useState('');
 

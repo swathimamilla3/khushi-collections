@@ -21,7 +21,7 @@ export function contentRoutes(): Router {
   });
 
   router.get('/faqs', async (req, res) => {
-    res.json(await listActiveFaqs(req.query.category));
+    res.json(await listActiveFaqs(req.query));
   });
 
   return router;

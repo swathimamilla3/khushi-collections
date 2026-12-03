@@ -1,4 +1,8 @@
-const ALLOWED_TAGS = new Set([
+import sanitizeHtml from 'sanitize-html';
+
+const STORE_ORIGIN = 'https://store.internal';
+
+const ALLOWED_TAGS = [
   'p',
   'br',
   'strong',
@@ -15,128 +19,48 @@ const ALLOWED_TAGS = new Set([
   'blockquote',
   'a',
   'hr',
-]);
+];
 
-const VOID_TAGS = new Set(['br', 'hr']);
-const DROP_CONTENT_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template']);
-
-const ENTITY_MAP: Record<string, string> = {
-  '&amp;': '&',
-  '&lt;': '<',
-  '&gt;': '>',
-  '&quot;': '"',
-  '&#39;': "'",
-  '&#x27;': "'",
-};
-
-function decodeEntities(value: string): string {
-  return value
-    .replace(/&#(\d+);/g, (_, code: string) => {
-      const n = Number.parseInt(code, 10);
-      return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
-    })
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) => {
-      const n = Number.parseInt(hex, 16);
-      return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
-    })
-    .replace(/&(amp|lt|gt|quot|#39|#x27);/gi, (m) => ENTITY_MAP[m.toLowerCase()] ?? m);
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function safeHref(raw: string): string | null {
-  const decoded = decodeEntities(raw).replace(/[\p{Cc}\s]+/gu, '').trim();
-  if (!decoded) return null;
-  if (/^\/(?!\/)/.test(decoded)) return decoded;
+function safeHref(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = raw.replace(/[\p{Cc}\s]+/gu, '').trim();
+  if (!cleaned) return null;
+  let resolved: URL;
   try {
-    const parsed = new URL(decoded);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+    resolved = new URL(cleaned, STORE_ORIGIN);
   } catch {
     return null;
   }
-  return null;
-}
-
-function extractHref(attrSource: string): string | null {
-  const regex = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i;
-  const match = regex.exec(attrSource);
-  if (!match) return null;
-  const raw = match[1] ?? match[2] ?? match[3] ?? '';
-  return safeHref(raw);
+  if (resolved.protocol !== 'https:' && resolved.protocol !== 'http:') return null;
+  if (!/^https?:\/\//i.test(cleaned)) {
+    // Any relative URL that resolves off-origin (such as //evil.example or /\evil.example) is rejected.
+    if (resolved.origin !== STORE_ORIGIN) return null;
+    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  }
+  return resolved.href;
 }
 
 /**
- * Allowlist HTML sanitiser for CMS rich content. Strips scripts, styles, SVGs,
- * event handlers, comments, and unsafe link protocols (javascript:, data:, vbscript:).
+ * Idempotent allowlist HTML sanitiser backed by sanitize-html (htmlparser2).
+ * Strips scripts, styles, SVGs, event handlers, and unsafe or off-origin links.
  */
 export function sanitiseHtml(input: string): string {
-  // Remove HTML comments first.
-  const withoutComments = input.replace(/<!--[\s\S]*?-->/g, '');
-  let out = '';
-  let index = 0;
-  let dropUntilTag: string | null = null;
-
-  const tagPattern = /<\s*(\/?)\s*([a-zA-Z0-9:-]+)([^>]*)>/g;
-  for (const match of withoutComments.matchAll(tagPattern)) {
-    const matchIndex = match.index ?? 0;
-    const isClosing = match[1] === '/';
-    const tagName = (match[2] ?? '').toLowerCase();
-    const attrs = match[3] ?? '';
-
-    if (dropUntilTag) {
-      if (isClosing && tagName === dropUntilTag) {
-        dropUntilTag = null;
-      }
-      index = matchIndex + match[0].length;
-      continue;
-    }
-
-    if (matchIndex > index) {
-      out += escapeHtml(withoutComments.slice(index, matchIndex));
-    }
-    index = matchIndex + match[0].length;
-
-    if (DROP_CONTENT_TAGS.has(tagName)) {
-      if (!isClosing && !attrs.trim().endsWith('/')) {
-        dropUntilTag = tagName;
-      }
-      continue;
-    }
-
-    if (!ALLOWED_TAGS.has(tagName)) {
-      continue;
-    }
-
-    if (isClosing) {
-      if (!VOID_TAGS.has(tagName)) {
-        out += `</${tagName}>`;
-      }
-      continue;
-    }
-
-    if (tagName === 'a') {
-      const href = extractHref(attrs);
-      if (href) {
-        const external = /^https?:\/\//i.test(href);
-        out += `<a href="${escapeHtml(href)}"${external ? ' rel="noopener noreferrer"' : ''}>`;
-      } else {
-        out += '<a>';
-      }
-      continue;
-    }
-
-    out += `<${tagName}>`;
-  }
-
-  if (!dropUntilTag && index < withoutComments.length) {
-    out += escapeHtml(withoutComments.slice(index));
-  }
-  return out.trim();
+  return sanitizeHtml(input, {
+    allowedTags: ALLOWED_TAGS,
+    allowedAttributes: {
+      a: ['href', 'rel'],
+    },
+    allowedSchemes: ['http', 'https'],
+    allowProtocolRelative: false,
+    disallowedTagsMode: 'discard',
+    transformTags: {
+      a: (_tagName, attribs): sanitizeHtml.Tag => {
+        const href = safeHref(attribs.href);
+        if (!href) return { tagName: 'a', attribs: {} };
+        const resultAttribs: sanitizeHtml.Attributes = { href };
+        if (/^https?:\/\//i.test(href)) resultAttribs.rel = 'noopener noreferrer';
+        return { tagName: 'a', attribs: resultAttribs };
+      },
+    },
+  }).trim();
 }

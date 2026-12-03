@@ -1,11 +1,12 @@
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { Config } from '../../config/config.js';
 import { AppError, validate } from '../../http/errors.js';
 import type { Logger } from '../../logger.js';
 import { hashToken, randomToken } from '../auth/session.js';
 import type { Mailer } from '../email/mailer.js';
-import { enforce, HOUR } from '../rate-limit/rate-limit.js';
-import { NewsletterSubscriberModel } from './newsletter.model.js';
+import { countHit, enforce, HOUR } from '../rate-limit/rate-limit.js';
+import { NewsletterKeyModel, type NewsletterSubscriber, NewsletterSubscriberModel } from './newsletter.model.js';
 
 const subscribeInput = z.object({
   email: z.email().max(254).transform((e) => e.trim().toLowerCase()),
@@ -14,11 +15,73 @@ const subscribeInput = z.object({
 });
 
 const tokenInput = z.object({
-  token: z.string().regex(/^[\w-]{43}$/, 'Invalid token'),
+  token: z.string().min(10).max(500),
 });
 
 const UNIFORM_SUBSCRIBE_MESSAGE = 'If this email can receive messages, a confirmation link has been sent.';
 const TOKEN_TTL_MS = 24 * HOUR;
+
+async function getSigningSecret(): Promise<string> {
+  const existing = await NewsletterKeyModel.findById('newsletter-hmac').lean();
+  if (existing) return existing.secret;
+  const generated = randomBytes(32).toString('hex');
+  try {
+    const doc = await NewsletterKeyModel.findOneAndUpdate(
+      { _id: 'newsletter-hmac' },
+      { $setOnInsert: { secret: generated } },
+      { upsert: true, returnDocument: 'after' },
+    ).lean();
+    return doc?.secret ?? generated;
+  } catch {
+    const fallback = await NewsletterKeyModel.findById('newsletter-hmac').lean();
+    return fallback?.secret ?? generated;
+  }
+}
+
+/** Signs an email into a stateless unsubscribe token that stays valid across later sign-ups and mailings. */
+export async function signUnsubscribeToken(email: string): Promise<string> {
+  const secret = await getSigningSecret();
+  const payload = Buffer.from(JSON.stringify({ e: email.trim().toLowerCase() }), 'utf8').toString('base64url');
+  const sig = createHmac('sha256', secret).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export async function verifyUnsubscribeToken(token: string): Promise<string | null> {
+  const dot = token.indexOf('.');
+  if (dot <= 0 || dot !== token.lastIndexOf('.')) return null;
+  const payload = token.slice(0, dot);
+  const sentSig = token.slice(dot + 1);
+  if (!payload || !sentSig) return null;
+
+  const secret = await getSigningSecret();
+  const expectedSig = createHmac('sha256', secret).update(payload).digest('base64url');
+  const a = Buffer.from(sentSig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as { e?: unknown };
+    return typeof parsed.e === 'string' && parsed.e.length > 0 ? parsed.e.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function findOrCreateSubscriber(email: string): Promise<NewsletterSubscriber> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const doc = await NewsletterSubscriberModel.findOneAndUpdate(
+        { email },
+        { $setOnInsert: { email, status: 'pending' } },
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
+      ).lean();
+      if (doc) return doc;
+    } catch (err) {
+      const duplicate = err instanceof Error && 'code' in err && err.code === 11000;
+      if (!duplicate || attempt >= 3) throw err;
+    }
+  }
+}
 
 export async function subscribeNewsletter(
   input: unknown,
@@ -40,43 +103,38 @@ export async function subscribeNewsletter(
     throw new AppError(503, 'EMAIL_UNAVAILABLE', 'Newsletter sign-up is temporarily unavailable');
   }
 
-  const confirmToken = randomToken();
-  const unsubscribeToken = randomToken();
-  const confirmTokenHash = hashToken(confirmToken);
-  const confirmExpiresAt = new Date(Date.now() + UNIFORM_TTL());
-
-  const existing = await NewsletterSubscriberModel.findOne({ email: data.email }).lean();
-  let unsubLinkToken = unsubscribeToken;
-
-  if (!existing) {
-    await NewsletterSubscriberModel.create({
-      email: data.email,
-      status: 'pending',
-      confirmTokenHash,
-      confirmExpiresAt,
-      unsubscribeTokenHash: hashToken(unsubscribeToken),
-      subscribedAt: null,
-    });
-  } else {
-    // Rotate unsubscribe token on re-request so the email always carries a valid working link.
-    await NewsletterSubscriberModel.updateOne(
-      { _id: existing._id },
-      {
-        $set: {
-          confirmTokenHash,
-          confirmExpiresAt,
-          unsubscribeTokenHash: hashToken(unsubscribeToken),
-        },
-      },
-    );
-    unsubLinkToken = unsubscribeToken;
+  const subscriber = await findOrCreateSubscriber(data.email);
+  // Confirmed addresses are never altered or re-emailed on duplicate subscribe attempts.
+  if (subscriber.status === 'subscribed') {
+    return { message: UNIFORM_SUBSCRIBE_MESSAGE };
   }
 
+  // Per-recipient cap prevents mail bombing one inbox while returning the same uniform response.
+  const recipientAllowed = await countHit({
+    key: `newsletter-email:${data.email}`,
+    max: 2,
+    windowMs: HOUR,
+  });
+  if (!recipientAllowed) {
+    return { message: UNIFORM_SUBSCRIBE_MESSAGE };
+  }
+
+  const confirmToken = randomToken();
+  const confirmTokenHash = hashToken(confirmToken);
+  const confirmExpiresAt = new Date(Date.now() + TOKEN_TTL_MS);
+
+  await NewsletterSubscriberModel.updateOne(
+    { _id: subscriber._id, status: { $ne: 'subscribed' } },
+    { $set: { confirmTokenHash, confirmExpiresAt } },
+  );
+
+  const unsubToken = await signUnsubscribeToken(data.email);
+
   const confirmUrl = new URL('/newsletter/confirm', config.publicUrl);
-  confirmUrl.searchParams.set('token', confirmToken);
+  confirmUrl.hash = `token=${confirmToken}`;
 
   const unsubUrl = new URL('/newsletter/unsubscribe', config.publicUrl);
-  unsubUrl.searchParams.set('token', unsubLinkToken);
+  unsubUrl.hash = `token=${unsubToken}`;
 
   try {
     await mailer.send({
@@ -95,10 +153,6 @@ export async function subscribeNewsletter(
   }
 
   return { message: UNIFORM_SUBSCRIBE_MESSAGE };
-}
-
-function UNIFORM_TTL() {
-  return TOKEN_TTL_MS;
 }
 
 export async function confirmNewsletter(input: unknown) {
@@ -127,8 +181,13 @@ export async function confirmNewsletter(input: unknown) {
 
 export async function unsubscribeNewsletter(input: unknown) {
   const { token } = validate(tokenInput, input);
-  const updated = await NewsletterSubscriberModel.findOneAndUpdate(
-    { unsubscribeTokenHash: hashToken(token) },
+  const email = await verifyUnsubscribeToken(token);
+  if (!email) {
+    throw new AppError(400, 'INVALID_TOKEN', 'This unsubscribe link is invalid');
+  }
+
+  await NewsletterSubscriberModel.findOneAndUpdate(
+    { email },
     {
       $set: {
         status: 'unsubscribed',
@@ -136,11 +195,7 @@ export async function unsubscribeNewsletter(input: unknown) {
         confirmExpiresAt: null,
       },
     },
-    { returnDocument: 'after' },
   ).lean();
 
-  if (!updated) {
-    throw new AppError(400, 'INVALID_TOKEN', 'This unsubscribe link is invalid');
-  }
   return { message: 'You have been unsubscribed from the newsletter.' };
 }

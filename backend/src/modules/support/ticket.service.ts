@@ -10,10 +10,23 @@ import { enforce, HOUR } from '../rate-limit/rate-limit.js';
 import { multilineText, requiredText, text } from '../../validation/text.js';
 import { TICKET_STATUSES, TicketModel } from './ticket.model.js';
 
-onCustomerDeletion(async (customerId, session) => {
+const customerIdOf = (target: Types.ObjectId | { _id: Types.ObjectId }) =>
+  '_id' in target ? target._id : target;
+
+onCustomerDeletion(async (target, session) => {
   await TicketModel.updateMany(
-    { customer: customerId },
-    { $set: { customer: null, name: 'Former customer', email: '', phone: '' } },
+    { customer: customerIdOf(target) },
+    {
+      $set: {
+        customer: null,
+        name: 'Former customer',
+        email: '',
+        phone: '',
+        subject: '[Removed]',
+        message: '[Removed]',
+        adminNote: '',
+      },
+    },
     { session },
   );
 });
@@ -57,11 +70,11 @@ export async function createSupportTicket(
   );
 
   const data = validate(createTicketInput, input);
+  const ticketNumber = `TKT-${randomBytes(4).toString('hex').toUpperCase()}`;
   if (data.website && data.website.trim().length > 0) {
-    return { ticketNumber: 'TKT-000000', message: 'Thank you. Your support request has been received.' };
+    return { ticketNumber, message: 'Thank you. Your support request has been received.' };
   }
 
-  const ticketNumber = `TKT-${randomBytes(4).toString('hex').toUpperCase()}`;
   await TicketModel.create({
     ticketNumber,
     customer: customerId,
@@ -74,18 +87,17 @@ export async function createSupportTicket(
   });
 
   if (mailer?.available) {
-    const safeSubject = safeHeaderText(data.subject).slice(0, 120);
-    const safeName = safeHeaderText(data.name).slice(0, 80);
     const safeStore = safeHeaderText(storeName ?? 'Support');
+    // Fixed text and ticket number only — never echo visitor name, subject or message to an unproved address.
     mailer
       .send({
         to: data.email,
-        subject: `[${ticketNumber}] We received your message: ${safeSubject}`,
+        subject: `Support request received (${ticketNumber})`,
         text: [
-          `Hello ${safeName},`,
+          `Thank you for contacting ${safeStore}.`,
           '',
-          `Thank you for contacting ${safeStore}. Your ticket number is ${ticketNumber}.`,
-          'Our support team will review your message and respond soon.',
+          `Your support ticket number is ${ticketNumber}.`,
+          'Our support team will review your request and respond as soon as possible.',
         ].join('\n'),
       })
       .catch((err: unknown) => {

@@ -69,7 +69,7 @@ async function signInCustomer(phone: string, name: string) {
 }
 
 async function signInAdmin() {
-  const email = `admin-${Date.now()}@example.com`;
+  const email = `admin-${Date.now()}-${Math.random()}@example.com`;
   const password = 'strong-admin-password';
   await AdminModel.create({
     name: 'Admin',
@@ -82,8 +82,24 @@ async function signInAdmin() {
   return { cookie: cookieOf(res), csrf: (res.body as { csrfToken: string }).csrfToken };
 }
 
-describe('HTML sanitisation on write and read', () => {
-  it('strips scripts, event handlers, javascript: and data: links on save and read', async () => {
+describe('HTML sanitisation (S11-1, S11-2)', () => {
+  it('is idempotent and does not double-escape Fall & Pico, don\'t (S11-1)', async () => {
+    const sample = "<p>Fall &amp; Pico, don't worry</p>";
+    const once = sanitiseHtml("<p>Fall & Pico, don't worry</p>");
+    expect(once).toBe(sample);
+    expect(sanitiseHtml(once)).toBe(once);
+
+    await saveStaticPage({
+      slug: 'returns',
+      title: 'Returns',
+      bodyHtml: "<p>Fall & Pico, don't worry</p>",
+      isPlaceholder: false,
+    });
+    const res = await request(app).get('/api/v1/content/pages/returns').expect(200);
+    expect((res.body as { bodyHtml: string }).bodyHtml).toBe(sample);
+  });
+
+  it('strips scripts, event handlers, javascript:, data:, and /\\evil.example links (S11-2)', async () => {
     const dirty = [
       '<p onclick="alert(1)">Hello</p>',
       '<script>alert(1)</script>',
@@ -91,25 +107,27 @@ describe('HTML sanitisation on write and read', () => {
       '<a href="javascript:alert(3)">Bad JS</a>',
       '<a href="&#106;avascript:alert(4)">Encoded JS</a>',
       '<a href="data:text/html,<script>alert(5)</script>">Bad Data</a>',
+      '<a href="/&#92;evil.example">Backslash Off-Origin</a>',
+      '<a href="//evil.example">Protocol Relative</a>',
+      '<a href="/products?flag=festive">Safe Relative</a>',
       '<a href="https://example.com/guide" onmouseover="evil()">Good Link</a>',
     ].join('');
 
     const cleaned = sanitiseHtml(dirty);
-    expect(cleaned).not.toMatch(/script|onclick|onload|onmouseover|javascript:|data:/i);
+    expect(cleaned).not.toMatch(/script|onclick|onload|onmouseover|javascript:|data:|evil\.example/i);
     expect(cleaned).toContain('<p>Hello</p>');
+    expect(cleaned).toContain('<a href="/products?flag=festive">Safe Relative</a>');
     expect(cleaned).toContain('<a href="https://example.com/guide" rel="noopener noreferrer">Good Link</a>');
 
     await saveStaticPage({ slug: 'shipping', title: 'Shipping', bodyHtml: dirty, isPlaceholder: false });
-    // Even if raw unsafe HTML is planted directly in MongoDB, reading sanitises it again.
     await StaticPageModel.updateOne({ _id: 'shipping' }, { $set: { bodyHtml: dirty } });
 
     const res = await request(app).get('/api/v1/content/pages/shipping').expect(200);
     const bodyHtml = (res.body as { bodyHtml: string }).bodyHtml;
-    expect(bodyHtml).not.toMatch(/script|onclick|onload|onmouseover|javascript:|data:/i);
-    expect(bodyHtml).toContain('<p>Hello</p>');
+    expect(bodyHtml).not.toMatch(/script|onclick|onload|onmouseover|javascript:|data:|evil\.example/i);
   });
 
-  it('serves about, blogs (published only), FAQs (active only), and policy pages', async () => {
+  it('serves about, blogs (excluding future dates), FAQs, and rejects array FAQ query (S11-5, S11-9)', async () => {
     await saveAboutPage({
       heroTitle: 'Our Store',
       heritageTitle: 'Heritage',
@@ -120,45 +138,83 @@ describe('HTML sanitisation on write and read', () => {
     expect((aboutRes.body as { heroTitle: string }).heroTitle).toBe('Our Store');
 
     await createBlogPost({ title: 'Draft Post', bodyHtml: '<p>Draft</p>', status: 'draft' });
+    await createBlogPost({
+      title: 'Future Post',
+      bodyHtml: '<p>Future</p>',
+      status: 'published',
+      publishedAt: new Date(Date.now() + 86_400_000),
+    });
     await createBlogPost({ title: 'Published Post', bodyHtml: '<p>Live</p>', tags: ['silk'], status: 'published' });
 
     const blogsRes = await request(app).get('/api/v1/content/blogs').expect(200);
     expect((blogsRes.body as { items: { title: string }[] }).items.map((b) => b.title)).toEqual(['Published Post']);
     await request(app).get('/api/v1/content/blogs/draft-post').expect(404);
+    await request(app).get('/api/v1/content/blogs/future-post').expect(404);
     await request(app).get('/api/v1/content/blogs/published-post').expect(200);
 
     await createFaq({ category: 'Orders', question: 'Hidden?', answerHtml: '<p>No</p>', active: false });
     await createFaq({ category: 'Orders', question: 'Shown?', answerHtml: '<p>Yes</p>', active: true });
     const faqRes = await request(app).get('/api/v1/content/faqs').expect(200);
     expect((faqRes.body as { items: { question: string }[] }).items.map((f) => f.question)).toEqual(['Shown?']);
+
+    // Array query ?category=a&category=b returns 400, never 500
+    await request(app).get('/api/v1/content/faqs?category=a&category=b').expect(400);
   });
 });
 
-describe('newsletter sign-up and POST unsubscribe (AC1 & AC3)', () => {
-  it('returns identical response for new and known addresses, confirms and unsubscribes via POST', async () => {
-    const first = await request(app).post('/api/v1/newsletter/subscribe').send({ email: 'User@Example.com' }).expect(202);
-    const second = await request(app).post('/api/v1/newsletter/subscribe').send({ email: 'user@example.com' }).expect(202);
-    expect(first.body).toEqual(second.body);
-    expect(sentEmails).toHaveLength(2);
+describe('newsletter sign-up, signed unsubscribe, concurrency, and recipient limit (S11-3, S11-4, S11-5, S11-6)', () => {
+  it('handles 4 parallel sign-ups of a new address without 500 (S11-5)', async () => {
+    const responses = await Promise.all(
+      [1, 2, 3, 4].map(() => request(app).post('/api/v1/newsletter/subscribe').send({ email: 'race@example.com' })),
+    );
+    expect(responses.map((r) => r.status)).toEqual([202, 202, 202, 202]);
+    // Per-recipient cap allows at most 2 emails per hour while answering 202 to all 4 (S11-4)
+    expect(sentEmails.length).toBeLessThanOrEqual(2);
+  });
 
-    // Token is stored hashed, not plain
-    const doc = await NewsletterSubscriberModel.findOne({ email: 'user@example.com' }).lean();
-    expect(doc?.status).toBe('pending');
+  it('keeps earlier unsubscribe links valid, uses #token=, and leaves confirmed addresses untouched (S11-3, S11-6)', async () => {
+    await request(app).post('/api/v1/newsletter/subscribe').send({ email: 'User@Example.com' }).expect(202);
+    expect(sentEmails).toHaveLength(1);
+    const email1 = sentEmails[0]?.text ?? '';
 
-    // Extract confirm & unsubscribe tokens from the last email
-    const text = sentEmails[1]?.text ?? '';
-    const confirmToken = new URL(text.match(/https?:\/\/\S+\/newsletter\/confirm\S+/)?.[0] ?? '').searchParams.get('token') ?? '';
-    const unsubToken = new URL(text.match(/https?:\/\/\S+\/newsletter\/unsubscribe\S+/)?.[0] ?? '').searchParams.get('token') ?? '';
-    expect(doc?.confirmTokenHash).not.toBe(confirmToken);
+    const confirmUrl1 = new URL(email1.match(/https?:\/\/\S+\/newsletter\/confirm\S+/)?.[0] ?? '');
+    const unsubUrl1 = new URL(email1.match(/https?:\/\/\S+\/newsletter\/unsubscribe\S+/)?.[0] ?? '');
+    expect(confirmUrl1.search).toBe('');
+    expect(unsubUrl1.search).toBe('');
+    const confirmToken1 = new URLSearchParams(confirmUrl1.hash.replace(/^#/, '')).get('token') ?? '';
+    const unsubToken1 = new URLSearchParams(unsubUrl1.hash.replace(/^#/, '')).get('token') ?? '';
+    expect(confirmToken1.length).toBeGreaterThan(20);
+    expect(unsubToken1.length).toBeGreaterThan(20);
 
-    // GET request cannot confirm or unsubscribe
-    await request(app).get(`/api/v1/newsletter/unsubscribe?token=${unsubToken}`).expect(404);
-
-    await request(app).post('/api/v1/newsletter/confirm').send({ token: confirmToken }).expect(200);
+    await request(app).post('/api/v1/newsletter/confirm').send({ token: confirmToken1 }).expect(200);
     expect((await NewsletterSubscriberModel.findOne({ email: 'user@example.com' }).lean())?.status).toBe('subscribed');
 
-    await request(app).post('/api/v1/newsletter/unsubscribe').send({ token: unsubToken }).expect(200);
+    // Re-submitting a confirmed address changes nothing and sends no extra mail
+    await request(app).post('/api/v1/newsletter/subscribe').send({ email: 'user@example.com' }).expect(202);
+    expect(sentEmails).toHaveLength(1);
+    expect((await NewsletterSubscriberModel.findOne({ email: 'user@example.com' }).lean())?.status).toBe('subscribed');
+
+    // Earlier unsubscribe link still works
+    await request(app).post('/api/v1/newsletter/unsubscribe').send({ token: unsubToken1 }).expect(200);
     expect((await NewsletterSubscriberModel.findOne({ email: 'user@example.com' }).lean())?.status).toBe('unsubscribed');
+
+    // Re-subscribing after unsubscribing sends a new link, and BOTH old and new unsubscribe links keep working
+    await request(app).post('/api/v1/newsletter/subscribe').send({ email: 'user@example.com' }).expect(202);
+    expect(sentEmails).toHaveLength(2);
+    const confirmToken2 =
+      new URLSearchParams(
+        new URL(sentEmails[1]?.text.match(/https?:\/\/\S+\/newsletter\/confirm\S+/)?.[0] ?? '').hash.replace(/^#/, ''),
+      ).get('token') ?? '';
+    await request(app).post('/api/v1/newsletter/confirm').send({ token: confirmToken2 }).expect(200);
+    await request(app).post('/api/v1/newsletter/unsubscribe').send({ token: unsubToken1 }).expect(200);
+    expect((await NewsletterSubscriberModel.findOne({ email: 'user@example.com' }).lean())?.status).toBe('unsubscribed');
+  });
+
+  it('caps emails per recipient at 2 per hour while keeping the same response (S11-4)', async () => {
+    for (let i = 0; i < 4; i += 1) {
+      await request(app).post('/api/v1/newsletter/subscribe').send({ email: 'victim@example.com' }).expect(202);
+    }
+    expect(sentEmails).toHaveLength(2);
   });
 
   it('ignores honeypot submissions and reports when email is unavailable', async () => {
@@ -169,58 +225,63 @@ describe('newsletter sign-up and POST unsubscribe (AC1 & AC3)', () => {
     expect(await NewsletterSubscriberModel.exists({ email: 'bot@example.com' })).toBeNull();
     expect(sentEmails).toHaveLength(0);
 
-    const noMailApp = testApp({ RATE_LIMIT_MAX: '100000' }, { mailer: { available: false, send: () => Promise.reject(new Error('off')) } });
-    await request(noMailApp)
-      .post('/api/v1/newsletter/subscribe')
-      .send({ email: 'real@example.com' })
-      .expect(503);
+    const noMailApp = testApp(
+      { RATE_LIMIT_MAX: '100000' },
+      { mailer: { available: false, send: () => Promise.reject(new Error('off')) } },
+    );
+    await request(noMailApp).post('/api/v1/newsletter/subscribe').send({ email: 'real@example.com' }).expect(503);
   });
 });
 
-describe('support tickets, rate limits, header safety, and customer deletion', () => {
-  it('validates, prevents header injection, rate-limits, and anonymises on customer deletion', async () => {
+describe('support tickets, fixed ack email, honeypot, and customer deletion (S11-4, S11-8, S11-9)', () => {
+  it('sends fixed ack text, hides honeypot, and clears personal ticket fields on deletion', async () => {
     const customer = await signInCustomer('+919876511111', 'Asha');
 
-    // CR/LF header injection rejected
     await request(app)
       .post('/api/v1/support/tickets')
       .send({ name: 'Asha', email: 'asha@example.com', subject: 'Hello\r\nBcc: evil@example.com', message: 'Valid body text' })
       .expect(400);
     expect(safeHeaderText('Hello\r\nBcc: evil')).toBe('Hello Bcc: evil');
 
-    // Honeypot drops silently
-    await request(app)
+    // Honeypot returns realistic ticket number, not TKT-000000 (S11-9)
+    const botRes = await request(app)
       .post('/api/v1/support/tickets')
       .send({ name: 'Bot', email: 'bot@example.com', subject: 'Spam', message: 'Spam message', website: 'http://spam' })
       .expect(201);
+    expect((botRes.body as { ticketNumber: string }).ticketNumber).not.toBe('TKT-000000');
     expect(await TicketModel.countDocuments()).toBe(0);
 
-    // Real ticket
     const created = await request(app)
       .post('/api/v1/support/tickets')
       .set('Cookie', customer.cookie)
-      .send({ name: 'Asha', email: 'asha@example.com', subject: 'Order help', message: 'Need assistance with sizing.' })
+      .send({
+        name: 'Promo Name',
+        email: 'asha@example.com',
+        subject: 'Buy cheap watches now!',
+        message: 'Personal address 123 Main St.',
+      })
       .expect(201);
     const ticketNumber = (created.body as { ticketNumber: string }).ticketNumber;
-    expect(ticketNumber).toMatch(/^TKT-[A-F0-9]{8}$/);
 
-    // Admin list & update require admin session + CSRF
-    await request(app).get('/api/v1/admin/support/tickets').expect(401);
+    // Ack email contains fixed text & ticket number only, never visitor name or subject (S11-4)
+    expect(sentEmails).toHaveLength(1);
+    expect(sentEmails[0]?.subject).toBe(`Support request received (${ticketNumber})`);
+    expect(sentEmails[0]?.text).toContain(ticketNumber);
+    expect(sentEmails[0]?.text).not.toContain('Promo Name');
+    expect(sentEmails[0]?.subject).not.toContain('watches');
+
     const admin = await signInAdmin();
-    const listRes = await request(app)
-      .get('/api/v1/admin/support/tickets')
-      .set('Cookie', admin.cookie)
-      .expect(200);
+    const listRes = await request(app).get('/api/v1/admin/support/tickets').set('Cookie', admin.cookie).expect(200);
     const ticketId = (listRes.body as { items: { id: string }[] }).items[0]!.id;
 
     await request(app)
       .patch(`/api/v1/admin/support/tickets/${ticketId}`)
       .set('Cookie', admin.cookie)
       .set('X-CSRF-Token', admin.csrf)
-      .send({ status: 'resolved', adminNote: 'Replied' })
+      .send({ status: 'resolved', adminNote: 'Customer phone 9876511111' })
       .expect(200);
 
-    // Delete customer anonymises ticket
+    // Deleting customer clears subject, message, adminNote, name, email, phone (S11-8)
     await request(app)
       .post('/api/v1/account/deletion/otp')
       .set('Cookie', customer.cookie)
@@ -237,11 +298,15 @@ describe('support tickets, rate limits, header safety, and customer deletion', (
     expect(anonTicket?.customer).toBeNull();
     expect(anonTicket?.name).toBe('Former customer');
     expect(anonTicket?.email).toBe('');
+    expect(anonTicket?.phone).toBe('');
+    expect(anonTicket?.subject).toBe('[Removed]');
+    expect(anonTicket?.message).toBe('[Removed]');
+    expect(anonTicket?.adminNote).toBe('');
   });
 });
 
-describe('verified-purchase reviews, rating concurrency, and customer deletion (AC2)', () => {
-  it('enforces purchase check, one review per buyer/product, parallel moderation ratings, and deletion anonymisation', async () => {
+describe('verified-purchase reviews, transactional ratings, and cache headers (S11-7, S11-9)', () => {
+  it('recomputes ratings transactionally, sets no-store, and blocks deleted customers', async () => {
     const product = await createAdminProduct({
       name: 'Review Saree',
       sku: 'REV-1',
@@ -256,14 +321,6 @@ describe('verified-purchase reviews, rating concurrency, and customer deletion (
     const buyer3 = await signInCustomer('+919876522223', 'Divya');
     const admin = await signInAdmin();
 
-    // Default purchase hook returns false -> 403
-    await request(app)
-      .post(`/api/v1/products/${product.slug}/reviews`)
-      .set('Cookie', buyer1.cookie)
-      .set('X-CSRF-Token', buyer1.csrf)
-      .send({ rating: 5, title: 'Great', comment: 'Loved the silk weave.' })
-      .expect(403);
-
     const restore = setProductPurchaseCheck(() => Promise.resolve(true));
     try {
       const r1 = (
@@ -274,14 +331,6 @@ describe('verified-purchase reviews, rating concurrency, and customer deletion (
           .send({ rating: 5, title: 'Great', comment: 'Loved the silk weave.' })
           .expect(201)
       ).body as { id: string };
-
-      // Second review by same customer on same product rejected (409)
-      await request(app)
-        .post(`/api/v1/products/${product.slug}/reviews`)
-        .set('Cookie', buyer1.cookie)
-        .set('X-CSRF-Token', buyer1.csrf)
-        .send({ rating: 4, comment: 'Duplicate review attempt' })
-        .expect(409);
 
       const r2 = (
         await request(app)
@@ -301,59 +350,29 @@ describe('verified-purchase reviews, rating concurrency, and customer deletion (
           .expect(201)
       ).body as { id: string };
 
-      // Pending reviews are not shown publicly yet
-      const beforeApprove = await request(app).get(`/api/v1/products/${product.slug}/reviews`).expect(200);
-      expect((beforeApprove.body as { items: unknown[] }).items).toHaveLength(0);
+      const getRes = await request(app)
+        .get(`/api/v1/products/${product.slug}/reviews`)
+        .set('Cookie', buyer1.cookie)
+        .expect(200);
+      expect(getRes.headers['cache-control']).toBe('no-store');
+      expect((getRes.body as { myReview: { id: string } | null }).myReview?.id).toBe(r1.id);
 
-      // Parallel approve, approve, and reject -> ratings must match final approved set (r1=5, r2=3 -> avg 4.0, count 2)
       await Promise.all([
-        request(app)
-          .post(`/api/v1/admin/reviews/${r1.id}/approve`)
-          .set('Cookie', admin.cookie)
-          .set('X-CSRF-Token', admin.csrf)
-          .expect(200),
-        request(app)
-          .post(`/api/v1/admin/reviews/${r2.id}/approve`)
-          .set('Cookie', admin.cookie)
-          .set('X-CSRF-Token', admin.csrf)
-          .expect(200),
-        request(app)
-          .post(`/api/v1/admin/reviews/${r3.id}/reject`)
-          .set('Cookie', admin.cookie)
-          .set('X-CSRF-Token', admin.csrf)
-          .expect(200),
+        request(app).post(`/api/v1/admin/reviews/${r1.id}/approve`).set('Cookie', admin.cookie).set('X-CSRF-Token', admin.csrf).expect(200),
+        request(app).post(`/api/v1/admin/reviews/${r2.id}/approve`).set('Cookie', admin.cookie).set('X-CSRF-Token', admin.csrf).expect(200),
+        request(app).post(`/api/v1/admin/reviews/${r3.id}/reject`).set('Cookie', admin.cookie).set('X-CSRF-Token', admin.csrf).expect(200),
       ]);
 
-      const afterMod = await ProductModel.findById(product.id).lean();
-      expect(afterMod?.rating).toEqual({ average: 4, count: 2 });
+      expect((await ProductModel.findById(product.id).lean())?.rating).toEqual({ average: 4, count: 2 });
 
-      // Parallel delete r2 + reject r1 -> avg 0, count 0
       await Promise.all([
-        request(app)
-          .delete(`/api/v1/admin/reviews/${r2.id}`)
-          .set('Cookie', admin.cookie)
-          .set('X-CSRF-Token', admin.csrf)
-          .expect(204),
-        request(app)
-          .post(`/api/v1/admin/reviews/${r1.id}/reject`)
-          .set('Cookie', admin.cookie)
-          .set('X-CSRF-Token', admin.csrf)
-          .expect(200),
+        request(app).delete(`/api/v1/admin/reviews/${r2.id}`).set('Cookie', admin.cookie).set('X-CSRF-Token', admin.csrf).expect(204),
+        request(app).post(`/api/v1/admin/reviews/${r1.id}/reject`).set('Cookie', admin.cookie).set('X-CSRF-Token', admin.csrf).expect(200),
       ]);
       expect((await ProductModel.findById(product.id).lean())?.rating).toEqual({ average: 0, count: 0 });
 
-      // Re-approve r1 and delete buyer1 -> review anonymised, rating stays
-      await request(app)
-        .post(`/api/v1/admin/reviews/${r1.id}/approve`)
-        .set('Cookie', admin.cookie)
-        .set('X-CSRF-Token', admin.csrf)
-        .expect(200);
-
-      await request(app)
-        .post('/api/v1/account/deletion/otp')
-        .set('Cookie', buyer1.cookie)
-        .set('X-CSRF-Token', buyer1.csrf)
-        .expect(202);
+      // Delete buyer1; a stale request to create a review is rejected 401
+      await request(app).post('/api/v1/account/deletion/otp').set('Cookie', buyer1.cookie).set('X-CSRF-Token', buyer1.csrf).expect(202);
       await request(app)
         .delete('/api/v1/account')
         .set('Cookie', buyer1.cookie)

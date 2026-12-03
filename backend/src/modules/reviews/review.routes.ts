@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { Config } from '../../config/config.js';
-import { currentCustomer, requireCustomer, signedInCustomer } from '../auth/guards.js';
+import { currentCustomer, noStore, requireCustomer, signedInCustomer } from '../auth/guards.js';
 import { clientKey } from '../rate-limit/rate-limit.js';
 import {
   createProductReview,
@@ -13,7 +13,7 @@ import {
 export function reviewRoutes(config: Config): Router {
   const router = Router();
 
-  router.get('/products/:slug/reviews', async (req, res) => {
+  router.get('/products/:slug/reviews', noStore, async (req, res) => {
     const current = await currentCustomer(config, req, res);
     res.json(await listProductReviews(req.params.slug, req.query, current?.customer._id ?? null));
   });

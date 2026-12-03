@@ -11,7 +11,7 @@ import { CategoryModel } from '../modules/catalogue/category.model.js';
 import { ProductModel, SkuModel, VariantModel } from '../modules/catalogue/product.model.js';
 import { AboutPageModel, BlogModel, FaqModel, StaticPageModel } from '../modules/content/content.model.js';
 import { MediaAssetModel } from '../modules/media/media.model.js';
-import { NewsletterSubscriberModel } from '../modules/newsletter/newsletter.model.js';
+import { NewsletterKeyModel, NewsletterSubscriberModel } from '../modules/newsletter/newsletter.model.js';
 import { ReviewModel } from '../modules/reviews/review.model.js';
 import { TicketModel } from '../modules/support/ticket.model.js';
 
@@ -20,7 +20,7 @@ export async function ensureIndexes(): Promise<void> {
   const models = [
     AddressModel, CustomerModel, OtpModel, PhotoModel, RateModel, ResetModel, SessionModel,
     AdminModel, AttributeModel, CategoryModel, ProductModel, SkuModel, VariantModel, MediaAssetModel,
-    StaticPageModel, AboutPageModel, BlogModel, FaqModel, NewsletterSubscriberModel, TicketModel, ReviewModel,
+    StaticPageModel, AboutPageModel, BlogModel, FaqModel, NewsletterKeyModel, NewsletterSubscriberModel, TicketModel, ReviewModel,
   ];
   for (const model of models) await model.createIndexes();
 }

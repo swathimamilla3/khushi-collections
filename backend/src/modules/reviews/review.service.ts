@@ -1,56 +1,61 @@
-import type { Types } from 'mongoose';
+import mongoose, { type ClientSession, type Types } from 'mongoose';
 import { z } from 'zod';
 import { unique } from '../../database/duplicates.js';
 import { AppError, validate } from '../../http/errors.js';
 import { objectId, slug } from '../catalogue/fields.js';
 import { ProductModel } from '../catalogue/product.model.js';
+import { CustomerModel } from '../customers/customer.model.js';
 import { onCustomerDeletion } from '../customers/customer.service.js';
 import { enforce, HOUR } from '../rate-limit/rate-limit.js';
 import { multilineText, text } from '../../validation/text.js';
 import { hasCustomerPurchasedProduct } from './purchase-check.js';
 import { REVIEW_STATUSES, ReviewModel } from './review.model.js';
 
-const ratingQueues = new Map<string, Promise<void>>();
+const customerIdOf = (target: Types.ObjectId | { _id: Types.ObjectId }) =>
+  '_id' in target ? target._id : target;
 
-/**
- * Serialises rating recalculation per product so concurrent approve, reject and delete calls
- * always leave the product's rating summary equal to the final committed set of approved reviews.
- */
-async function recalculateProductRating(productId: Types.ObjectId): Promise<void> {
-  const key = productId.toHexString();
-  const previous = ratingQueues.get(key) ?? Promise.resolve();
-  const next = previous
-    .catch(() => undefined)
-    .then(async () => {
-      const [agg] = await ReviewModel.aggregate<{ count: number; avg: number }>([
-        { $match: { product: productId, status: 'approved' } },
-        { $group: { _id: null, count: { $sum: 1 }, avg: { $avg: '$rating' } } },
-      ]);
-      await ProductModel.updateOne(
-        { _id: productId },
-        {
-          $set: {
-            'rating.count': agg?.count ?? 0,
-            'rating.average': agg ? Math.round(agg.avg * 10) / 10 : 0,
-          },
-        },
-      );
-    });
-  ratingQueues.set(key, next);
-  try {
-    await next;
-  } finally {
-    if (ratingQueues.get(key) === next) ratingQueues.delete(key);
-  }
-}
-
-onCustomerDeletion(async (customerId, session) => {
+onCustomerDeletion(async (target, session) => {
   await ReviewModel.updateMany(
-    { customer: customerId },
+    { customer: customerIdOf(target) },
     { $set: { customer: null, authorName: 'Former customer' } },
     { session },
   );
 });
+
+function isTransientConflict(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const labels = (err as { errorLabels?: string[] }).errorLabels;
+  if (Array.isArray(labels) && labels.includes('TransientTransactionError')) return true;
+  return 'code' in err && (err as { code?: number }).code === 112;
+}
+
+async function runWithRetry<T>(work: (session: ClientSession) => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await mongoose.connection.transaction(work);
+    } catch (err) {
+      if (!isTransientConflict(err) || attempt >= 6) throw err;
+    }
+  }
+}
+
+async function recomputeRatingInSession(productId: Types.ObjectId, session: ClientSession): Promise<void> {
+  const [agg] = await ReviewModel.aggregate<{ count: number; avg: number }>([
+    { $match: { product: productId, status: 'approved' } },
+    { $group: { _id: null, count: { $sum: 1 }, avg: { $avg: '$rating' } } },
+  ]).session(session);
+
+  await ProductModel.updateOne(
+    { _id: productId },
+    {
+      $set: {
+        'rating.count': agg?.count ?? 0,
+        'rating.average': agg ? Math.round(agg.avg * 10) / 10 : 0,
+      },
+    },
+    { session },
+  );
+}
 
 const createReviewInput = z.object({
   rating: z.number().int().min(1).max(5),
@@ -147,28 +152,46 @@ export async function createProductReview(
   }
 
   const data = validate(createReviewInput, input);
-  const created = await unique(
-    'REVIEW_EXISTS',
-    'You have already reviewed this product',
-    ReviewModel.create({
-      product: product._id,
-      customer: customer._id,
-      authorName: customer.name.trim() || 'Verified buyer',
-      rating: data.rating,
-      title: data.title,
-      comment: data.comment,
-      status: 'pending',
-    }),
-  );
 
-  return {
-    id: created._id.toHexString(),
-    rating: created.rating,
-    title: created.title,
-    comment: created.comment,
-    status: created.status,
-    createdAt: created.createdAt.toISOString(),
-  };
+  // Check inside transaction that the customer was not deleted meanwhile.
+  return runWithRetry(async (session) => {
+    const activeCustomer = await CustomerModel.findOne(
+      { _id: customer._id, blocked: false },
+      '_id',
+    )
+      .session(session)
+      .lean();
+    if (!activeCustomer) {
+      throw new AppError(401, 'SIGNED_OUT', 'Please sign in');
+    }
+    const [created] = await unique(
+      'REVIEW_EXISTS',
+      'You have already reviewed this product',
+      ReviewModel.create(
+        [
+          {
+            product: product._id,
+            customer: customer._id,
+            authorName: customer.name.trim() || 'Verified buyer',
+            rating: data.rating,
+            title: data.title,
+            comment: data.comment,
+            status: 'pending',
+          },
+        ],
+        { session },
+      ),
+    );
+    if (!created) throw new Error('Review was not created');
+    return {
+      id: created._id.toHexString(),
+      rating: created.rating,
+      title: created.title,
+      comment: created.comment,
+      status: created.status,
+      createdAt: created.createdAt.toISOString(),
+    };
+  });
 }
 
 export async function listAdminReviews(query: unknown = {}) {
@@ -225,19 +248,23 @@ export async function listAdminReviews(query: unknown = {}) {
 
 export async function moderateAdminReview(id: string, status: 'approved' | 'rejected') {
   const reviewId = validate(objectId, id);
-  const updated = await ReviewModel.findByIdAndUpdate(
-    reviewId,
-    { $set: { status } },
-    { returnDocument: 'after' },
-  ).lean();
-  if (!updated) throw new AppError(404, 'NOT_FOUND', 'The review does not exist');
-  await recalculateProductRating(updated.product);
-  return { id: updated._id.toHexString(), status: updated.status };
+  return runWithRetry(async (session) => {
+    const updated = await ReviewModel.findByIdAndUpdate(
+      reviewId,
+      { $set: { status } },
+      { returnDocument: 'after', session },
+    ).lean();
+    if (!updated) throw new AppError(404, 'NOT_FOUND', 'The review does not exist');
+    await recomputeRatingInSession(updated.product, session);
+    return { id: updated._id.toHexString(), status: updated.status };
+  });
 }
 
 export async function deleteAdminReview(id: string): Promise<void> {
   const reviewId = validate(objectId, id);
-  const deleted = await ReviewModel.findByIdAndDelete(reviewId).lean();
-  if (!deleted) throw new AppError(404, 'NOT_FOUND', 'The review does not exist');
-  await recalculateProductRating(deleted.product);
+  await runWithRetry(async (session) => {
+    const deleted = await ReviewModel.findByIdAndDelete(reviewId, { session }).lean();
+    if (!deleted) throw new AppError(404, 'NOT_FOUND', 'The review does not exist');
+    await recomputeRatingInSession(deleted.product, session);
+  });
 }

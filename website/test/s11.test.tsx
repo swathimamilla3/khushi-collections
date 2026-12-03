@@ -118,7 +118,11 @@ it('validates and submits contact form with honeypot empty', async () => {
   open('/contact');
   const main = within(screen.getByRole('main'));
   await userEvent.click(await main.findByRole('button', { name: 'Send message' }));
-  expect(main.getByRole('alert').textContent).toBe('Enter your name.');
+  expect(main.getByText('Enter your name.')).toBeTruthy();
+  expect(main.getByText('Enter a valid email address.')).toBeTruthy();
+  expect(main.getByText('Enter a subject.')).toBeTruthy();
+  expect(main.getByText('Enter a message of at least 5 characters.')).toBeTruthy();
+  expect(document.activeElement).toBe(main.getByLabelText('Your name'));
 
   await userEvent.type(main.getByLabelText('Your name'), 'Asha');
   await userEvent.type(main.getByLabelText('Email address'), 'asha@example.com');
@@ -134,7 +138,7 @@ it('requires a POST button click to unsubscribe from newsletter', async () => {
   replies['POST /newsletter/unsubscribe'] = () =>
     Response.json({ message: 'You have been unsubscribed.' });
 
-  open('/newsletter/unsubscribe?token=abc');
+  open('/newsletter/unsubscribe#token=abc');
   expect(await screen.findByRole('button', { name: 'Confirm unsubscribe' })).toBeTruthy();
   expect(call('POST /newsletter/unsubscribe')).toBeUndefined();
 
