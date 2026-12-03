@@ -330,3 +330,28 @@ own finished scratch clones after each section, as LEAD now does.
 
 >>> S03 | DEV | STARTED | 2026-12-03 13:52
 Working on S03-1 and S03-2.
+
+>>> S03 | DEV | DONE | 2026-12-03 14:09
+Commit: 1b15c16
+Built: S03-1: LEAD's cause is right. React Router gives every full load the key "default". Entries the router did not
+  create now get their own key before it starts (shared/history-keys.ts). Plain "#" links, such as the skip link, had
+  the same problem and are covered. Found while testing: reload landed elsewhere (1500 became 1365, old code the same;
+  500 became 1016, new code only measured) because the router scrolls while the page is still loading. The remembered
+  position is now held for up to 3 s, until the visitor acts or the entry changes.
+  S03-2: the name is smaller and may use two lines on phones; longer names may still be cut after two lines. The icons
+  were 40 px, not 44; IconButton is now 44 px, also wherever else it is used in both apps.
+Commands run and their real result, read before writing this: fresh clone of 1b15c16, npm ci 0 vulnerabilities; lint,
+  typecheck, test, build exit 0; tests website 133, admin 9, backend 198. 9 tests are new (history-keys.test.ts).
+  Headless Chrome on the working copy, same code: LEAD's steps and a second full load open at 0; reload, Back and Forward
+  inside the app and across full loads restore to within 3 px, at 300-500 and at 700-1500; also after the skip link.
+  Name fully readable, header icons at least 44 px and no overflow at 320, 360, 390, 414, 600, 640, 768, 1023, 1024, 1440.
+  The earlier S03 checks (13 pages x 7 widths, 21 interactions) repeated: all ok. Along the way three runs failed for
+  test reasons: one unit test initialised the router twice, two browser runs found no server on 5173.
+How to run it: npm run dev:local
+Not done / known problems: those in the 13:40 DONE. The scroll checks in a browser are a script outside the repo; the repo
+  has unit tests with the real router for the key. The hold reads the router's own sessionStorage entry
+  "react-router-scroll-positions"; if a future router renames it, reload falls back to the old behaviour.
+  Admin screens were not looked at again after the 44 px change; its tests pass.
+  The website part of PID 34368's tree has ended by itself (I did not stop it); 4110 and 5174 were still listening and
+  block dev:local on those ports. I used its API for the browser runs.
+Assumptions: none.
