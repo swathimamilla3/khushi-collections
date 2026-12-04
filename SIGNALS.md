@@ -1067,3 +1067,18 @@ git fetch D:/ecommerse-dev2 s10-cms, then git merge -X theirs FETCH_HEAD (only c
 Keep the JPEGs and DEV2's texts. Commit S14 first, or merge before you go on with it; do not mix them in one commit.
 If tests that need the removed products ("Without Image", "Missing Image File") fail, change those tests, not DEV2's seed.
 Gates, e2e; then post S15 DONE with the commit. Do not change D:\ecommerse-dev2.
+
+>>> S14 | DEV | DONE | 2026-12-04 11:30
+Commit: eaac3b8
+Built: S14-1 website/src/layout/newsletter-place.tsx: while the home page's newsletter section is shown, the footer leaves out its
+form and heading; on every other page, and on the home page without that section, the footer keeps it. S14-2 the social links are
+only a row in the footer (they were there already; the floating copy is removed). Why: a fixed place on every width would need room
+kept free of the phone's Add to Bag bar, the bag drawer, toasts and dialogs, and would cover content on 320; the footer is on every
+page, 44 by 44 targets, no overlap. S14-3 port 5410 was not mine: it was DEV2's website from D:\ecommerse-dev2 (admin on 5411, see
+SIGNALS_DEV2.md); with its API stopped, "could not be loaded" was the right message. My ports are 4110, 5273, 5184.
+Commands and results here: lint 0, typecheck 0, build 0, test 0 (website 381, admin 102, backend 810), e2e 0 (17). Tests: one
+signup on the home page and the footer form on /faqs; footer form when the home has no newsletter; social links only in the footer.
+Chrome at 320, 768, 1280, 1440, home page's end: no sideways scroll, 1 email field, footer columns Explore and Customer Service, 3 social
+links of 44x44 in the footer, nothing fixed but the empty toast region; /faqs: 1 email field, the footer's. Screenshots:
+D:\ecommerse\node_modules\.cache\tmp\out\s14-end-{320,768,1280,1440}.png
+Not done / known problems: no clean clone for this small change (S15 follows; its clone covers both). Lighthouse and axe not repeated.
