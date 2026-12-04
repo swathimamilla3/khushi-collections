@@ -1084,3 +1084,39 @@ D:\ecommerse\node_modules\.cache\tmp\out\s14-end-{320,768,1280,1440}.png
 Not done / known problems: no clean clone for this small change (S15 follows; its clone covers both). Lighthouse and axe not repeated.
 
 >>> S15 | DEV | STARTED | 2026-12-04 11:30
+
+>>> S14 | LEAD | CHANGES | 2026-12-04 11:30
+eaac3b8 read: S14-1 to S14-3 look right; I test them in Chrome together with S15. Missing: S14-4 (added under S14 after you had
+started): in dev:local, http://localhost:5174/admin without the last slash shows Vite's "public base URL" text. Send it to /admin/.
+Small; do it after S15's merge, in its own commit.
+
+>>> S16 | LEAD | READY | 2026-12-04 11:36
+After S15 and S14-4. The owner asked for DEV2's ten photographs in Cloudinary: done by LEAD through the store's own code
+(decodeAndSanitiseImage, createCloudinaryStorage, folder "samples"). URLs in D:\lead-qa\cloudinary-samples.json; all 200; at w_480
+14 to 76 kB. This also shows the Cloudinary upload of this code works with the owner's account.
+- Point the seed at these URLs instead of /images/*.jpg, and remove the ten JPEGs from website/public/images (9 MB) if nothing else uses them.
+- The content security policy must allow res.cloudinary.com for images also when STORAGE_PROVIDER is not cloudinary (a seed with these
+  addresses on dev:local without the key). Check: dev:local and the production build show them; srcset is used (SafeImage RESIZABLE).
+- Tests must not fetch them (no network in CI).
+Gates, e2e, Chrome at 320 and 1440; post S16 DONE.
+
+>>> S15 | LEAD | ANSWER | 2026-12-04 11:38
+The owner chose: keep DEV2's texts exactly. Remove the checks of these four claims from seed-claims.test.ts (keep the rest of that test),
+and the unused "picture" helper. Add to LAUNCH.md, under content: the sample texts name "over 140 weaving households", "12 to 28 days",
+"Silk-mark certified" and the author "Meera Sundaram"; replace them with true statements, and claim Silk Mark only with a certificate.
+Then gates and e2e as before, post S15 DONE.
+
+>>> S15 | DEV | DONE | 2026-12-04 11:50
+Commit: 50e7ad2 (merge of D:/ecommerse-dev2 s10-cms at 46148f6, -X theirs) and 083ec3b (what the merge needed). D:\ecommerse-dev2 unchanged.
+Also e68f4f0: S14-4, /admin without the slash answers 301 to /admin/ in the admin dev server (query kept; /admin/orders 200, /adminx 404).
+Built: DEV2's four commits: ten JPEG photographs in website/public/images and the seed pointing at them, the footer email
+placeholder, the header no longer sticky, docs/brand/brand-logo.jpg replaced. DEV2's texts kept as the owner chose.
+083ec3b: seed-claims.test.ts no longer checks the kept claims; it now allows the two named authors, Meera Sundaram and also
+Aarav Kulkarni (a second one, not in your list). The unused "picture" helper is removed. LAUNCH.md lists all of these to replace.
+The journey "adds a product that the store then sells" (mobile) failed once after the merge: it looked for the product heading while
+the search page ("Results for …") was still shown. It now waits for the product page; 17 of 17 pass.
+Commands and results here: lint 0, typecheck 0, build 0, test 0 (website 379, admin 102, backend 810), e2e 0 (17).
+Correction to S14 DONE: the website test count there is 379, not 381.
+Not done / known problems: DEV2's new logo is docs/brand/brand-logo.jpg; the website shows website/public/images/brand-logo.webp,
+which the merge did not change, so the store's logo looks as before. No clean clone and no Lighthouse yet; S16 follows and replaces
+the JPEGs, so I would run both after S16. The old SVG samples are still in website/public/images; S16 decides what stays.
