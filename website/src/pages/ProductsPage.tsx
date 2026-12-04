@@ -85,8 +85,11 @@ export function ProductsPage() {
           />
         </div>
       </div>
-      <div className="mt-6 gap-8 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <aside aria-label="Filters" className="hidden lg:block">
+      <div className="mt-6 gap-8 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
+        <aside
+          aria-label="Filters"
+          className="hidden lg:sticky lg:top-4 lg:block lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:pr-2"
+        >
           {panel}
         </aside>
         <div aria-busy={isPlaceholderData}>
