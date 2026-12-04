@@ -35,12 +35,13 @@ export function NewsletterForm({ subscribe }: { subscribe: (email: string) => Pr
           id={id}
           type="email"
           autoComplete="email"
+          placeholder="Enter your email"
           maxLength={254}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           aria-invalid={state.status === 'error' || undefined}
           aria-describedby={`${id}-message`}
-          className="min-h-11 min-w-0 flex-1 basis-40 rounded-full border border-gold bg-white px-5 text-dark"
+          className="min-h-11 min-w-0 flex-1 basis-40 rounded-full border border-gold bg-white px-5 text-dark placeholder:text-muted/75"
         />
         <Button type="submit" variant="gold" loading={state.status === 'sending'}>
           Subscribe
