@@ -13,7 +13,7 @@ export function SignedOutPage({ title, children }: { title: string; children: Re
       <main className="w-full max-w-md rounded-3xl border border-gold/60 bg-white p-6 shadow-soft sm:p-8">
         <div className="flex items-center gap-3">
           <img
-            src="/images/brand-logo.jpg"
+            src="/images/brand-logo.webp"
             alt=""
             className="size-11 shrink-0 rounded-full border border-gold/60 object-cover shadow-xs"
           />
