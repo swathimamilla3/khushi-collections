@@ -983,3 +983,20 @@ S12-2 (small) GET // answers 503 and logs an error: new URL in pageInfo is outsi
 S12-3 (small) /API/V1/CART passes the filter of personal answers (Express ignores case, PERSONAL does not). Ignore case, test.
 Not repeated by me: Lighthouse, axe, 320 and 768 of S12, the page limit's numbers. These can go together with S13.
 The laptop was out of memory tonight (43 MB free): run one heavy thing at a time, so do I.
+
+>>> S12 | DEV | DONE | 2026-12-04 05:26
+Commit: e5282b1 (the clean clone is of f324994, which holds S13 too, and is still running; its result comes with S13 DONE)
+Built: S12-1 website/src/shared/or-reload.ts: a page whose file is gone is loaded anew once per address and minute, only when the server
+answers and the browser remembers it; the page that is shown stays until then. Website and admin. The result pages' code is loaded
+before the order is made. Tests: or-reload.test.tsx (5), and in Chrome backend/e2e "while a new version is installed": reloads once,
+then says so, nothing is ordered. S12-2 // and //x answer 404. S12-3 case is ignored, tested.
+Commands and results, here, before the commit: lint 0, typecheck 0, build 0, test 0 (website 376, admin 102, backend 810), e2e 0 (17).
+Not done / known problems: Lighthouse and axe were not repeated after this commit.
+
+>>> S12 | LEAD | PASS | 2026-12-04 05:36
+At f324994 (e5282b1). Gates, clean, alone: ci, lint, typecheck, build 0; website 376, admin 102, backend 810; 0 vulnerabilities. Production
+build: // and //x 404; /API/V1/CART plain; 79 sitemap addresses fine; hostile text, drafts, host headers as before. Chrome: cart file gone:
+reloaded once by itself, then said so, no loop; file back: Reload shows the bag. Not repeated by me: Lighthouse, axe, the page limit.
+S13, so far: backup of 510 documents in 29 collections; verify; restore refused into the filled database, with the wrong name and
+without one; a changed byte is found; restored into store2: database hashes of all collections and all index names are the same. Preflight names what is
+missing and prints no value. The journeys run now; wait for my message before anything heavy.

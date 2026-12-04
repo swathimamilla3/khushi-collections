@@ -110,18 +110,33 @@ Docker reads `.env` literally: write values without quotes. The proxy and TLS ar
 
 ## 4. A new version
 
-1. `npm run backup -- backups`
-2. `git fetch && git checkout <version>`
-3. `npm ci && npm run build`
-4. `npm run create-indexes && npm run preflight`
-5. `systemctl restart store`, then look at `/api/v1/health/ready` and buy something small
+Never run `npm ci` or `npm run build` in the folder that is being served: both empty folders the running store
+reads from (`node_modules`, `dist`). Build in a folder beside it. The store is down only while it restarts:
 
-Pages that are open in a browser go on with the old files; after `npm run build` a page that asks for a part it has not
-loaded yet offers to reload.
+    cd /srv/store && npm run backup -- /var/backups/store
+    git clone <your repository> /srv/store-new && cd /srv/store-new
+    git checkout <version>
+    cp -p /srv/store/.env .env          # add the values that are new in .env.example
+    npm ci && npm run build
+    npm run create-indexes && npm run preflight
+
+    systemctl stop store
+    mv /srv/store /srv/store-before && mv /srv/store-new /srv/store
+    systemctl start store
+
+Then look at `/api/v1/health/ready` and buy something small. The folder must belong to the user `store`, as before.
+Delete `/srv/store-before` when the next version is prepared.
+
+Or, when a few minutes of downtime do not matter, in one folder: backup, `systemctl stop store`, `git fetch`,
+`git checkout <version>`, `npm ci && npm run build`, `npm run create-indexes && npm run preflight`,
+`systemctl start store`.
+
+Pages that are open in a browser go on with the old files. A page that asks for a part that is gone reloads by itself,
+once; if that does not help, it says so and offers Reload. Nothing reloads while a page is merely open.
 
 ### Back to the old version
 
-1. `git checkout <version before>`, `npm ci && npm run build`, `systemctl restart store`
+1. `systemctl stop store`, `mv /srv/store /srv/store-failed && mv /srv/store-before /srv/store`, `systemctl start store`
 2. With Docker keep the old image (`docker tag store store:before`) and start it again
 
 The data is not changed by going back. Restore a backup only when the data itself is wrong: orders that came in
