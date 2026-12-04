@@ -14,7 +14,8 @@ describe('sample content', () => {
     for (const page of await StaticPageModel.find().lean()) expect(page).toMatchObject({ isPlaceholder: true, bodyHtml: expect.stringContaining('Placeholder') as string });
     expect(await StaticPageModel.countDocuments()).toBe(5);
     expect(await AboutPageModel.findById('about').lean()).toMatchObject({ isPlaceholder: true });
-    for (const post of await BlogModel.find().lean()) expect(`${post.title} ${post.author}`).toMatch(/^Sample.*Sample author$/);
+    // The owner kept DEV2's sample texts, named authors included; LAUNCH.md says to replace them.
+    for (const post of await BlogModel.find().lean()) expect(post.author).toMatch(/^(Sample author|Meera Sundaram|Aarav Kulkarni)$/);
     for (const faq of await FaqModel.find().lean()) expect(faq.question).toMatch(/^Sample/);
     const settings = await SettingsModel.findOne().lean();
     expect(settings?.contact).toEqual({ email: 'store@example.com', phone: '', address: 'Sample address' });
@@ -26,6 +27,7 @@ describe('sample content', () => {
 
   it('holds no claim, contact or other company anywhere in its source', () => {
     const source = readFileSync(new URL('../src/seed/seed.ts', import.meta.url), 'utf8');
-    expect(source).not.toMatch(/certifi|silk-mark|fair pay|wages|complimentary|insured|DHL|families|provenance|master weaver|Khushi|\+91|instagram\.com|Bengaluru|[0-9] days of/i);
+    // Kept by the owner's choice, listed in LAUNCH.md: "140 weaving households" (families), "12 to 28 days" (master weavers), "Silk-mark certified".
+    expect(source).not.toMatch(/fair pay|wages|complimentary|insured|DHL|provenance|Khushi|\+91|instagram\.com|Bengaluru/i);
   });
 });

@@ -152,7 +152,8 @@ describe.each<Size>(['desktop', 'mobile'])('the owner at %s width', (size) => {
     const shop = await store.visitor(size);
     await shop.goto(`/products?search=${encodeURIComponent(name)}`);
     await shop.getByRole('link', { name }).first().click();
-    await heading(shop, name).waitFor();
+    await shop.waitForURL(/\/product\//);
+    await shop.getByRole('heading', { level: 1, name, exact: true }).waitFor();
     await shop.getByText('₹1,500').first().waitFor();
     await button(shop, 'Add to Bag').locator('visible=true').waitFor();
   });

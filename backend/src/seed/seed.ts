@@ -131,8 +131,6 @@ const specials: Partial<Record<number, Special>> = {
   },
 };
 
-const picture = (url: string, alt: string) => ({ url: `/images/${url}.svg`, alt });
-
 // Everything below is sample text that says so. Nothing in it may look like a fact about a real store.
 const sampleHome = {
   hero: {

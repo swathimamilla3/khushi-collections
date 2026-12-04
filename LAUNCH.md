@@ -37,6 +37,8 @@ For the owner. `docs/DEPLOY.md` has the commands. Nothing in the code needs to b
 - [ ] Shipping methods, service cities, add-on fees
 - [ ] Real products, with pictures that are yours, stock counted, prices checked
 - [ ] Sample products, coupons, blogs, FAQs and home sections deleted or replaced
+- [ ] The sample texts claim "over 140 weaving households", "12 to 28 days" of work, "Silk-mark certified", and name the blog authors
+      "Meera Sundaram" and "Aarav Kulkarni": replace them with true statements. Claim Silk Mark only with a certificate
 - [ ] Each person has an administrator account of their own; staff only where super-admin is not needed
 
 ## Try it with real money
