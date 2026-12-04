@@ -189,6 +189,61 @@
   }
 }
 
+@utility hero-anim-glide {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: hero-anim-glide 1000ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes hero-anim-glide {
+  from {
+    opacity: 0;
+    transform: translateX(2.5rem);
+  }
+}
+
+@utility hero-anim-rise {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: hero-anim-rise 1000ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes hero-anim-rise {
+  from {
+    opacity: 0;
+    transform: translateY(2rem) scale(0.985);
+  }
+}
+
+@utility hero-anim-zoom {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: hero-anim-zoom 1000ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes hero-anim-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@utility cat-float {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: cat-float 4.5s ease-in-out infinite;
+  }
+}
+
+@keyframes cat-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.25rem);
+  }
+}
+
 @utility hero-slide-loading {
   transform-origin: left center;
   animation: hero-progress 1000ms cubic-bezier(0.22, 1, 0.36, 1) both;

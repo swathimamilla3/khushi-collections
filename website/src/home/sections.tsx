@@ -174,20 +174,36 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
         <Failed what="Categories" {...retry} />
       ) : (
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-          {data.items.map((category) => (
-            <li key={category.slug} className="reveal">
-              <Link
-                to={categoryPath(category.slug)}
-                className="group block h-full overflow-hidden rounded-3xl border border-line bg-white shadow-soft transition hover:-translate-y-1 hover:border-gold/70 md:rounded-card"
-              >
-                <span className="relative block aspect-4/5 overflow-hidden bg-line sm:aspect-square">
-                  <SafeImage
-                    src={category.image}
-                    alt=""
-                    sizes="(min-width: 64rem) 25vw, 50vw"
-                    className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  {category.badge && (
+          {data.items.map((category, idx) => {
+            const imgAnim = [
+              'transition-transform duration-500 ease-out group-hover:scale-110',
+              'transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-2',
+              'transition-transform duration-500 ease-out group-hover:scale-110 group-hover:translate-x-1.5',
+              'transition-transform duration-500 ease-out group-hover:scale-110 group-hover:rotate-2',
+            ][idx % 4];
+            const cardAnim = [
+              'hover:-translate-y-1.5 hover:shadow-xl',
+              'hover:-translate-y-1 hover:ring-2 hover:ring-gold/50',
+              'hover:scale-[1.02] hover:shadow-xl',
+              'hover:-translate-y-1.5 hover:ring-2 hover:ring-button/35',
+            ][idx % 4];
+            return (
+              <li key={category.slug} className="reveal" style={{ animationDelay: `${idx * 80}ms` }}>
+                <Link
+                  to={categoryPath(category.slug)}
+                  className={cx(
+                    'group block h-full overflow-hidden rounded-3xl border border-line bg-white shadow-soft transition-all duration-300 hover:border-gold/70 md:rounded-card',
+                    cardAnim,
+                  )}
+                >
+                  <span className="relative block aspect-4/5 overflow-hidden bg-line sm:aspect-square">
+                    <SafeImage
+                      src={category.image}
+                      alt=""
+                      sizes="(min-width: 64rem) 25vw, 50vw"
+                      className={cx('size-full object-cover', imgAnim)}
+                    />
+                    {category.badge && (
                     <span className="absolute top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full border border-white/70 bg-white/92 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-dark uppercase shadow-sm backdrop-blur-md sm:top-3 sm:left-3 sm:px-3 sm:py-1 sm:text-[11px]">
                       {category.badge}
                     </span>
@@ -205,7 +221,8 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
                 </span>
               </Link>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </section>

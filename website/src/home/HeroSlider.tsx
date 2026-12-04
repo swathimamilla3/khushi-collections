@@ -2,7 +2,7 @@ import { cx } from '@shared/cx';
 import { buttonClass } from '@shared/ui/Button';
 import { IconButton } from '@shared/ui/IconButton';
 import { SafeImage } from '@shared/ui/SafeImage';
-import { ChevronLeft, ChevronRight, Pause, Play, Snowflake } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, Snowflake, Sparkles } from 'lucide-react';
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Slide } from '../api/home';
 import { SmartLink } from './SmartLink';
@@ -25,6 +25,7 @@ function subscribeVisibility(changed: () => void) {
   return () => document.removeEventListener('visibilitychange', changed);
 }
 
+const SLIDE_ANIMS = ['fade-over', 'hero-anim-glide', 'hero-anim-rise', 'hero-anim-zoom'] as const;
 const control = 'border border-white/60 bg-footer/90 text-white hover:bg-footer';
 
 export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
@@ -109,7 +110,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
       <section
         aria-roledescription="carousel"
         aria-label="Highlights"
-        className="on-dark relative isolate touch-pan-y overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#1b0d15] via-[#341023] to-button text-white shadow-soft"
+        className="on-dark relative isolate touch-pan-y overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#1b0d15] via-[#341023] to-button text-white ring-1 ring-inset ring-gold/30 shadow-soft"
         onKeyDown={onKeyDown}
         onPointerEnter={(e) => {
           requestNeighbours();
@@ -129,20 +130,28 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
           swipe.current = null;
         }}
       >
-        {/* Subtle Christmas pine & holly corner accents (home hero only) */}
+        {/* Subtle Christmas pine, gold stars & holly corner accents (home hero only) */}
         <svg
           aria-hidden
-          viewBox="0 0 160 120"
-          className="pointer-events-none absolute top-0 left-0 z-2 h-24 w-32 text-[#1f5c3a]/70 opacity-85 lg:h-28 lg:w-36"
+          viewBox="0 0 200 140"
+          className="pointer-events-none absolute top-0 left-0 z-2 h-24 w-36 text-[#1f5c3a]/80 opacity-90 lg:h-32 lg:w-44"
           fill="none"
         >
-          <path d="M0 0 C35 12, 68 8, 96 28 C72 34, 42 36, 18 52 C8 34, 2 18, 0 0Z" fill="currentColor" />
-          <path d="M0 0 C18 32, 14 68, 36 96 C44 68, 46 38, 66 16 C40 6, 18 2, 0 0Z" fill="#16422c" />
-          <circle cx="28" cy="24" r="4.5" fill="#d4af37" />
-          <circle cx="44" cy="18" r="4" fill="#c82838" />
-          <circle cx="20" cy="40" r="3.5" fill="#c82838" />
+          <path d="M0 0 C44 14, 86 10, 122 34 C90 42, 52 44, 22 64 C10 42, 3 22, 0 0Z" fill="currentColor" />
+          <path d="M0 0 C22 40, 18 84, 44 120 C54 84, 56 46, 82 20 C50 8, 22 3, 0 0Z" fill="#143d27" />
+          <path d="M0 0 C58 4, 110 2, 152 16 C122 24, 88 24, 54 34 C32 20, 14 10, 0 0Z" fill="#256b44" opacity="0.7" />
+          <circle cx="34" cy="28" r="5" fill="#d4af37" />
+          <circle cx="54" cy="20" r="4.5" fill="#c82838" />
+          <circle cx="24" cy="48" r="4" fill="#c82838" />
+          <circle cx="76" cy="14" r="3" fill="#f5e396" />
         </svg>
-        <Snowflake aria-hidden className="pointer-events-none absolute top-4 right-4 z-2 size-5 text-gold/75" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-4 right-4 z-2 flex items-center gap-1.5 rounded-full border border-gold/45 bg-footer/80 px-3 py-1 text-[11px] font-semibold tracking-wider text-gold backdrop-blur-md"
+        >
+          <Snowflake className="size-3.5" />
+          <span>FESTIVE EDIT</span>
+        </div>
         {/* All slides share one grid cell, so the tallest decides the height and nothing jumps. */}
         <div className="grid" aria-live={many && !playing ? 'polite' : 'off'}>
           {slides.map((slide, i) => (
@@ -162,13 +171,29 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
               )}
             >
               <div className="relative z-1 -mt-6 flex flex-col justify-center rounded-t-[1.75rem] bg-gradient-to-br from-[#1b0d15] via-[#341023] to-button px-5 pt-6 pb-9 shadow-[0_-10px_30px_rgba(0,0,0,0.35)] lg:order-1 lg:mt-0 lg:rounded-none lg:px-12 lg:pt-10 lg:pb-24 lg:shadow-none">
-                <div className={cx('min-w-0 wrap-anywhere transition-opacity duration-300', i === shown.under && 'opacity-0')}>
-                  {slide.tagline && <p className="eyebrow text-gold">{slide.tagline}</p>}
-                  <h2 className="mt-2 line-clamp-2 text-2xl font-semibold leading-tight sm:text-3xl lg:mt-3 lg:text-5xl">
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_22%_25%,rgba(212,175,55,0.16),transparent_60%)]"
+                />
+                <div
+                  className={cx(
+                    'relative min-w-0 wrap-anywhere transition-opacity duration-300',
+                    i === shown.under && 'opacity-0',
+                    i === current && shown.under !== null && SLIDE_ANIMS[i % SLIDE_ANIMS.length],
+                  )}
+                >
+                  {slide.tagline && (
+                    <p className="eyebrow inline-flex items-center gap-1.5 rounded-full border border-gold/55 bg-gold/15 px-3 py-1 text-gold">
+                      <Sparkles aria-hidden className="size-3.5 shrink-0" />
+                      <span>{slide.tagline}</span>
+                    </p>
+                  )}
+                  <h2 className="mt-3 line-clamp-2 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl lg:mt-4 lg:text-5xl">
                     {slide.headline}
                   </h2>
+                  <div aria-hidden className="mt-3 h-0.5 w-16 rounded-full bg-gradient-to-r from-gold to-transparent" />
                   {slide.text && (
-                    <p className="mt-2.5 line-clamp-3 max-w-xl text-sm text-line/90 sm:text-base lg:mt-4 lg:text-lg">
+                    <p className="mt-3 line-clamp-3 max-w-xl text-sm text-line/90 sm:text-base lg:mt-4 lg:text-lg">
                       {slide.text}
                     </p>
                   )}
@@ -193,10 +218,25 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                     eager
                     onLoaded={() => settle(i)}
                     onFail={() => settle(i)}
-                    className="size-full object-cover transition-transform duration-700 hover:scale-105"
+                    className={cx(
+                      'size-full object-cover transition-transform duration-[6000ms] ease-out',
+                      i === current ? 'scale-105' : 'scale-100',
+                    )}
                   />
                 ) : (
                   <div aria-hidden className="size-full bg-gradient-to-br from-button/70 via-[#2a0c1b] to-footer" />
+                )}
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-y-0 left-0 hidden w-20 bg-gradient-to-r from-button/90 via-button/35 to-transparent lg:block"
+                />
+                {slide.floating[0] && requested.has(i) && (
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute right-5 bottom-5 hidden w-32 -rotate-3 overflow-hidden rounded-2xl border-2 border-gold/80 bg-footer shadow-2xl xl:block"
+                  >
+                    <SafeImage src={slide.floating[0].url} alt="" className="aspect-3/4 w-full object-cover" />
+                  </div>
                 )}
               </div>
             </div>
@@ -204,34 +244,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
         </div>
 
         {many && (
-          <div className="pointer-events-none absolute top-[10.75rem] left-4 z-2 lg:inset-x-0 lg:top-auto lg:bottom-5 lg:px-12">
-            <div className="sr-only pointer-events-auto">
-              {!reduced && (
-                <IconButton
-                  label={paused ? 'Play slides' : 'Pause slides'}
-                  className={control}
-                  onClick={() => {
-                    setPaused(!paused);
-                    // Asking to play counts for more than the pointer or focus resting on the button.
-                    if (paused) {
-                      setHovered(false);
-                      setFocused(false);
-                    }
-                  }}
-                >
-                  {paused ? <Play aria-hidden className="size-5" /> : <Pause aria-hidden className="size-5" />}
-                </IconButton>
-              )}
-              <IconButton label="Previous slide" className={control} onClick={() => show(target - 1)}>
-                <ChevronLeft aria-hidden />
-              </IconButton>
-              <IconButton label="Next slide" className={control} onClick={() => show(target + 1)}>
-                <ChevronRight aria-hidden />
-              </IconButton>
-              <p aria-hidden>
-                {current + 1} / {slides.length}
-              </p>
-            </div>
+          <div className="pointer-events-none absolute top-[10.75rem] left-4 z-2 flex items-center justify-between gap-3 lg:inset-x-0 lg:top-auto lg:bottom-5 lg:px-12">
             <div className="pointer-events-auto flex flex-col items-start gap-1.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2">
               {slides.map((s, idx) => (
                 <button
@@ -253,6 +266,32 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                   <span className="max-w-36 truncate lg:max-w-32">{s.tagline || s.headline}</span>
                 </button>
               ))}
+            </div>
+            <div className="pointer-events-auto hidden items-center gap-2 lg:flex">
+              {!reduced && (
+                <IconButton
+                  label={paused ? 'Play slides' : 'Pause slides'}
+                  className={control}
+                  onClick={() => {
+                    setPaused(!paused);
+                    if (paused) {
+                      setHovered(false);
+                      setFocused(false);
+                    }
+                  }}
+                >
+                  {paused ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
+                </IconButton>
+              )}
+              <IconButton label="Previous slide" className={control} onClick={() => show(target - 1)}>
+                <ChevronLeft aria-hidden className="size-4" />
+              </IconButton>
+              <IconButton label="Next slide" className={control} onClick={() => show(target + 1)}>
+                <ChevronRight aria-hidden className="size-4" />
+              </IconButton>
+              <p aria-hidden className="rounded-full bg-footer/90 px-2.5 py-1 text-xs font-medium text-white">
+                {current + 1} / {slides.length}
+              </p>
             </div>
           </div>
         )}
