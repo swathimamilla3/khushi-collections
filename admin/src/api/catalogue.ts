@@ -42,6 +42,8 @@ export interface AdminCategory {
   imagePublicId: string | null;
   mobileBanner: string | null;
   mobileBannerPublicId: string | null;
+  badge: string | null;
+  offerText: string | null;
   order: number;
   active: boolean;
   revision: number;
@@ -176,6 +178,8 @@ function parseCategory(data: unknown): AdminCategory {
     imagePublicId: r.nullable('imagePublicId', asString),
     mobileBanner: r.nullable('mobileBanner', asString),
     mobileBannerPublicId: r.nullable('mobileBannerPublicId', asString),
+    badge: r.nullable('badge', asString),
+    offerText: r.nullable('offerText', asString),
     order: r.number('order'),
     active: r.boolean('active'),
     revision: r.number('revision'),

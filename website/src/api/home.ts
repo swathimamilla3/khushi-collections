@@ -23,6 +23,14 @@ export interface HomeCategory {
   name: string;
   slug: string;
   image: string | null;
+  badge: string | null;
+  offerText: string | null;
+}
+
+export interface HomeCategoriesSection extends Loaded<HomeCategory> {
+  promoText: string;
+  offerLabel: string;
+  offerHref: string | null;
 }
 
 export interface HomeRow extends Loaded<ProductSummary> {
@@ -42,7 +50,7 @@ export interface Story extends Block {
 export interface HomeData {
   slides: Slide[];
   prices: { title: string; limits: number[] } | null;
-  categories: Loaded<HomeCategory> | null;
+  categories: HomeCategoriesSection | null;
   rows: HomeRow[];
   story: Story | null;
   social: { title: string; entries: { image: ImageData; href: string }[] } | null;
@@ -90,7 +98,13 @@ const loaded = <T>(r: Reader, parse: (item: unknown) => T): Loaded<T> => ({
 
 const parseCategory = (value: unknown): HomeCategory => {
   const r = new Reader(value);
-  return { name: r.string('name'), slug: r.string('slug'), image: r.nullable('image', asString) };
+  return {
+    name: r.string('name'),
+    slug: r.string('slug'),
+    image: r.nullable('image', asString),
+    badge: r.nullable('badge', asString),
+    offerText: r.nullable('offerText', asString),
+  };
 };
 
 function parseRow(value: unknown): HomeRow {
@@ -123,7 +137,12 @@ function parseHome(data: unknown): HomeData {
         return value;
       }),
     })),
-    categories: section('categories', (c) => loaded(c, parseCategory)),
+    categories: section('categories', (c) => ({
+      ...loaded(c, parseCategory),
+      promoText: c.nullable('promoText', asString) ?? '',
+      offerLabel: c.nullable('offerLabel', asString) ?? '',
+      offerHref: c.nullable('offerHref', parseLink),
+    })),
     rows: each('rows', parseRow),
     story: section('story', (s) => ({
       title: s.string('title'),

@@ -55,6 +55,9 @@ export interface HomeSections {
   categories: {
     enabled: boolean;
     title: string;
+    promoText: string;
+    offerLabel: string;
+    offerHref?: string | null;
   };
   'new-arrival': HomeRowSection;
   'weekend-sale': HomeRowSection;
@@ -231,6 +234,9 @@ function readHomeSections(raw: unknown): HomeSections {
     categories: r.object('categories', (catR) => ({
       enabled: catR.boolean('enabled'),
       title: catR.string('title'),
+      promoText: catR.nullable('promoText', asString) ?? '',
+      offerLabel: catR.nullable('offerLabel', asString) ?? '',
+      offerHref: catR.nullable('offerHref', asString),
     })),
     'new-arrival': readRow(r, 'new-arrival'),
     'weekend-sale': readRow(r, 'weekend-sale'),

@@ -533,6 +533,59 @@ export function HomeContentPage() {
                 Show Categories Grid
               </label>
               <label className="block space-y-1">
+                <span className="text-xs font-medium text-muted">Categories Promo Pill</span>
+                <input
+                  type="text"
+                  maxLength={120}
+                  placeholder="FESTIVE SALE: EXTRA 15% OFF | CODE: FESTIVE15"
+                  value={sections.categories.promoText}
+                  onChange={(e) =>
+                    setSections({
+                      ...sections,
+                      categories: { ...sections.categories, promoText: e.target.value },
+                    })
+                  }
+                  className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
+                />
+              </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Offer Link Label</span>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    placeholder="Explore All Offers"
+                    value={sections.categories.offerLabel}
+                    onChange={(e) =>
+                      setSections({
+                        ...sections,
+                        categories: { ...sections.categories, offerLabel: e.target.value },
+                      })
+                    }
+                    className="w-full rounded-lg border border-admin-line px-3 py-2 text-sm"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Offer Link URL</span>
+                  <input
+                    type="text"
+                    maxLength={240}
+                    placeholder="/products?flag=festive"
+                    value={sections.categories.offerHref ?? ''}
+                    onChange={(e) =>
+                      setSections({
+                        ...sections,
+                        categories: {
+                          ...sections.categories,
+                          offerHref: e.target.value.trim() || undefined,
+                        },
+                      })
+                    }
+                    className="w-full rounded-lg border border-admin-line px-3 py-2 font-mono text-sm"
+                  />
+                </label>
+              </div>
+              <label className="block space-y-1">
                 <span className="text-xs font-medium text-muted">Newsletter Heading</span>
                 <input
                   type="text"

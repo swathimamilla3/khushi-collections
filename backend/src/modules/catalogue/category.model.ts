@@ -13,6 +13,8 @@ export interface Category {
   imagePublicId?: string;
   mobileBanner?: string;
   mobileBannerPublicId?: string;
+  badge?: string;
+  offerText?: string;
   order: number;
   active: boolean;
   /** Written by every change to this category or its children, so concurrent changes conflict. */
@@ -31,6 +33,8 @@ const schema = new Schema<Category>(
     imagePublicId: String,
     mobileBanner: String,
     mobileBannerPublicId: String,
+    badge: String,
+    offerText: String,
     order: { type: Number, required: true, default: 0 },
     active: { type: Boolean, required: true, default: true },
     revision: { type: Number, required: true, default: 0 },

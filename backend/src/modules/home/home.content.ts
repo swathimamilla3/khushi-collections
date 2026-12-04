@@ -46,7 +46,15 @@ export const homeSections = {
       limits: z.array(money.multipleOf(100)).max(12).default([49_900, 69_900, 99_900, 199_900, 299_900, 499_900, 999_900]),
     })
     .prefault({}),
-  categories: z.object({ enabled, title: title('Premium Categories') }).prefault({}),
+  categories: z
+    .object({
+      enabled,
+      title: title('Premium Categories'),
+      promoText: text(120).default(''),
+      offerLabel: text(40).default(''),
+      offerHref: assetUrl.optional(),
+    })
+    .prefault({}),
   'new-arrival': row('New Arrivals'),
   'weekend-sale': row('Weekend Sale'),
   regular: row('Regular Collections'),

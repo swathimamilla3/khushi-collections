@@ -10,12 +10,16 @@ import { saveSettings, SettingsModel } from '../modules/settings/settings.js';
 
 interface SeedCategory {
   name: string;
+  badge?: string;
+  offerText?: string;
   children?: SeedCategory[];
 }
 
 const categories: SeedCategory[] = [
   {
     name: 'Kanjivaram & Silk',
+    badge: 'FLAT 20% OFF',
+    offerText: 'Up to 30% Off · Festive Edit',
     children: [
       {
         name: 'Wedding Silk',
@@ -26,13 +30,15 @@ const categories: SeedCategory[] = [
   },
   {
     name: 'Handloom Cotton',
+    badge: 'STARTS ₹1,499',
+    offerText: 'Special Price · Free Shipping',
     children: [{ name: 'Jamdani Handloom' }, { name: 'Block Printed Cotton' }],
   },
-  { name: 'Pure Linen' },
-  { name: 'Sheer Organza' },
-  { name: 'Festive Lehengas', children: [{ name: 'Bridal Lehengas' }] },
-  { name: 'Designer Blouses' },
-  { name: 'Heritage Accessories' },
+  { name: 'Pure Linen', badge: 'BUY 2, GET 10% OFF', offerText: 'Premium Weaves · Min. 15% Off' },
+  { name: 'Sheer Organza', badge: 'FESTIVE DEAL', offerText: 'Extra 10% Off on Prepaid Orders' },
+  { name: 'Festive Lehengas', badge: 'BRIDAL EDIT', offerText: 'Custom Tailoring Included', children: [{ name: 'Bridal Lehengas' }] },
+  { name: 'Designer Blouses', badge: 'NEW DROP', offerText: 'Hand-Worked Velvet & Brocade' },
+  { name: 'Heritage Accessories', badge: 'GIFT READY', offerText: 'Potlis & Pure Zari Stoles' },
 ];
 
 const categoryImages: Record<string, string> = {
@@ -157,6 +163,12 @@ const sampleHome = {
       { enabled: false, headline: 'A switched-off slide' },
     ],
   },
+  categories: {
+    title: 'Premium Categories',
+    promoText: 'FESTIVE SALE: EXTRA 15% OFF | CODE: FESTIVE15',
+    offerLabel: 'Explore All Offers',
+    offerHref: '/products?flag=festive',
+  },
   story: {
     title: 'From Master Looms to Your Wardrobe',
     text: 'Every drape begins on a traditional wooden pit-loom in Kanchipuram, Varanasi, or Chanderi, where families have guarded zari and natural-dye secrets for generations.\n\nWe partner directly with over 140 weaving households so every piece honours the artisan and endures as an heirloom.',
@@ -200,7 +212,14 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
       let id = (await CategoryModel.findOne({ slug }, '_id').lean())?._id.toHexString();
       if (!id) {
         const category = await createCategory({
-          name: node.name, slug, parent, level: at(['main', 'sub', 'child'], depth), order, image: categoryImages[node.name] ?? image(order),
+          name: node.name,
+          slug,
+          parent,
+          level: at(['main', 'sub', 'child'], depth),
+          order,
+          image: categoryImages[node.name] ?? image(order),
+          ...(node.badge ? { badge: node.badge } : {}),
+          ...(node.offerText ? { offerText: node.offerText } : {}),
         });
         id = category._id.toHexString();
         created += 1;
