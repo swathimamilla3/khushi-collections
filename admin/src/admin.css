@@ -1,15 +1,19 @@
 @import '@shared/styles.css';
 
-/* The admin keeps its own look when the store's changes. */
+/* Match the Khushi Collections storefront palette (Royal Mulberry, Antique Gold, Warm Alabaster). */
 :root {
-  --color-gold: #dbb37c;
-  --color-gold-deep: #a67c3d;
-  --color-brown: #8c6246;
-  --color-button: #452e20;
-  --color-dark: #2d241e;
-  --color-footer: #26180f;
-  --color-cream: #fcfaf7;
-  --color-line: #eadecb;
-  --color-muted: #6b5647;
-  --color-success: #1d6b3a;
+  --color-gold: #d4af37;
+  --color-gold-deep: #9a7220;
+  --color-brown: #7c3f58;
+  --color-button: #5a1834;
+  --color-dark: #141118;
+  --color-footer: #120d16;
+  --color-cream: #faf7f2;
+  --color-line: #e8dfd3;
+  --color-muted: #5c515b;
+  --color-success: #166534;
+  --color-navy: #3b0f22;
+  --color-navy-muted: #e6d5dc;
+  --color-admin-page: #faf7f2;
+  --color-admin-line: #e8dfd3;
 }
