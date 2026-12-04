@@ -25,7 +25,7 @@ function subscribeVisibility(changed: () => void) {
   return () => document.removeEventListener('visibilitychange', changed);
 }
 
-const control = 'border border-white/60 bg-footer/70 text-white hover:bg-footer';
+const control = 'border border-white/60 bg-footer/90 text-white hover:bg-footer';
 
 export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
   // A slide is asked for (wanted), then shown once its picture is there. The one before stays underneath.
@@ -170,7 +170,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                 </div>
               </div>
 
-              <div className="relative order-first h-[20rem] overflow-hidden bg-footer/40 lg:order-2 lg:h-full">
+              <div className="relative order-first h-[20rem] overflow-hidden bg-footer/100 lg:order-2 lg:h-full">
                 {slide.background && requested.has(i) ? (
                   <SafeImage
                     src={slide.background.url}

@@ -429,16 +429,16 @@ export function HomeContentPage() {
                       categories: { ...sections.categories, title: e.target.value },
                     })
                   } />
-              <Checkbox label="Show Categories Grid" checked={sections.categories.enabled}
-                  onChange={(e) =>
-                    setSections({
-                      ...sections,
-                      categories: { ...sections.categories, enabled: e.target.checked },
-                    })
-                  }
-                />
-                Show Categories Grid
-              </label>
+              <Checkbox
+                label="Show Categories Grid"
+                checked={sections.categories.enabled}
+                onChange={(e) =>
+                  setSections({
+                    ...sections,
+                    categories: { ...sections.categories, enabled: e.target.checked },
+                  })
+                }
+              />
               <label className="block space-y-1">
                 <span className="text-xs font-medium text-muted">Categories Promo Pill</span>
                 <input

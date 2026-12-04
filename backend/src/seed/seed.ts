@@ -322,7 +322,7 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
       tagline: 'Heirloom Handlooms & Contemporary Couture',
       description: 'Handwoven Kanjivaram silks, breathable Jamdani cottons, and bespoke bridal ensembles crafted with master Indian weavers.',
       searchHints: ['kanjivarams, linens', 'silk sarees', 'handloom cotton', 'bridal lehengas'],
-      contact: { email: 'concierge@khushicollections.in', phone: '+91 80 4123 9800', address: '14 Heritage Walk, Indiranagar, Bengaluru' },
+      contact: { email: 'store@example.com', phone: '', address: 'Sample address' },
       social: {
         instagram: 'https://example.com/instagram',
         youtube: 'https://example.com/youtube',
