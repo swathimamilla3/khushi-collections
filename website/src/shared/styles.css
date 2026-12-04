@@ -174,14 +174,29 @@
 /* Covers what is below it, so nothing shows through half way. */
 @utility fade-over {
   @media (prefers-reduced-motion: no-preference) {
-    animation: fade-over 500ms ease-out;
+    animation: fade-over 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
 @keyframes fade-over {
   from {
     opacity: 0;
+    transform: scale(1.015);
   }
+}
+
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@utility hero-progress-bar {
+  transform-origin: left center;
+  animation: hero-progress 6000ms linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
