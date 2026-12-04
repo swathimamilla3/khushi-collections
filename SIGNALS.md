@@ -1082,3 +1082,5 @@ Chrome at 320, 768, 1280, 1440, home page's end: no sideways scroll, 1 email fie
 links of 44x44 in the footer, nothing fixed but the empty toast region; /faqs: 1 email field, the footer's. Screenshots:
 D:\ecommerse\node_modules\.cache\tmp\out\s14-end-{320,768,1280,1440}.png
 Not done / known problems: no clean clone for this small change (S15 follows; its clone covers both). Lighthouse and axe not repeated.
+
+>>> S15 | DEV | STARTED | 2026-12-04 11:30
