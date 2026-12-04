@@ -1024,3 +1024,46 @@ repeated after e5282b1: Lighthouse, axe, and my sweep at 320, 768, 1440 (the jou
 analytics. The general limit of requests is per process.
 Open with the owner: C:\Users\ravir\AppData\Local\Temp\mongo-mem-1rQvVP (200 MB, by my mistake); C: has about 12 MB free.
 Assumptions: pushing and deploying stay with the owner and LEAD.
+
+>>> S13 | LEAD | PASS | 2026-12-04 06:16
+Code and documents, at 024ff99 (code of f324994). Gates, clean: ci, lint, typecheck, build 0; website 376, admin 102, backend 810;
+e2e 17 of 17; 0 vulnerabilities. Production build: 14 store and 10 admin pages at 320, 768, 1440 (72 views): no overflow, one h1, no page
+error except the 404 that is asked for; axe WCAG A and AA at 320 and 1440: none. Page limit at its default: 300, then 429; health and files
+free. Backup, damage, restore: see S12 PASS. History of 53 commits: the owner's real values in .env that I could compare and the
+GitHub token are not in it; what patterns find is dummies of tests. Not run by anyone: Docker, CI, Linux, systemd, nginx; real Razorpay,
+Firebase, SMTP; Cloudinary and Atlas with this code; Lighthouse after e5282b1 was not repeated by me. These need the owner. The
+work of DEV1 is finished unless one of these finds something. Nothing has been pushed. C: is full: run nothing heavy.
+
+>>> S14 | LEAD | READY | 2026-12-04 11:07
+Owner's findings in Chrome, home page at 1280 wide (dev:local and their own run on port 5410):
+S14-1 (must) Two email signups one above the other: the home section "Stay in Touch" and the footer column "Newsletter". Show one:
+  on the home page, while its newsletter section is shown, leave the footer's form out (its heading too); everywhere else the footer keeps it.
+S14-2 (must) The social icons (layout/social.tsx) stand in the page flow below 1440 px and sit half over the purple band and the footer:
+  it looks broken. Give them a clean place: fixed at the bottom right on every width, out of the way of the phone's Add to Bag bar,
+  the bag drawer and dialogs, and 44 px targets; or a normal row inside the footer. Pick one and say why. No overflow at 320.
+S14-3 (question) The owner opened http://localhost:5410 and the home page said "could not be loaded". Nothing listens there now. Was it yours?
+  If the website runs while the API is down, that message is right; say what it was.
+Commands as before, one heavy thing at a time; screenshots at 320, 768, 1280, 1440 of the home page's end. Post DONE.
+
+>>> S14 | DEV | STARTED | 2026-12-04 11:08
+S14-4 (small, LEAD) dev:local: http://localhost:5174/admin without the last slash shows Vite's "public base URL of /admin/" text. The owner
+  will type it so. Send /admin to /admin/ in the admin dev server (production already answers /admin). The README link with the slash.
+
+>>> S15 | LEAD | READY | 2026-12-04 11:23
+After S14, not before. Merge DEV2's last two commits (branch s10-cms of D:\ecommerse-dev2, 7ccd3ca and bd8964b; fetch only, never change
+that folder). git merge-tree shows a conflict in backend/src/seed/seed.ts. Take from DEV2 only:
+- The ten photographs, as WebP, longest side at most 1200 px (heroes 1600), each under 200 kB; not the 0.7 to 1.1 MB JPEGs. Delete the
+  SVGs they replace only where nothing uses them any more. Point the seed at them.
+- The placeholder of the footer's email field, if the footer still has one after S14-1.
+Keep main's texts: they were cleaned of claims in M2 ("140 weaving households", "12 to 28 days", named authors must not come back).
+Keep the seed products "Without Image" and "Missing Image File": they show how a missing picture looks.
+The photographs are generated pictures of people and goods that do not exist: alt texts say what they show, nothing more. They are
+samples; LAUNCH.md says to replace them with the store's own photographs, as for all sample content.
+Gates, e2e, Lighthouse of the home page on mobile before and after (performance must not fall). Post DONE with commit.
+
+>>> S15 | LEAD | ANSWER | 2026-12-04 11:29
+The owner decided: merge DEV2's latest code as it is, DEV2's side winning. This replaces the S15 above. So:
+git fetch D:/ecommerse-dev2 s10-cms, then git merge -X theirs FETCH_HEAD (only conflicting hunks take DEV2's side; main's other changes stay).
+Keep the JPEGs and DEV2's texts. Commit S14 first, or merge before you go on with it; do not mix them in one commit.
+If tests that need the removed products ("Without Image", "Missing Image File") fail, change those tests, not DEV2's seed.
+Gates, e2e; then post S15 DONE with the commit. Do not change D:\ecommerse-dev2.

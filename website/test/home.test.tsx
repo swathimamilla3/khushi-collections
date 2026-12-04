@@ -86,6 +86,40 @@ describe('home page', () => {
     expect(document.querySelector('iframe, script[src]')).toBeNull();
   });
 
+  it('has one email signup: its own section, and the footer form on other pages', async () => {
+    const router = open();
+    expect(await main().findByRole('heading', { name: 'Stay in Touch' })).toBeTruthy();
+    const footer = within(screen.getByRole('contentinfo'));
+    await waitFor(() => expect(footer.queryByRole('heading', { name: 'Newsletter' })).toBeNull());
+    expect(screen.getAllByLabelText('Email address')).toHaveLength(1);
+    await act(() => router.navigate('/faqs'));
+    expect(await footer.findByRole('heading', { name: 'Newsletter' })).toBeTruthy();
+    expect(screen.getAllByLabelText('Email address')).toHaveLength(1);
+  });
+
+  it('keeps the footer form when the home page has no newsletter section', async () => {
+    home = () => Response.json({ ...full, newsletter: null });
+    open();
+    expect(await main().findByRole('heading', { name: 'Why' })).toBeTruthy();
+    expect(within(screen.getByRole('contentinfo')).getByRole('heading', { name: 'Newsletter' })).toBeTruthy();
+    expect(screen.getAllByLabelText('Email address')).toHaveLength(1);
+  });
+
+  it('puts the social links in the footer only, never fixed over the page', async () => {
+    const before = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation((url, init) =>
+      typeof url === 'string' && url.endsWith('/settings/public')
+        ? Promise.resolve(Response.json({ searchHints: [], social: { instagram: 'https://example.com/i' } }))
+        : before!(url, init),
+    );
+    open();
+    const links = await screen.findAllByRole('link', { name: 'Instagram (opens in a new tab)' });
+    expect(links).toHaveLength(1);
+    const [link] = links;
+    expect(link?.closest('footer')).toBeTruthy();
+    expect(link?.closest('[class*="fixed"]')).toBeNull();
+  });
+
   it('is tidy when there is nothing to show', async () => {
     home = () => Response.json({ ...empty, prices: full.prices });
     open();

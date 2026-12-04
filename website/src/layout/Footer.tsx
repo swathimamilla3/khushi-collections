@@ -5,6 +5,7 @@ import { paths } from '../route-map';
 import type { StoreData } from '../store-data';
 import type { NavItem } from './PriorityNav';
 import { NewsletterForm } from './NewsletterForm';
+import { useNewsletterShownElsewhere } from './newsletter-place';
 import { SocialLinks } from './social';
 
 const navigation: readonly NavItem[] = [
@@ -25,6 +26,8 @@ const service: readonly NavItem[] = [
 ];
 
 export function Footer({ data }: { data: StoreData }) {
+  // One signup per page: the home page's own section, when it is shown, is that one.
+  const elsewhere = useNewsletterShownElsewhere();
   return (
     <footer className="print:hidden on-dark bg-footer text-line">
       <div className="page-container grid grid-cols-[repeat(auto-fit,minmax(min(14rem,100%),1fr))] gap-10 py-12">
@@ -44,12 +47,12 @@ export function Footer({ data }: { data: StoreData }) {
           {data.tagline && <p className="eyebrow mt-2">{data.tagline}</p>}
           {data.description && <p className="mt-4">{data.description}</p>}
           <div className="mt-4 flex gap-3 empty:hidden">
-            <SocialLinks social={data.social} style="footer" />
+            <SocialLinks social={data.social} />
           </div>
         </div>
         <LinkColumn title="Explore" links={navigation} />
         <LinkColumn title="Customer Service" links={service} />
-        {data.subscribe && (
+        {data.subscribe && !elsewhere && (
           <Column title="Newsletter">
             <NewsletterForm subscribe={data.subscribe} />
           </Column>

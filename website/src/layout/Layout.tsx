@@ -10,7 +10,7 @@ import { useGuestMerge } from '../store/merge';
 import { useTabSync } from '../store/tabs';
 import { Footer } from './Footer';
 import { Header } from './Header';
-import { FloatingSocial } from './social';
+import { NewsletterPlace } from './newsletter-place';
 
 /** What the server wrote into the head describes the page it answered with, not the next one. */
 function useOwnHead() {
@@ -31,27 +31,28 @@ export function Layout() {
 
   return (
     <SignInProvider>
-      <div className="flex min-h-dvh flex-col">
-        <SkipLink />
-        <Header data={data} />
-        <main id="main" tabIndex={-1} className="flex-1 outline-none">
-          {config.isError ? (
-            <ErrorState
-              title="The store is unavailable"
-              message="We could not load the store. Please try again."
-              actionLabel="Try again"
-              onAction={() => void config.refetch()}
-            />
-          ) : (
-            <Suspense fallback={<PageLoading />}>
-              <Outlet />
-            </Suspense>
-          )}
-        </main>
-        <FloatingSocial social={data.social} />
-        <Footer data={data} />
-        <ScrollRestoration />
-      </div>
+      <NewsletterPlace>
+        <div className="flex min-h-dvh flex-col">
+          <SkipLink />
+          <Header data={data} />
+          <main id="main" tabIndex={-1} className="flex-1 outline-none">
+            {config.isError ? (
+              <ErrorState
+                title="The store is unavailable"
+                message="We could not load the store. Please try again."
+                actionLabel="Try again"
+                onAction={() => void config.refetch()}
+              />
+            ) : (
+              <Suspense fallback={<PageLoading />}>
+                <Outlet />
+              </Suspense>
+            )}
+          </main>
+          <Footer data={data} />
+          <ScrollRestoration />
+        </div>
+      </NewsletterPlace>
     </SignInProvider>
   );
 }

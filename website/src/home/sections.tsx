@@ -11,6 +11,7 @@ import type { HomeData, HomeRow, Story } from '../api/home';
 import { toCard } from '../catalogue/card';
 import { filtersPath, NO_FILTERS } from '../catalogue/filters';
 import { NewsletterForm } from '../layout/NewsletterForm';
+import { useNewsletterShown } from '../layout/newsletter-place';
 import { categoryPath, paths } from '../route-map';
 import { SmartLink } from './SmartLink';
 
@@ -180,6 +181,7 @@ export function Values({ data }: { data: Present<'values'> }) {
 }
 
 export function Newsletter({ data, subscribe }: { data: Present<'newsletter'>; subscribe: (email: string) => Promise<string> }) {
+  useNewsletterShown();
   return (
     <section className="on-dark bg-button text-white">
       <div className="page-container grid gap-6 py-12 md:grid-cols-2 md:items-center">

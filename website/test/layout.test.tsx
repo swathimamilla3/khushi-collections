@@ -67,7 +67,7 @@ describe('store data', () => {
   it('shows settings from the API and drops unsafe links', async () => {
     renderLayout();
     expect(await screen.findByText('Our tagline')).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: /Instagram/ }).length).toBe(2);
+    expect(screen.getAllByRole('link', { name: /Instagram/ }).length).toBe(1);
     expect(screen.queryByRole('link', { name: /YouTube/ })).toBeNull();
     expect(screen.getByPlaceholderText('Search for silk')).toBeTruthy();
   });
