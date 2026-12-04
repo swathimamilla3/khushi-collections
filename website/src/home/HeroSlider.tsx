@@ -147,8 +147,8 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                 i === current && shown.under !== null && 'fade-over',
               )}
             >
-              <div className="relative z-1 -mt-6 flex flex-col justify-center rounded-t-[1.75rem] bg-gradient-to-br from-[#1b0d15] via-[#341023] to-button px-5 pt-6 pb-9 shadow-[0_-10px_30px_rgba(0,0,0,0.35)] lg:order-1 lg:mt-0 lg:rounded-none lg:bg-none lg:px-12 lg:pt-10 lg:pb-24 lg:shadow-none">
-                <div className="min-w-0 wrap-anywhere">
+              <div className="relative z-1 -mt-6 flex flex-col justify-center rounded-t-[1.75rem] bg-gradient-to-br from-[#1b0d15] via-[#341023] to-button px-5 pt-6 pb-9 shadow-[0_-10px_30px_rgba(0,0,0,0.35)] lg:order-1 lg:mt-0 lg:rounded-none lg:px-12 lg:pt-10 lg:pb-24 lg:shadow-none">
+                <div className={cx('min-w-0 wrap-anywhere transition-opacity duration-300', i === shown.under && 'opacity-0')}>
                   {slide.tagline && <p className="eyebrow text-gold">{slide.tagline}</p>}
                   <h2 className="mt-2 line-clamp-2 text-2xl font-semibold leading-tight sm:text-3xl lg:mt-3 lg:text-5xl">
                     {slide.headline}
@@ -242,11 +242,18 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
             </div>
           </div>
         )}
+        {(target !== current || shown.under !== null) && (
+          <div
+            key={`loading-${target}-${current}`}
+            aria-hidden
+            className="hero-slide-loading pointer-events-none absolute inset-x-0 top-0 z-3 h-1 bg-gradient-to-r from-gold via-[#f5e396] to-gold"
+          />
+        )}
         {many && playing && (
           <div
             key={current}
             aria-hidden
-            className="hero-progress-bar pointer-events-none absolute inset-x-0 bottom-0 z-3 h-1 bg-gradient-to-r from-gold via-[#f0d77d] to-gold"
+            className="hero-progress-bar pointer-events-none absolute inset-x-0 top-0 z-3 h-1 bg-gradient-to-r from-gold via-[#f0d77d] to-gold"
           />
         )}
       </section>
