@@ -19,7 +19,7 @@ type Present<K extends keyof HomeData> = NonNullable<HomeData[K]>;
 
 function Section({ title, link, children }: { title: string; link?: { label: string; href: string }; children: ReactNode }) {
   return (
-    <section className="page-container py-8 md:py-12">
+    <section className="reveal page-container py-8 md:py-12">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 className="text-2xl font-semibold wrap-anywhere md:text-3xl">{title}</h2>
         {link && (
@@ -94,7 +94,7 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
   };
 
   return (
-    <section className="page-container py-8 md:py-12">
+    <section className="reveal page-container py-8 md:py-12">
       <div className="mb-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex flex-wrap items-center gap-3">
@@ -154,7 +154,7 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
       ) : (
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
           {data.items.map((category) => (
-            <li key={category.slug}>
+            <li key={category.slug} className="reveal">
               <Link
                 to={categoryPath(category.slug)}
                 className="group block h-full overflow-hidden rounded-3xl border border-line bg-white shadow-soft transition hover:-translate-y-1 hover:border-gold/70 md:rounded-card"

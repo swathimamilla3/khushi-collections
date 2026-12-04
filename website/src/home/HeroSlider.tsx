@@ -142,18 +142,24 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                 if (e.target === e.currentTarget && i === current) setShown({ index: i, under: null });
               }}
               className={cx(
-                'relative col-start-1 row-start-1 grid min-h-[28rem] items-stretch lg:h-[34rem] lg:grid-cols-[1fr_1.05fr]',
+                'relative col-start-1 row-start-1 grid min-h-[39rem] grid-rows-[20rem_1fr] items-stretch lg:h-[34rem] lg:grid-cols-[1fr_1.05fr] lg:grid-rows-1',
                 i === current ? 'z-1' : i === shown.under ? 'z-0' : 'invisible',
                 i === current && shown.under !== null && 'fade-over',
               )}
             >
-              <div className="flex flex-col justify-center px-6 pt-10 pb-20 sm:px-10 md:px-12 lg:pb-24">
+              <div className="relative z-1 -mt-6 flex flex-col justify-center rounded-t-[1.75rem] bg-gradient-to-br from-[#1b0d15] via-[#341023] to-button px-5 pt-6 pb-9 shadow-[0_-10px_30px_rgba(0,0,0,0.35)] lg:order-1 lg:mt-0 lg:rounded-none lg:bg-none lg:px-12 lg:pt-10 lg:pb-24 lg:shadow-none">
                 <div className="min-w-0 wrap-anywhere">
                   {slide.tagline && <p className="eyebrow text-gold">{slide.tagline}</p>}
-                  <h2 className="mt-3 text-3xl font-semibold leading-tight md:text-5xl">{slide.headline}</h2>
-                  {slide.text && <p className="mt-4 max-w-xl text-base text-line/90 md:text-lg">{slide.text}</p>}
+                  <h2 className="mt-2 line-clamp-2 text-2xl font-semibold leading-tight sm:text-3xl lg:mt-3 lg:text-5xl">
+                    {slide.headline}
+                  </h2>
+                  {slide.text && (
+                    <p className="mt-2.5 line-clamp-3 max-w-xl text-sm text-line/90 sm:text-base lg:mt-4 lg:text-lg">
+                      {slide.text}
+                    </p>
+                  )}
                   {slide.buttons.length > 0 && (
-                    <div className="mt-7 flex flex-wrap gap-3">
+                    <div className="mt-5 flex flex-wrap gap-2.5 lg:mt-7 lg:gap-3">
                       {slide.buttons.map((button, n) => (
                         <SmartLink key={n} href={button.href} className={buttonClass(n === 0 ? 'gold' : 'secondary')}>
                           {button.label}
@@ -164,7 +170,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                 </div>
               </div>
 
-              <div className="relative h-[18rem] overflow-hidden bg-footer/40 lg:h-full">
+              <div className="relative order-first h-[20rem] overflow-hidden bg-footer/40 lg:order-2 lg:h-full">
                 {slide.background && requested.has(i) ? (
                   <SafeImage
                     src={slide.background.url}
@@ -184,8 +190,8 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
         </div>
 
         {many && (
-          <div className="absolute inset-x-0 bottom-5 z-2 px-6 sm:px-10 md:px-12">
-            <div className="sr-only">
+          <div className="pointer-events-none absolute top-[10.75rem] left-4 z-2 lg:inset-x-0 lg:top-auto lg:bottom-5 lg:px-12">
+            <div className="sr-only pointer-events-auto">
               {!reduced && (
                 <IconButton
                   label={paused ? 'Play slides' : 'Pause slides'}
@@ -212,25 +218,25 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                 {current + 1} / {slides.length}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="pointer-events-auto flex flex-col items-start gap-1.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2">
               {slides.map((s, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => show(idx)}
                   className={cx(
-                    'flex items-center gap-2 rounded-full border px-3 py-1 text-xs transition',
+                    'flex items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] backdrop-blur-md transition lg:px-3 lg:text-xs',
                     idx === current
                       ? 'border-gold bg-white font-semibold text-button shadow-sm'
-                      : 'border-white/25 bg-black/30 text-white/90 hover:bg-white/15',
+                      : 'border-white/30 bg-black/45 text-white/95 hover:bg-black/60 lg:bg-black/30 lg:hover:bg-white/15',
                   )}
                 >
                   {s.background && requested.has(idx) ? (
-                    <SafeImage src={s.background.url} alt="" className="size-5 rounded-full object-cover" />
+                    <SafeImage src={s.background.url} alt="" className="size-4 rounded-full object-cover lg:size-5" />
                   ) : (
                     <span aria-hidden className="size-2 rounded-full bg-gold/70" />
                   )}
-                  <span className="max-w-32 truncate">{s.tagline || s.headline}</span>
+                  <span className="max-w-36 truncate lg:max-w-32">{s.tagline || s.headline}</span>
                 </button>
               ))}
             </div>
