@@ -3,7 +3,9 @@ import { ErrorState } from '@shared/ui/ErrorState';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { StoreName } from '@shared/ui/StoreName';
 import { useQuery } from '@tanstack/react-query';
+import { Gift, Snowflake, Sparkles } from 'lucide-react';
 import { startTransition, useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { type HomeData, homeQuery } from '../api/home';
 import { HeroSlider } from '../home/HeroSlider';
 import { SectionBoundary } from '../home/SectionBoundary';
@@ -59,6 +61,7 @@ export function HomePage() {
     <>
       {/* The one main heading: shown only when no slide introduces the store. */}
       <Welcome hidden={data.slides.length > 0} />
+      {hasGoods && <ChristmasBanner />}
       {data.prices && hasGoods && (
         <SectionBoundary>
           <PriceStrip data={data.prices} />
@@ -77,6 +80,27 @@ export function HomePage() {
       {!hasGoods && <EmptyState title="Our collection is on its way" message="Please visit again soon." />}
       {later && <Below data={data} {...retry} />}
     </>
+  );
+}
+
+function ChristmasBanner() {
+  return (
+    <div className="on-dark relative overflow-hidden border-b border-gold/40 bg-gradient-to-r from-[#123524] via-button to-[#123524] text-white">
+      <div className="page-container flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 py-2 text-xs sm:text-sm">
+        <span className="inline-flex items-center gap-1.5 font-semibold tracking-wide text-gold">
+          <Snowflake aria-hidden className="size-4" />
+          CHRISTMAS GRAND SALE
+        </span>
+        <span className="text-white/95">Up to 90% Off across Sarees, Half Sarees &amp; Dresses</span>
+        <span className="inline-flex items-center gap-1 rounded-full border border-gold/70 bg-black/25 px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-gold">
+          <Gift aria-hidden className="size-3.5" />
+          CODE: XMAS90
+        </span>
+        <Link to="/products?flag=festive" className="inline-flex items-center gap-1 font-semibold text-gold underline underline-offset-4 hover:text-white">
+          Shop Deals <Sparkles aria-hidden className="size-3.5" />
+        </Link>
+      </div>
+    </div>
   );
 }
 

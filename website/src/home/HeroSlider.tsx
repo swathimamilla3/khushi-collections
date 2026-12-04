@@ -2,7 +2,7 @@ import { cx } from '@shared/cx';
 import { buttonClass } from '@shared/ui/Button';
 import { IconButton } from '@shared/ui/IconButton';
 import { SafeImage } from '@shared/ui/SafeImage';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, Snowflake } from 'lucide-react';
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Slide } from '../api/home';
 import { SmartLink } from './SmartLink';
@@ -129,6 +129,20 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
           swipe.current = null;
         }}
       >
+        {/* Subtle Christmas pine & holly corner accents (home hero only) */}
+        <svg
+          aria-hidden
+          viewBox="0 0 160 120"
+          className="pointer-events-none absolute top-0 left-0 z-2 h-24 w-32 text-[#1f5c3a]/70 opacity-85 lg:h-28 lg:w-36"
+          fill="none"
+        >
+          <path d="M0 0 C35 12, 68 8, 96 28 C72 34, 42 36, 18 52 C8 34, 2 18, 0 0Z" fill="currentColor" />
+          <path d="M0 0 C18 32, 14 68, 36 96 C44 68, 46 38, 66 16 C40 6, 18 2, 0 0Z" fill="#16422c" />
+          <circle cx="28" cy="24" r="4.5" fill="#d4af37" />
+          <circle cx="44" cy="18" r="4" fill="#c82838" />
+          <circle cx="20" cy="40" r="3.5" fill="#c82838" />
+        </svg>
+        <Snowflake aria-hidden className="pointer-events-none absolute top-4 right-4 z-2 size-5 text-gold/75" />
         {/* All slides share one grid cell, so the tallest decides the height and nothing jumps. */}
         <div className="grid" aria-live={many && !playing ? 'polite' : 'off'}>
           {slides.map((slide, i) => (
