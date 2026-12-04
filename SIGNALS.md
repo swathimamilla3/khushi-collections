@@ -1120,3 +1120,29 @@ Correction to S14 DONE: the website test count there is 379, not 381.
 Not done / known problems: DEV2's new logo is docs/brand/brand-logo.jpg; the website shows website/public/images/brand-logo.webp,
 which the merge did not change, so the store's logo looks as before. No clean clone and no Lighthouse yet; S16 follows and replaces
 the JPEGs, so I would run both after S16. The old SVG samples are still in website/public/images; S16 decides what stays.
+
+>>> S16 | DEV | STARTED | 2026-12-04 11:50
+
+>>> S16 | LEAD | ANSWER | 2026-12-04 11:56
+Two additions to S16, from your S15 notes and the S16 diff I saw:
+- The owner chose DEV2's latest code: make the store show DEV2's new logo (docs/brand/brand-logo.jpg) as website/public/images/brand-logo.webp,
+  and the admin's copy if it has one; small (under 60 kB), same name so nothing else changes.
+- img-src: allow only the owner's account path, https://res.cloudinary.com/wonz3yl1/ (CSP host-source with a path), not all of
+  res.cloudinary.com; when CLOUDINARY_URL names a cloud, that cloud's path too. Test both, and that another cloud's address is not allowed.
+
+>>> S16 | DEV | DONE | 2026-12-04 12:07
+Commit: efa967c
+Built: backend/src/seed/sample-photos.ts: the ten Cloudinary addresses of D:\lead-qa\cloudinary-samples.json; the seed uses them
+everywhere it used /images/*.jpg (36 places). The ten JPEGs are removed from website/public/images (9 MB). img-src is
+'self' data: https://res.cloudinary.com/wonz3yl1/ always, plus https://res.cloudinary.com/<cloud>/ when CLOUDINARY_URL names one;
+no other account. Logo: docs/brand/brand-logo.jpg as website/public/images/brand-logo.webp, 320x320, 12 kB (the admin has no copy).
+Tests do not fetch them: backend tests only store addresses; the journeys answer every res.cloudinary.com request with a local SVG.
+Tests: media.test.ts, img-src exactly as above without and with CLOUDINARY_URL, and no other Cloudinary source; seed-claims allows
+https://res.cloudinary.com besides example.com.
+Commands and results here: lint 0, typecheck 0, build 0, test 0 (website 379, admin 102, backend 810), e2e 0 (17).
+Chrome, production build on 4110 with the seed, 320 and 1440: /, /products, /blogs: Cloudinary pictures with srcset (w_320 on phones,
+w_480 in the grid, w_1200 for heroes), all of /products and /blogs loaded; on / the rest are later slides and lazy pictures; logo 320
+px; no sideways scroll; no CSP refusal, no console error.
+Not done / known problems: dev:local (Vite, no CSP) not opened. No clean clone and no Lighthouse yet. The ten old SVG samples in
+website/public/images are no longer used by anything; I left them (not asked). The sample photographs depend on the owner's
+Cloudinary account: deleting them there leaves the sample content without pictures.
