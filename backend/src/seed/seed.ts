@@ -1,4 +1,5 @@
 import { AttributeModel, createAttribute } from '../modules/catalogue/attribute.js';
+import { photo } from './sample-photos.js';
 import { CategoryModel } from '../modules/catalogue/category.model.js';
 import { createCategory } from '../modules/catalogue/category.service.js';
 import { FLAGS, ProductModel } from '../modules/catalogue/product.model.js';
@@ -39,20 +40,20 @@ const categories: SeedCategory[] = [
 ];
 
 const categoryImages: Record<string, string> = {
-  'Kanjivaram & Silk': '/images/silk-kanjivaram.jpg',
-  'Wedding Silk': '/images/silk-kanjivaram.jpg',
-  'Bridal Kanjivaram': '/images/silk-kanjivaram.jpg',
-  'Reception Silk': '/images/silk-kanjivaram.jpg',
-  'Soft Silk': '/images/silk-kanjivaram.jpg',
-  'Handloom Cotton': '/images/cotton-handloom.jpg',
-  'Jamdani Handloom': '/images/cotton-handloom.jpg',
-  'Block Printed Cotton': '/images/cotton-handloom.jpg',
-  'Pure Linen': '/images/linen-weave.jpg',
-  'Sheer Organza': '/images/organza-floral.jpg',
-  'Festive Lehengas': '/images/bridal-lehenga.jpg',
-  'Bridal Lehengas': '/images/bridal-lehenga.jpg',
-  'Designer Blouses': '/images/designer-blouse.jpg',
-  'Heritage Accessories': '/images/heritage-accessories.jpg',
+  'Kanjivaram & Silk': photo('silk-kanjivaram'),
+  'Wedding Silk': photo('silk-kanjivaram'),
+  'Bridal Kanjivaram': photo('silk-kanjivaram'),
+  'Reception Silk': photo('silk-kanjivaram'),
+  'Soft Silk': photo('silk-kanjivaram'),
+  'Handloom Cotton': photo('cotton-handloom'),
+  'Jamdani Handloom': photo('cotton-handloom'),
+  'Block Printed Cotton': photo('cotton-handloom'),
+  'Pure Linen': photo('linen-weave'),
+  'Sheer Organza': photo('organza-floral'),
+  'Festive Lehengas': photo('bridal-lehenga'),
+  'Bridal Lehengas': photo('bridal-lehenga'),
+  'Designer Blouses': photo('designer-blouse'),
+  'Heritage Accessories': photo('heritage-accessories'),
 };
 
 const colours = [
@@ -64,15 +65,15 @@ const colours = [
 const sizes = ['XS', 'S', 'M', 'L', 'XL'];
 const fabrics = ['Silk', 'Cotton', 'Linen', 'Organza', 'Georgette'];
 const galleryImages = [
-  '/images/silk-kanjivaram.jpg',
-  '/images/cotton-handloom.jpg',
-  '/images/linen-weave.jpg',
-  '/images/organza-floral.jpg',
-  '/images/bridal-lehenga.jpg',
-  '/images/designer-blouse.jpg',
-  '/images/heritage-accessories.jpg',
+  photo('silk-kanjivaram'),
+  photo('cotton-handloom'),
+  photo('linen-weave'),
+  photo('organza-floral'),
+  photo('bridal-lehenga'),
+  photo('designer-blouse'),
+  photo('heritage-accessories'),
 ];
-const image = (n: number) => galleryImages[n % galleryImages.length] ?? '/images/silk-kanjivaram.jpg';
+const image = (n: number) => galleryImages[n % galleryImages.length] ?? photo('silk-kanjivaram');
 const at = <T>(list: readonly T[], n: number): T => {
   const item = list[n % list.length];
   if (item === undefined) throw new Error('Empty seed list');
@@ -139,10 +140,10 @@ const sampleHome = {
         tagline: 'Heritage Atelier · Autumn-Winter',
         headline: 'Woven in Pure Gold & Mulberry Silk',
         text: 'Heirloom Kanjivaram, Banarasi brocade, and handspun weaves crafted directly with master artisan clusters.',
-        background: { url: '/images/hero-editorial.jpg', alt: 'Royal mulberry silk weave backdrop' },
+        background: { url: photo('hero-editorial'), alt: 'Royal mulberry silk weave backdrop' },
         floating: [
-          { url: '/images/silk-kanjivaram.jpg', alt: 'Kanjivaram silk drape' },
-          { url: '/images/bridal-lehenga.jpg', alt: 'Bridal lehenga craftsmanship' },
+          { url: photo('silk-kanjivaram'), alt: 'Kanjivaram silk drape' },
+          { url: photo('bridal-lehenga'), alt: 'Bridal lehenga craftsmanship' },
         ],
         buttons: [{ label: 'Shop New Arrivals', href: '/products?flag=new-arrival' }, { label: 'All Products', href: '/products' }],
       },
@@ -150,13 +151,13 @@ const sampleHome = {
         tagline: 'Artisanal Handloom Edit',
         headline: 'Breathable Jamdani & Pure Linen',
         text: 'Featherlight organic cottons and sunlit linens loomed for effortless grace from morning to dusk.',
-        background: { url: '/images/hero-handloom.jpg', alt: 'Handloom cotton and linen collection' },
+        background: { url: photo('hero-handloom'), alt: 'Handloom cotton and linen collection' },
         buttons: [{ label: 'Shop Festive', href: '/products?flag=festive' }],
       },
       {
         tagline: 'Bridal Trousseau',
         headline: 'Bespoke Bridal & Reception Couture',
-        background: { url: '/images/bridal-lehenga.jpg', alt: 'Bridal couture weave' },
+        background: { url: photo('bridal-lehenga'), alt: 'Bridal couture weave' },
       },
       { enabled: false, headline: 'A switched-off slide' },
     ],
@@ -164,7 +165,7 @@ const sampleHome = {
   story: {
     title: 'From Master Looms to Your Wardrobe',
     text: 'Every drape begins on a traditional wooden pit-loom in Kanchipuram, Varanasi, or Chanderi, where families have guarded zari and natural-dye secrets for generations.\n\nWe partner directly with over 140 weaving households so every piece honours the artisan and endures as an heirloom.',
-    image: { url: '/images/artisan-loom.jpg', alt: 'Master handloom weaver craft' },
+    image: { url: photo('artisan-loom'), alt: 'Master handloom weaver craft' },
     steps: [
       { title: 'Pure Silk & Natural Fibres', text: 'Ethically sourced mulberry silk, handspun khadi cotton, and breathable European-grade linen.' },
       { title: 'Hand-Loomed Precision', text: 'Each pallu and korvai border takes 12 to 28 days of patient shuttle work by master weavers.' },
@@ -173,12 +174,12 @@ const sampleHome = {
   },
   social: {
     entries: [
-      { image: { url: '/images/silk-kanjivaram.jpg', alt: 'Kanjivaram silk edit' }, href: '/products?flag=bestseller' },
-      { image: { url: '/images/cotton-handloom.jpg', alt: 'Jamdani handloom edit' }, href: '/products?flag=new-arrival' },
-      { image: { url: '/images/linen-weave.jpg', alt: 'Pure linen edit' }, href: '/products?flag=featured' },
-      { image: { url: '/images/organza-floral.jpg', alt: 'Sheer organza edit' }, href: '/products?flag=trending' },
-      { image: { url: '/images/bridal-lehenga.jpg', alt: 'Bridal lehenga edit' }, href: '/products?flag=festive' },
-      { image: { url: '/images/designer-blouse.jpg', alt: 'Designer blouse edit' }, href: '/products' },
+      { image: { url: photo('silk-kanjivaram'), alt: 'Kanjivaram silk edit' }, href: '/products?flag=bestseller' },
+      { image: { url: photo('cotton-handloom'), alt: 'Jamdani handloom edit' }, href: '/products?flag=new-arrival' },
+      { image: { url: photo('linen-weave'), alt: 'Pure linen edit' }, href: '/products?flag=featured' },
+      { image: { url: photo('organza-floral'), alt: 'Sheer organza edit' }, href: '/products?flag=trending' },
+      { image: { url: photo('bridal-lehenga'), alt: 'Bridal lehenga edit' }, href: '/products?flag=festive' },
+      { image: { url: photo('designer-blouse'), alt: 'Designer blouse edit' }, href: '/products' },
     ],
   },
   values: {
@@ -364,7 +365,7 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
         bodyHtml: '<p>Unlike power-loomed imitations, a true Korvai Kanjivaram requires two weavers operating three shuttles in rhythmic unison to lock the border seamlessly into the body of the saree.</p>',
         author: 'Meera Sundaram',
         tags: ['kanjivaram', 'silk', 'craft'],
-        coverImage: '/images/silk-kanjivaram.jpg',
+        coverImage: photo('silk-kanjivaram'),
         status: 'published' as const,
       },
       {
@@ -374,7 +375,7 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
         bodyHtml: '<p>High-count Jamdani cotton offers crisp architectural drape for all-day wear, while pure spun linen softens with every wash for effortless coastal and studio styling.</p>',
         author: 'Aarav Kulkarni',
         tags: ['handloom', 'cotton', 'linen', 'guide'],
-        coverImage: '/images/cotton-handloom.jpg',
+        coverImage: photo('cotton-handloom'),
         status: 'published' as const,
       },
     ];

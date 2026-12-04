@@ -113,15 +113,19 @@ describe('storage config and CSP', () => {
     }
   });
 
-  it('allows Cloudinary in CSP img-src only when Cloudinary storage is active', async () => {
+  it('allows in CSP img-src only the account of the sample photographs and the configured one', async () => {
+    const images = (res: { headers: Record<string, string> }) =>
+      /img-src ([^;]*)/.exec(res.headers['content-security-policy'] ?? '')?.[1]?.split(' ') ?? [];
     const localRes = await request(testApp()).get('/api/v1/health/live');
-    expect(localRes.headers['content-security-policy']).not.toContain('res.cloudinary.com');
+    expect(images(localRes)).toEqual(["'self'", 'data:', 'https://res.cloudinary.com/wonz3yl1/']);
 
     const cloudApp = testApp({
       CLOUDINARY_URL: 'cloudinary://key123:secret456@my_cloud',
     });
     const cloudRes = await request(cloudApp).get('/api/v1/health/live');
-    expect(cloudRes.headers['content-security-policy']).toContain('https://res.cloudinary.com');
+    expect(images(cloudRes)).toEqual(["'self'", 'data:', 'https://res.cloudinary.com/wonz3yl1/', 'https://res.cloudinary.com/my_cloud/']);
+    // Another account's pictures are not allowed: every Cloudinary source ends in its account's path.
+    expect(images(cloudRes).filter((source) => source.includes('cloudinary') && !/\/(wonz3yl1|my_cloud)\/$/.test(source))).toEqual([]);
   });
 
   it('returns 503 STORAGE_UNAVAILABLE when uploading without storage in production-like none mode', async () => {

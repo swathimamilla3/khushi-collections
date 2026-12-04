@@ -22,7 +22,8 @@ describe('sample content', () => {
 
     const texts = JSON.stringify([await HomeModel.find().lean(), settings, await FaqModel.find().lean()]);
     const addresses = [...texts.matchAll(/https?:\/\/[^"/]+/g)].map(([url]) => url);
-    expect(new Set(addresses)).toEqual(new Set(['https://example.com']));
+    // The sample photographs are in the store's Cloudinary account.
+    expect(new Set(addresses)).toEqual(new Set(['https://example.com', 'https://res.cloudinary.com']));
   });
 
   it('holds no claim, contact or other company anywhere in its source', () => {

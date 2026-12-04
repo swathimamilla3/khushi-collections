@@ -7,6 +7,7 @@ import { pinoHttp } from 'pino-http';
 import type { Config } from '../config/config.js';
 import type { Logger } from '../logger.js';
 import { AppError } from './errors.js';
+import { SAMPLE_CLOUD } from '../seed/sample-photos.js';
 
 export const requestId: RequestHandler = (_req, res, next) => {
   const id = randomUUID();
@@ -41,7 +42,7 @@ export function securityHeaders(config: Config): RequestHandler {
   const firebase = config.otp.provider === 'firebase';
   // Razorpay's window is a frame. Its documentation names only the script's address; the others were observed.
   const razorpay = config.payment.provider === 'razorpay';
-  const cloudinary = config.storage.provider === 'cloudinary';
+  const cloud = config.storage.cloudinary?.cloudName;
   const captcha = ['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/'];
   const frames = [
     ...(firebase ? ['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/'] : []),
@@ -57,7 +58,8 @@ export function securityHeaders(config: Config): RequestHandler {
         scriptSrc: ["'self'", ...(firebase ? captcha : []), ...(razorpay ? ['https://checkout.razorpay.com'] : [])],
         scriptSrcAttr: ["'none'"],
         styleSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:', ...(cloudinary ? ['https://res.cloudinary.com'] : [])],
+        // The sample photographs' account always, also while uploads are stored elsewhere; and the configured one.
+        imgSrc: ["'self'", 'data:', ...new Set([SAMPLE_CLOUD, ...(cloud ? [`https://res.cloudinary.com/${encodeURIComponent(cloud)}/`] : [])])],
         fontSrc: ["'self'"],
         connectSrc: [
           "'self'",

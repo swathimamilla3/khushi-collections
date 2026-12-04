@@ -101,6 +101,12 @@ export function useStore(name: string) {
     page.on('console', (message) => {
       if (message.type() === 'error') problems.push(`${page.url()}: ${message.text()}`);
     });
+    // The sample photographs are in Cloudinary; the journeys never use the network.
+    await context.route('https://res.cloudinary.com/**', (route) =>
+      route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500"><rect width="100%" height="100%" fill="#e9dfd0"/></svg>',
+      }));
     await context.route('https://checkout.razorpay.com/v1/checkout.js', (route) =>
       route.fulfill({
         contentType: 'text/javascript',
