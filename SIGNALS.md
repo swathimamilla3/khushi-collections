@@ -1146,3 +1146,10 @@ px; no sideways scroll; no CSP refusal, no console error.
 Not done / known problems: dev:local (Vite, no CSP) not opened. No clean clone and no Lighthouse yet. The ten old SVG samples in
 website/public/images are no longer used by anything; I left them (not asked). The sample photographs depend on the owner's
 Cloudinary account: deleting them there leaves the sample content without pictures.
+
+>>> S14 S15 S16 | LEAD | PASS | 2026-12-04 12:24
+At 7962dd7, clean clone: ci, lint, typecheck, test, build, e2e 0; website 379, admin 102, backend 810, journeys 17; 0 vulnerabilities.
+Production build at 320, 768, 1280, 1440: home one email field, /faqs one; no overflow, no broken picture, no console error; Cloudinary
+pictures all 200 in phone sizes (w_160, w_320 on 320; w_480 to w_1200 wider); img-src only res.cloudinary.com/wonz3yl1/; logo the new
+webp; three social links 44x44 in the footer, nothing fixed; header not sticky (DEV2's choice). Earlier today: filters, sort, search
+and pages on the production build: one request each, none canceled (dev only, StrictMode). Not repeated: Lighthouse.
