@@ -49,20 +49,39 @@ interface Retry {
   retrying: boolean;
 }
 
+const FOUR_TIER_LIMITS = [99_900, 299_900, 499_900, 500_000];
+
 export function PriceStrip({ data }: { data: Present<'prices'> }) {
   const currency = usePublicConfig().data?.currency;
+  const isFourTier =
+    data.limits.length === FOUR_TIER_LIMITS.length &&
+    data.limits.every((v, i) => v === FOUR_TIER_LIMITS[i]);
+
+  const pills = isFourTier
+    ? [
+        { key: 'under-999', label: 'Under ₹999', to: filtersPath({ ...NO_FILTERS, maxPrice: '999' }) },
+        { key: '999-2999', label: '₹999 - ₹2,999', to: filtersPath({ ...NO_FILTERS, minPrice: '999', maxPrice: '2999' }) },
+        { key: '3000-4999', label: '₹3,000 - ₹4,999', to: filtersPath({ ...NO_FILTERS, minPrice: '3000', maxPrice: '4999' }) },
+        { key: '5000-plus', label: '₹5,000+', to: filtersPath({ ...NO_FILTERS, minPrice: '5000' }) },
+      ]
+    : data.limits.map((limit) => ({
+        key: String(limit),
+        label: `Up to ${currency ? formatMoney(limit, currency) : limit / 100}`,
+        to: filtersPath({ ...NO_FILTERS, maxPrice: String(limit / 100) }),
+      }));
+
   return (
     <nav aria-label={data.title} className="border-b border-line bg-white">
       <div className="page-container flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-        <h2 className="text-base font-semibold">{data.title}</h2>
+        <h2 className="text-xs font-semibold tracking-[0.16em] text-muted uppercase">{data.title}</h2>
         <ul className="flex min-w-0 max-w-full gap-2 overflow-x-auto p-1 max-sm:no-scrollbar sm:flex-wrap">
-          {data.limits.map((limit) => (
-            <li key={limit} className="shrink-0">
+          {pills.map((pill) => (
+            <li key={pill.key} className="shrink-0">
               <Link
-                to={filtersPath({ ...NO_FILTERS, maxPrice: String(limit / 100) })}
-                className="inline-flex min-h-11 items-center rounded-full border border-brown px-4 text-sm font-semibold hover:bg-cream"
+                to={pill.to}
+                className="inline-flex min-h-10 items-center rounded-full border border-gold bg-white px-4 text-sm font-medium text-dark transition hover:bg-cream"
               >
-                Up to {currency ? formatMoney(limit, currency) : limit / 100}
+                {pill.label}
               </Link>
             </li>
           ))}
