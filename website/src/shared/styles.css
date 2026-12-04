@@ -159,29 +159,48 @@
     @supports (animation-timeline: view()) {
       animation: reveal cubic-bezier(0.22, 1, 0.36, 1) both;
       animation-timeline: view();
-      animation-range: entry 0% entry 32%;
+      animation-range: entry 0% entry 36%;
     }
   }
 }
 
 @keyframes reveal {
   from {
-    /* Not the opacity: a card that is half in view stays as it is until someone scrolls. */
-    transform: translateY(1.75rem) scale(0.985);
+    opacity: 0.15;
+    transform: translateY(2.5rem) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
 /* Covers what is below it, so nothing shows through half way. */
 @utility fade-over {
   @media (prefers-reduced-motion: no-preference) {
-    animation: fade-over 500ms ease-out;
+    animation: fade-over 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
 @keyframes fade-over {
   from {
     opacity: 0;
+    transform: scale(1.015);
   }
+}
+
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@utility hero-progress-bar {
+  transform-origin: left center;
+  animation: hero-progress 6000ms linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

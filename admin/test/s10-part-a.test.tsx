@@ -70,7 +70,7 @@ const sampleHome = {
       ],
     },
     prices: { enabled: true, title: 'Shop by Price', limits: [49900] },
-    categories: { enabled: true, title: 'Shop by Category' },
+    categories: { enabled: true, title: 'Shop by Category', promoText: '', offerLabel: '', offerHref: null },
     'new-arrival': { enabled: true, title: 'New Arrivals' },
     'weekend-sale': { enabled: true, title: 'Weekend Sale' },
     regular: { enabled: true, title: 'Regular Collections' },

@@ -6,10 +6,12 @@ import { fitCount } from './fit-count';
 export interface NavItem {
   label: string;
   href: string;
+  accent?: boolean;
 }
 
 const GAP = 24;
 const linkClass = 'inline-flex min-h-11 items-center whitespace-nowrap hover:underline';
+const accentClass = "inline-flex min-h-11 items-center whitespace-nowrap font-bold tracking-wide text-button uppercase after:content-['*'] hover:underline";
 
 /** Shows as many links as fit; the rest move into a "More" menu. */
 export function PriorityNav({ items }: { items: readonly NavItem[] }) {
@@ -40,7 +42,7 @@ export function PriorityNav({ items }: { items: readonly NavItem[] }) {
       <div aria-hidden className="invisible absolute h-0 w-0 overflow-hidden">
         <div ref={measure} className="flex w-max">
           {items.map((item) => (
-            <span key={item.href} className={linkClass}>
+            <span key={item.href} className={item.accent ? accentClass : linkClass}>
               {item.label}
             </span>
           ))}
@@ -52,7 +54,7 @@ export function PriorityNav({ items }: { items: readonly NavItem[] }) {
       <ul className="flex" style={{ gap: GAP }}>
         {items.slice(0, count).map((item) => (
           <li key={item.href}>
-            <Link to={item.href} className={linkClass}>
+            <Link to={item.href} className={item.accent ? accentClass : linkClass}>
               {item.label}
             </Link>
           </li>

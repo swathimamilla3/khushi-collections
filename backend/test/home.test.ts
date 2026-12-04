@@ -79,7 +79,9 @@ describe('home page', () => {
     const main = await createCategory({ name: 'Main', level: 'main' });
     await createCategory({ name: 'Off', level: 'main', active: false });
     await createCategory({ name: 'Sub', level: 'sub', parent: main._id.toHexString() });
-    expect((await home()).categories?.items).toEqual([{ name: 'Main', slug: 'main', image: null }]);
+    expect((await home()).categories?.items).toEqual([
+      { name: 'Main', slug: 'main', image: null, badge: null, offerText: null },
+    ]);
   });
 
   it('leaves out every disabled section', async () => {

@@ -22,7 +22,13 @@ export async function homePage(report: Report) {
 
   const [categories, ...rows] = await Promise.all([
     home.categories?.enabled
-      ? load('categories', publicMainCategories).then((r) => ({ title: home.categories?.title ?? '', ...r }))
+      ? load('categories', publicMainCategories).then((r) => ({
+          title: home.categories?.title ?? '',
+          promoText: home.categories?.promoText ?? '',
+          offerLabel: home.categories?.offerLabel ?? '',
+          offerHref: home.categories?.offerHref ?? null,
+          ...r,
+        }))
       : null,
     ...ROW_FLAGS.map(async (flag) => {
       const row = home[flag];

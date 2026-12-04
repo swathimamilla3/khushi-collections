@@ -23,6 +23,8 @@ const categoryInput = z.object({
   imagePublicId: optionalPublicId,
   mobileBanner: assetUrl.optional(),
   mobileBannerPublicId: optionalPublicId,
+  badge: text(40).optional(),
+  offerText: text(80).optional(),
   order: z.number().int().min(0).max(10_000).default(0),
   active: z.boolean().default(true),
   revision: z.number().int().min(0).optional(),
@@ -139,7 +141,7 @@ export async function updateCategory(
     }
     const previousMedia = [category.imagePublicId, category.mobileBannerPublicId];
     const nextMedia = new Set([data.imagePublicId, data.mobileBannerPublicId].filter(Boolean));
-    const { image, imagePublicId, mobileBanner, mobileBannerPublicId, slug: nextSlug, ...rest } = data;
+    const { image, imagePublicId, mobileBanner, mobileBannerPublicId, badge, offerText, slug: nextSlug, ...rest } = data;
     // Fields left out of the input are cleared.
     category.set({
       ...rest,
@@ -147,6 +149,8 @@ export async function updateCategory(
       imagePublicId,
       mobileBanner,
       mobileBannerPublicId,
+      badge: badge || undefined,
+      offerText: offerText || undefined,
       slug: nextSlug ?? category.slug,
     });
     category.revision += 1;
@@ -214,6 +218,8 @@ export async function listAdminCategories(query: unknown = {}) {
         imagePublicId: c.imagePublicId ?? null,
         mobileBanner: c.mobileBanner ?? null,
         mobileBannerPublicId: c.mobileBannerPublicId ?? null,
+        badge: c.badge ?? null,
+        offerText: c.offerText ?? null,
         order: c.order,
         active: c.active,
         revision: c.revision,
@@ -295,7 +301,19 @@ export async function publicCategoryIds(categorySlug: string): Promise<Types.Obj
   return ids;
 }
 
-export async function publicMainCategories(): Promise<{ name: string; slug: string; image: string | null }[]> {
+export async function publicMainCategories(): Promise<{
+  name: string;
+  slug: string;
+  image: string | null;
+  badge: string | null;
+  offerText: string | null;
+}[]> {
   const main = await CategoryModel.find({ active: true, parent: null }).sort({ order: 1, name: 1, _id: 1 }).lean();
-  return main.map(({ name, slug: s, image }) => ({ name, slug: s, image: image ?? null }));
+  return main.map(({ name, slug: s, image, badge, offerText }) => ({
+    name,
+    slug: s,
+    image: image ?? null,
+    badge: badge ?? null,
+    offerText: offerText ?? null,
+  }));
 }

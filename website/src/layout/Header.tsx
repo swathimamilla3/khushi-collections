@@ -18,7 +18,7 @@ export function Header({ data }: { data: StoreData }) {
     () => [
       { label: 'All Products', href: paths.products },
       ...data.categories.slice(0, 6).map((c) => ({ label: c.name, href: categoryPath(c.slug) })),
-      { label: 'Bestsellers', href: paths.bestsellers },
+      { label: 'Bestsellers', href: paths.bestsellers, accent: true },
     ],
     [data.categories],
   );

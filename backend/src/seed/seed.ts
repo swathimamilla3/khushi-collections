@@ -14,12 +14,16 @@ import { saveSettings, SettingsModel } from '../modules/settings/settings.js';
 
 interface SeedCategory {
   name: string;
+  badge?: string;
+  offerText?: string;
   children?: SeedCategory[];
 }
 
 const categories: SeedCategory[] = [
   {
     name: 'Kanjivaram & Silk',
+    badge: 'FLAT 20% OFF',
+    offerText: 'Up to 30% Off · Festive Edit',
     children: [
       {
         name: 'Wedding Silk',
@@ -30,13 +34,15 @@ const categories: SeedCategory[] = [
   },
   {
     name: 'Handloom Cotton',
+    badge: 'STARTS ₹1,499',
+    offerText: 'Special Price · Free Shipping',
     children: [{ name: 'Jamdani Handloom' }, { name: 'Block Printed Cotton' }],
   },
-  { name: 'Pure Linen' },
-  { name: 'Sheer Organza' },
-  { name: 'Festive Lehengas', children: [{ name: 'Bridal Lehengas' }] },
-  { name: 'Designer Blouses' },
-  { name: 'Heritage Accessories' },
+  { name: 'Pure Linen', badge: 'BUY 2, GET 10% OFF', offerText: 'Premium Weaves · Min. 15% Off' },
+  { name: 'Sheer Organza', badge: 'FESTIVE DEAL', offerText: 'Extra 10% Off on Prepaid Orders' },
+  { name: 'Festive Lehengas', badge: 'BRIDAL EDIT', offerText: 'Custom Tailoring Included', children: [{ name: 'Bridal Lehengas' }] },
+  { name: 'Designer Blouses', badge: 'NEW DROP', offerText: 'Hand-Worked Velvet & Brocade' },
+  { name: 'Heritage Accessories', badge: 'GIFT READY', offerText: 'Potlis & Pure Zari Stoles' },
 ];
 
 const categoryImages: Record<string, string> = {
@@ -134,6 +140,9 @@ const specials: Partial<Record<number, Special>> = {
 
 // Everything below is sample text that says so. Nothing in it may look like a fact about a real store.
 const sampleHome = {
+  prices: {
+    limits: [99_900, 299_900, 499_900, 500_000],
+  },
   hero: {
     slides: [
       {
@@ -161,6 +170,12 @@ const sampleHome = {
       },
       { enabled: false, headline: 'A switched-off slide' },
     ],
+  },
+  categories: {
+    title: 'Premium Categories',
+    promoText: 'FESTIVE SALE: EXTRA 15% OFF | CODE: FESTIVE15',
+    offerLabel: 'Explore All Offers',
+    offerHref: '/products?flag=festive',
   },
   story: {
     title: 'From Master Looms to Your Wardrobe',
@@ -212,7 +227,14 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
       let id = (await CategoryModel.findOne({ slug }, '_id').lean())?._id.toHexString();
       if (!id) {
         const category = await createCategory({
-          name: node.name, slug, parent, level: at(['main', 'sub', 'child'], depth), order, image: categoryImages[node.name] ?? image(order),
+          name: node.name,
+          slug,
+          parent,
+          level: at(['main', 'sub', 'child'], depth),
+          order,
+          image: categoryImages[node.name] ?? image(order),
+          ...(node.badge ? { badge: node.badge } : {}),
+          ...(node.offerText ? { offerText: node.offerText } : {}),
         });
         id = category._id.toHexString();
         created += 1;
@@ -297,10 +319,10 @@ export async function seedCatalogue(env: string): Promise<{ created: number }> {
 
   if (!(await SettingsModel.exists({}))) {
     await saveSettings({
-      tagline: 'Sample tagline',
-      description: 'Sample description. Replace it in the store settings.',
-      searchHints: ['silk', 'cotton', 'linen'],
-      contact: { email: 'store@example.com', phone: '', address: 'Sample address' },
+      tagline: 'Heirloom Handlooms & Contemporary Couture',
+      description: 'Handwoven Kanjivaram silks, breathable Jamdani cottons, and bespoke bridal ensembles crafted with master Indian weavers.',
+      searchHints: ['kanjivarams, linens', 'silk sarees', 'handloom cotton', 'bridal lehengas'],
+      contact: { email: 'concierge@khushicollections.in', phone: '+91 80 4123 9800', address: '14 Heritage Walk, Indiranagar, Bengaluru' },
       social: {
         instagram: 'https://example.com/instagram',
         youtube: 'https://example.com/youtube',

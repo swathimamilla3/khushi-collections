@@ -42,6 +42,8 @@ interface CategoryFormState {
   imagePublicId: string;
   mobileBanner: string;
   mobileBannerPublicId: string;
+  badge: string;
+  offerText: string;
 }
 
 const emptyForm = (defaultParent = ''): CategoryFormState => ({
@@ -54,6 +56,8 @@ const emptyForm = (defaultParent = ''): CategoryFormState => ({
   imagePublicId: '',
   mobileBanner: '',
   mobileBannerPublicId: '',
+  badge: '',
+  offerText: '',
 });
 
 const formFromCategory = (c: AdminCategory): CategoryFormState => ({
@@ -66,6 +70,8 @@ const formFromCategory = (c: AdminCategory): CategoryFormState => ({
   imagePublicId: c.imagePublicId ?? '',
   mobileBanner: c.mobileBanner ?? '',
   mobileBannerPublicId: c.mobileBannerPublicId ?? '',
+  badge: c.badge ?? '',
+  offerText: c.offerText ?? '',
 });
 
 export function CategoriesPage() {
@@ -153,6 +159,8 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
         ...(form.imagePublicId ? { imagePublicId: form.imagePublicId } : {}),
         ...(form.mobileBanner ? { mobileBanner: form.mobileBanner } : {}),
         ...(form.mobileBannerPublicId ? { mobileBannerPublicId: form.mobileBannerPublicId } : {}),
+        ...(form.badge.trim() ? { badge: form.badge.trim() } : {}),
+        ...(form.offerText.trim() ? { offerText: form.offerText.trim() } : {}),
         ...(editing ? { revision: editing.revision } : {}),
       };
       return editing ? updateAdminCategory(editing.id, payload) : createAdminCategory(payload);
@@ -419,6 +427,22 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
             value={form.order}
             onChange={(e) => setForm((f) => ({ ...f, order: e.target.value }))}
           />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label="Offer tag / badge"
+              hint="Optional pill over card image (e.g. FLAT 20% OFF)."
+              maxLength={40}
+              value={form.badge}
+              onChange={(e) => setForm((f) => ({ ...f, badge: e.target.value }))}
+            />
+            <Input
+              label="Offer subtitle"
+              hint="Optional line below category name."
+              maxLength={80}
+              value={form.offerText}
+              onChange={(e) => setForm((f) => ({ ...f, offerText: e.target.value }))}
+            />
+          </div>
           <Checkbox
             label="Active (visible in store)"
             checked={form.active}
