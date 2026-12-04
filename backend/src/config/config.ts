@@ -63,7 +63,13 @@ const schema = z.object({
   RATE_LIMIT_WINDOW_MS: integer(1_000, 86_400_000, 60_000),
   RATE_LIMIT_MAX: integer(1, 1_000_000, 300),
   BODY_LIMIT_BYTES: integer(1_024, 10_485_760, 102_400),
-  OTP_PROVIDER: z.enum(['mock', 'firebase', 'none']).optional(),
+  OTP_PROVIDER: z.enum(['mock', 'twilio', 'firebase', 'none']).optional(),
+  TWILIO_SID: z.string().regex(/^AC[a-f0-9]{32}$/i, 'must be a Twilio Account SID').optional(),
+  TWILIO_TOKEN: z.string().min(1).max(200).optional(),
+  TWILIO_PHONE: z.string().regex(/^\+[1-9][0-9]{6,14}$/, 'must be an E.164 phone number').optional(),
+  TWILIO_ACCOUNT_SID: z.string().regex(/^AC[a-f0-9]{32}$/i, 'must be a Twilio Account SID').optional(),
+  TWILIO_AUTH_TOKEN: z.string().min(1).max(200).optional(),
+  TWILIO_FROM_NUMBER: z.string().regex(/^\+[1-9][0-9]{6,14}$/, 'must be an E.164 phone number').optional(),
   FIREBASE_PROJECT_ID: z.string().regex(/^[a-z0-9-]{4,40}$/, 'must be a Firebase project id').optional(),
   FIREBASE_API_KEY: z.string().max(200).optional(),
   FIREBASE_AUTH_DOMAIN: z.string().regex(/^[a-z0-9.-]+$/, 'must be a host name').optional(),
@@ -152,6 +158,14 @@ export function loadConfig(
 
   const v = parsed.data;
   const isProduction = v.NODE_ENV === 'production';
+  const twilioSid = v.TWILIO_SID ?? v.TWILIO_ACCOUNT_SID;
+  const twilioToken = v.TWILIO_TOKEN ?? v.TWILIO_AUTH_TOKEN;
+  const twilioPhone = v.TWILIO_PHONE ?? v.TWILIO_FROM_NUMBER;
+  const twilioKeys = {
+    TWILIO_SID: twilioSid,
+    TWILIO_TOKEN: twilioToken,
+    TWILIO_PHONE: twilioPhone,
+  };
   const firebaseKeys = {
     FIREBASE_PROJECT_ID: v.FIREBASE_PROJECT_ID,
     FIREBASE_API_KEY: v.FIREBASE_API_KEY,
@@ -160,7 +174,11 @@ export function loadConfig(
   };
   const emailKeys = { SMTP_URL: v.SMTP_URL, EMAIL_FROM: v.EMAIL_FROM };
   const storageKeys = { CLOUDINARY_URL: v.CLOUDINARY_URL };
-  const otpProvider = chooseProvider('OTP_PROVIDER', v.OTP_PROVIDER, 'firebase', firebaseKeys, isProduction, problems);
+  const hasAnyTwilio = Object.values(twilioKeys).some(Boolean);
+  const otpProvider =
+    v.OTP_PROVIDER === 'twilio' || (!v.OTP_PROVIDER && hasAnyTwilio)
+      ? chooseProvider('OTP_PROVIDER', v.OTP_PROVIDER, 'twilio', twilioKeys, isProduction, problems)
+      : chooseProvider('OTP_PROVIDER', v.OTP_PROVIDER, 'firebase', firebaseKeys, isProduction, problems);
   const emailProvider = chooseProvider('EMAIL_PROVIDER', v.EMAIL_PROVIDER, 'smtp', emailKeys, isProduction, problems);
   const paymentKeys = {
     RAZORPAY_KEY_ID: v.RAZORPAY_KEY_ID,
@@ -189,6 +207,11 @@ export function loadConfig(
     bodyLimitBytes: v.BODY_LIMIT_BYTES,
     otp: {
       provider: otpProvider,
+      twilio: {
+        accountSid: twilioSid ?? '',
+        authToken: twilioToken ?? '',
+        fromNumber: twilioPhone ?? '',
+      },
       firebase: {
         projectId: v.FIREBASE_PROJECT_ID ?? '',
         apiKey: v.FIREBASE_API_KEY ?? '',

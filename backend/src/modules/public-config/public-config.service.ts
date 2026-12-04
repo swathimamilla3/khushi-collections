@@ -13,7 +13,7 @@ export function getPublicConfig(config: Config): PublicConfig {
     storeName: config.store.name,
     currency: config.store.currency,
     signIn: {
-      provider: provider === 'mock' ? 'code' : provider,
+      provider: provider === 'mock' || provider === 'twilio' ? 'code' : provider,
       firebase: provider === 'firebase' ? firebase : null,
     },
   };

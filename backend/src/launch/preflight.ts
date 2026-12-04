@@ -107,8 +107,19 @@ function report(add: Add, name: string, status: number | null) {
 const basic = (user: string, password: string) => ({ Authorization: `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}` });
 
 async function checkFirebase(config: Config, ask: typeof fetch, add: Add) {
+  if (config.otp.provider === 'twilio') {
+    const { accountSid, authToken } = config.otp.twilio;
+    const url = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}.json`;
+    const auth = Buffer.from(`${accountSid}:${authToken}`).toString('base64');
+    report(add, 'Customer sign-in (Twilio)', await statusOf(ask, url, { Authorization: `Basic ${auth}` }));
+    return;
+  }
   if (config.otp.provider !== 'firebase') {
-    add('fail', 'Customer sign-in', missing('FIREBASE_PROJECT_ID, FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN and FIREBASE_APP_ID', 'nobody can sign in or order'));
+    add(
+      'fail',
+      'Customer sign-in',
+      missing('TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM_NUMBER (or FIREBASE_*)', 'nobody can sign in or order'),
+    );
     return;
   }
   const url = `https://identitytoolkit.googleapis.com/v1/projects?key=${encodeURIComponent(config.otp.firebase.apiKey)}`;

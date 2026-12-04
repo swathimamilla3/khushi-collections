@@ -80,10 +80,46 @@ export function firebasePhoneProof(
   };
 }
 
+export function twilioPhoneProof(
+  twilio: { accountSid: string; authToken: string; fromNumber: string },
+  storeName: string,
+  logger: Logger,
+): PhoneProof {
+  const endpoint = `https://api.twilio.com/2010-04-01/Accounts/${twilio.accountSid}/Messages.json`;
+  const auth = Buffer.from(`${twilio.accountSid}:${twilio.authToken}`).toString('base64');
+  return {
+    kind: 'code',
+    send: async (phone, code) => {
+      const body = new URLSearchParams({
+        To: phone,
+        From: twilio.fromNumber,
+        Body: `Your ${storeName} verification code is ${code}. Valid for 5 minutes.`,
+      });
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: body.toString(),
+      }).catch((err: unknown) => {
+        logger.error({ err }, 'Twilio SMS request failed');
+        throw new AppError(503, 'SIGN_IN_UNAVAILABLE', 'Sign-in is unavailable at the moment');
+      });
+      if (!res.ok) {
+        logger.error({ status: res.status }, 'Twilio SMS rejected request');
+        throw new AppError(503, 'SIGN_IN_UNAVAILABLE', 'Sign-in is unavailable at the moment');
+      }
+    },
+  };
+}
+
 export function createPhoneProof(config: Config, logger: Logger): PhoneProof {
   switch (config.otp.provider) {
     case 'mock':
       return mockPhoneProof(logger);
+    case 'twilio':
+      return twilioPhoneProof(config.otp.twilio, config.store.name, logger);
     case 'firebase':
       return firebasePhoneProof(config.otp.firebase.projectId);
     case 'none':
