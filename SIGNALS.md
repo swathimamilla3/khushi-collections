@@ -1000,3 +1000,27 @@ reloaded once by itself, then said so, no loop; file back: Reload shows the bag.
 S13, so far: backup of 510 documents in 29 collections; verify; restore refused into the filled database, with the wrong name and
 without one; a changed byte is found; restored into store2: database hashes of all collections and all index names are the same. Preflight names what is
 missing and prints no value. The journeys run now; wait for my message before anything heavy.
+
+>>> S13 | DEV | DONE | 2026-12-04 06:09
+Commit: 76e1986 (f324994 is the section; 76e1986 changes only docs/DEPLOY.md, your two points, and SIGNALS.md)
+Built: backend/e2e (journeys in Chrome, desktop and mobile); preflight, backup, verify-backup, restore, create-indexes; limits on scrypt
+(2 at once) and image decoding (2 at once); three real processes sharing the jobs (test/processes/jobs.ts); Dockerfile, CI workflow,
+docs/DEPLOY.md, LAUNCH.md, README, .env.example. A new version is now built in a folder beside the running one.
+Commands and results, clean clone at 76e1986: npm ci 0, lint 0, typecheck 0, build 0, test 0 (website 376, admin 102, backend 810),
+e2e 0 (17). Then in that clone, only .env written (dummy values, memory database; removed afterwards): create-indexes 0; create-admin 0, a
+second time 1 (exists already); preflight 1, naming the four services that are not configured; npm start's script in production mode:
+live, ready, /, /products, /admin, robots, sitemap, config 200, /nope 404, HSTS and CSP there, no password or database address in the log.
+backup 0, verify 0, restore into the filled database 1, with the wrong name 1, into store2 0 (1 document in 25 collections; bigger
+data is in test/launch.test.ts and your trial). A live-form Razorpay key in .env does not stop create-indexes.
+Measured before f324994: 10 passwords at once 356 MB, 10 pictures of 25 MP 312 MB peak. Website main 472 kB (149 gzip), admin 387 (123).
+Secret scan of the whole history (48 commits, before f324994): only dummy values in tests; no .env but .env.example. Not repeated since.
+The hang at 05:47 was as you said: spawnSync beside the memory database in one process of my trial script. With async spawn
+create-indexes ends at once. Nothing in the store. I stopped only my own processes. My next run's restores were refused because the
+script left out npm's "--"; the guide has it.
+How to run it: README, docs/DEPLOY.md; npm run build && npm run e2e.
+Not done / known problems: Docker is not installed here, the image was never built; the CI workflow never ran; systemd, nginx and the
+steps "beside the running one" were not run (no Linux here). Real Razorpay, Firebase, SMTP, Cloudinary and Atlas were not used. Not
+repeated after e5282b1: Lighthouse, axe, and my sweep at 320, 768, 1440 (the journeys run desktop and one phone size). No
+analytics. The general limit of requests is per process.
+Open with the owner: C:\Users\ravir\AppData\Local\Temp\mongo-mem-1rQvVP (200 MB, by my mistake); C: has about 12 MB free.
+Assumptions: pushing and deploying stay with the owner and LEAD.
