@@ -165,13 +165,13 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
             {/* Warm ivory scrim on the left so the burgundy headline stays readable; model shows through on the right. */}
             <div
               aria-hidden
-              className="absolute inset-0 bg-gradient-to-r from-[#f4e7d2] from-30% via-[#f4e7d2]/70 via-60% to-transparent"
+              className="absolute inset-0 bg-gradient-to-r from-[#f4e7d2] from-50% via-[#f4e7d2]/85 via-70% to-transparent sm:from-45% sm:via-[#f4e7d2]/75 sm:via-62%"
             />
             {/* Text overlay, aligned to the site's content width. */}
             <div className="page-container relative flex h-full flex-col justify-center pb-10 sm:pb-0">
               <div
                 className={cx(
-                  'max-w-[62%] sm:max-w-xl',
+                  'max-w-[58%] sm:max-w-xl',
                   i === shown.under && 'opacity-0',
                   i === current && shown.under !== null && SLIDE_ANIMS[i % SLIDE_ANIMS.length],
                 )}
@@ -181,7 +181,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                     {slide.tagline}
                   </p>
                 )}
-                <h2 className="mt-2.5 font-heading text-[2rem] font-bold leading-[1.05] tracking-tight text-button sm:mt-3 sm:text-5xl lg:text-6xl">
+                <h2 className="mt-2.5 font-heading text-[1.6rem] font-bold leading-[1.08] tracking-tight text-button sm:mt-3 sm:text-5xl lg:text-6xl">
                   {slide.headline}
                 </h2>
                 {slide.text && (
