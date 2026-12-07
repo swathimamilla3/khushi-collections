@@ -34,31 +34,30 @@ export function CategoryTicker({ items }: { items: readonly HomeCategory[] }) {
   if (items.length === 0) return null;
   return (
     <div className="border-b border-line bg-white py-5">
-      <ul className="page-container flex gap-5 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:justify-center sm:gap-8">
+      <Marquee durationSeconds={42}>
         {items.map((category) => (
-          <li key={category.slug} className="shrink-0">
-            <Link
-              to={categoryPath(category.slug)}
-              className="group flex w-[4.5rem] flex-col items-center gap-2 text-center sm:w-24"
-            >
-              <span className="block size-[4.5rem] overflow-hidden rounded-full border border-line bg-cream shadow-sm ring-2 ring-white transition group-hover:ring-gold sm:size-24">
-                {category.image && (
-                  <img
-                    src={category.image}
-                    alt=""
-                    width={96}
-                    height={96}
-                    className="size-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                  />
-                )}
-              </span>
-              <span className="line-clamp-2 text-xs font-medium text-dark group-hover:text-button sm:text-sm">
-                {category.name}
-              </span>
-            </Link>
-          </li>
+          <Link
+            key={category.slug}
+            to={categoryPath(category.slug)}
+            className="group mx-3 flex w-[4.5rem] flex-col items-center gap-2 text-center sm:w-24"
+          >
+            <span className="block size-[4.5rem] overflow-hidden rounded-full border border-line bg-cream shadow-sm ring-2 ring-white transition group-hover:ring-gold sm:size-24">
+              {category.image && (
+                <img
+                  src={category.image}
+                  alt=""
+                  width={96}
+                  height={96}
+                  className="size-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                />
+              )}
+            </span>
+            <span className="line-clamp-2 text-xs font-medium text-dark group-hover:text-button sm:text-sm">
+              {category.name}
+            </span>
+          </Link>
         ))}
-      </ul>
+      </Marquee>
     </div>
   );
 }
