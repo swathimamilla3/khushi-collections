@@ -5,7 +5,7 @@ import { Button } from '@shared/ui/Button';
 import { Carousel } from '@shared/ui/Carousel';
 import { ProductCard } from '@shared/ui/ProductCard';
 import { SafeImage } from '@shared/ui/SafeImage';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Bookmark, Heart, MessageCircle, MoreHorizontal, Send } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -379,7 +379,8 @@ function InstagramGlyph({ className }: { className?: string }) {
 }
 
 export function SocialFeed({ data }: { data: Present<'social'> }) {
-  const instagram = useStoreData().social.instagram || INSTAGRAM_URL;
+  const store = useStoreData();
+  const instagram = store.social.instagram || INSTAGRAM_URL;
   const base = instagram.split(/[?#]/)[0] ?? instagram;
   const segment = (base.replace(/\/+$/, '').split('/').pop() || '').toLowerCase();
   const handle = segment && segment !== 'instagram' && !segment.includes('.') ? segment : 'khushi_collections';
@@ -389,31 +390,53 @@ export function SocialFeed({ data }: { data: Present<'social'> }) {
         href={instagram}
         target="_blank"
         rel="noopener noreferrer"
-        className="mb-5 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#8a3ab9] via-[#cd486b] to-[#fbad50] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
+        className="mb-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#8a3ab9] via-[#cd486b] to-[#fbad50] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
       >
         <InstagramGlyph className="size-4" />@{handle}
         <span className="opacity-90">· Follow on Instagram</span>
       </a>
-      {/* Tiles shaped like Instagram posts: a white frame around a square image. */}
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      {/* Each tile is framed like an Instagram post: profile header, image, action bar. */}
+      <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {data.entries.map((entry, i) => (
           <li key={i}>
-            <SmartLink
-              href={entry.href}
-              className="group block overflow-hidden rounded-xl border border-line bg-white p-1.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <div className="relative aspect-square overflow-hidden rounded-lg bg-line">
+            <article className="group overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:shadow-md">
+              <header className="flex items-center gap-2.5 px-3 py-2.5">
+                <span className="block shrink-0 rounded-full bg-gradient-to-tr from-[#fbad50] via-[#cd486b] to-[#8a3ab9] p-[2px]">
+                  <img
+                    src={store.logo}
+                    alt=""
+                    width={32}
+                    height={32}
+                    className="size-8 rounded-full border-2 border-white bg-white object-cover"
+                  />
+                </span>
+                <div className="min-w-0 leading-tight">
+                  <p className="truncate text-sm font-semibold text-dark">{handle}</p>
+                  <p className="truncate text-[11px] text-muted">Hyderabad, India</p>
+                </div>
+                <MoreHorizontal aria-hidden className="ml-auto size-5 shrink-0 text-muted" />
+              </header>
+              <SmartLink href={entry.href} className="block aspect-square overflow-hidden bg-line">
                 <SafeImage
                   src={entry.image.url}
                   alt={entry.image.alt}
-                  sizes="(min-width: 64rem) 16vw, 50vw"
+                  sizes="(min-width: 64rem) 30vw, (min-width: 40rem) 45vw, 100vw"
                   className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
-                <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition duration-300 group-hover:bg-black/25 group-hover:opacity-100">
-                  <InstagramGlyph className="size-7" />
-                </span>
+              </SmartLink>
+              <div className="px-3 pt-3 pb-3.5">
+                <div className="flex items-center gap-4 text-dark">
+                  <Heart aria-hidden className="size-6 transition hover:text-button" />
+                  <MessageCircle aria-hidden className="size-6" />
+                  <Send aria-hidden className="size-6" />
+                  <Bookmark aria-hidden className="ml-auto size-6" />
+                </div>
+                <p className="mt-2.5 line-clamp-2 text-sm text-muted">
+                  <span className="font-semibold text-dark">{handle}</span>{' '}
+                  {entry.image.alt || 'Handwoven elegance, made for every celebration ✨'}
+                </p>
               </div>
-            </SmartLink>
+            </article>
           </li>
         ))}
       </ul>
