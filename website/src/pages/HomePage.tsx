@@ -103,24 +103,24 @@ function ChristmasBanner() {
       {/* Warm gold glows in the corners, evoking hanging ornaments. */}
       <span aria-hidden className="pointer-events-none absolute -top-6 -left-6 size-24 rounded-full bg-gold/20 blur-2xl" />
       <span aria-hidden className="pointer-events-none absolute -top-6 -right-6 size-24 rounded-full bg-gold/20 blur-2xl" />
-      <div className="page-container flex flex-col items-center gap-2 py-4 text-center sm:py-5">
-        <p className="flex items-center gap-2.5 font-heading text-lg font-bold tracking-wide text-gold sm:text-2xl">
-          <Snowflake aria-hidden className="size-4 sm:size-5" />
+      <div className="page-container flex flex-col items-center gap-1.5 py-2.5 text-center sm:py-3.5">
+        <p className="flex items-center gap-2 font-heading text-base font-bold tracking-wide text-gold sm:text-xl">
+          <Snowflake aria-hidden className="size-3.5 sm:size-4" />
           CHRISTMAS GRAND SALE
-          <Snowflake aria-hidden className="size-4 sm:size-5" />
+          <Snowflake aria-hidden className="size-3.5 sm:size-4" />
         </p>
-        <p className="text-sm text-white/90 sm:text-base">Up to 90% Off across Sarees, Half Sarees &amp; Dresses</p>
-        <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/70 px-4 py-2 text-xs font-semibold tracking-wider text-gold sm:text-sm">
-            <Gift aria-hidden className="size-4" />
+        <p className="text-[13px] text-white/90 sm:text-sm">Up to 90% Off across Sarees, Half Sarees &amp; Dresses</p>
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/70 px-3.5 py-1.5 text-[11px] font-semibold tracking-wider text-gold sm:text-xs">
+            <Gift aria-hidden className="size-3.5" />
             CODE: XMAS90
           </span>
           <Link
             to="/products?flag=festive"
-            className="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2 text-xs font-bold text-button shadow-sm transition hover:brightness-105 sm:text-sm"
+            className="inline-flex items-center gap-1.5 rounded-full bg-gold px-4 py-1.5 text-[11px] font-bold text-button shadow-sm transition hover:brightness-105 sm:text-xs"
           >
             Shop Deals
-            <ArrowRight aria-hidden className="size-4" />
+            <ArrowRight aria-hidden className="size-3.5" />
           </Link>
         </div>
       </div>
