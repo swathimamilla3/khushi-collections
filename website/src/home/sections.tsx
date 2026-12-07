@@ -401,29 +401,43 @@ export function SocialFeed({ data }: { data: Present<'social'> }) {
           <li key={i}>
             <article className="group overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:shadow-md">
               <header className="flex items-center gap-2.5 px-3 py-2.5">
-                <span className="block shrink-0 rounded-full bg-gradient-to-tr from-[#fbad50] via-[#cd486b] to-[#8a3ab9] p-[2px]">
-                  <img
-                    src={store.logo}
-                    alt=""
-                    width={32}
-                    height={32}
-                    className="size-8 rounded-full border-2 border-white bg-white object-cover"
-                  />
-                </span>
-                <div className="min-w-0 leading-tight">
-                  <p className="truncate text-sm font-semibold text-dark">{handle}</p>
-                  <p className="truncate text-[11px] text-muted">Hyderabad, India</p>
-                </div>
+                <a
+                  href={instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open ${handle} on Instagram`}
+                  className="flex min-w-0 items-center gap-2.5"
+                >
+                  <span className="block shrink-0 rounded-full bg-gradient-to-tr from-[#fbad50] via-[#cd486b] to-[#8a3ab9] p-[2px]">
+                    <img
+                      src={store.logo}
+                      alt=""
+                      width={32}
+                      height={32}
+                      className="size-8 rounded-full border-2 border-white bg-white object-cover"
+                    />
+                  </span>
+                  <div className="min-w-0 leading-tight">
+                    <p className="truncate text-sm font-semibold text-dark">{handle}</p>
+                    <p className="truncate text-[11px] text-muted">Hyderabad, India</p>
+                  </div>
+                </a>
                 <MoreHorizontal aria-hidden className="ml-auto size-5 shrink-0 text-muted" />
               </header>
-              <SmartLink href={entry.href} className="block aspect-square overflow-hidden bg-line">
+              <a
+                href={instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`View ${handle} on Instagram`}
+                className="block aspect-square overflow-hidden bg-line"
+              >
                 <SafeImage
                   src={entry.image.url}
                   alt={entry.image.alt}
                   sizes="(min-width: 64rem) 30vw, (min-width: 40rem) 45vw, 100vw"
                   className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
-              </SmartLink>
+              </a>
               <div className="px-3 pt-3 pb-3.5">
                 <div className="flex items-center gap-4 text-dark">
                   <Heart aria-hidden className="size-6 transition hover:text-button" />
