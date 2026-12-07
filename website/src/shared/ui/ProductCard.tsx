@@ -1,3 +1,5 @@
+import { cx } from '@shared/cx';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Badge } from './Badge';
 import { Price } from './Price';
@@ -16,8 +18,33 @@ export interface ProductCardData {
 }
 
 export function ProductCard({ product, priority = false }: { product: ProductCardData; priority?: boolean }) {
+  const cardRef = useRef<HTMLElement>(null);
+  const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined');
+
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <article className="group reveal relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-gold/70 hover:shadow-xl">
+    <article
+      ref={cardRef}
+      className={cx(
+        'group relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-white shadow-soft transition-all duration-700 ease-out hover:-translate-y-1 hover:border-gold/70 hover:shadow-xl',
+        visible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0',
+      )}
+    >
       <div className="relative aspect-3/4 overflow-hidden bg-line">
         <SafeImage
           src={product.imageUrl}

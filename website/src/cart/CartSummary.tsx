@@ -111,22 +111,44 @@ function CouponForm({ cart, currency }: { cart: Cart; currency?: string }) {
 
   return (
     <div ref={box} tabIndex={-1} className="mt-5 border-t border-line pt-4 outline-none">
-      <form noValidate onSubmit={submit}>
-        <Input label="Coupon code" autoComplete="off" autoCapitalize="characters" maxLength={30} value={code} onChange={(event) => setCode(event.target.value)} error={error} />
-        <Button type="submit" variant="secondary" loading={busy} className="mt-3">
+      <form noValidate onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+        <Input
+          label="Coupon code"
+          placeholder="Enter code (e.g. XMAS90)"
+          autoComplete="off"
+          autoCapitalize="characters"
+          maxLength={30}
+          value={code}
+          onChange={(event) => setCode(event.target.value)}
+          error={error}
+        />
+        <Button type="submit" variant="secondary" loading={busy} className="mt-[1.65rem] shrink-0">
           Apply
         </Button>
       </form>
       {offers.data && offers.data.length > 0 && (
-        <ul aria-label="Coupons" className="mt-4 space-y-2">
+        <ul aria-label="Coupons" className="mt-4 space-y-2.5">
           {offers.data.map((coupon) => (
-            <li key={coupon.code} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-brown px-4 py-2">
-              <div className="min-w-0">
-                <p className="font-semibold wrap-anywhere">{coupon.code}</p>
-                <p className="text-sm text-muted wrap-anywhere">{offer(coupon, currency)}</p>
-                {coupon.description && <p className="text-sm text-muted wrap-anywhere">{coupon.description}</p>}
+            <li
+              key={coupon.code}
+              className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-gold/75 bg-cream/75 px-3.5 py-2.5"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-md border border-gold/55 bg-white px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-button">
+                    {coupon.code}
+                  </span>
+                  <span className="text-xs font-semibold text-dark wrap-anywhere">{offer(coupon, currency)}</span>
+                </div>
+                {coupon.description && <p className="mt-1 text-xs text-muted wrap-anywhere">{coupon.description}</p>}
               </div>
-              <Button variant="secondary" aria-disabled={busy} aria-label={`Use ${coupon.code}`} onClick={() => void apply(coupon.code)}>
+              <Button
+                variant="secondary"
+                aria-disabled={busy}
+                aria-label={`Use ${coupon.code}`}
+                onClick={() => void apply(coupon.code)}
+                className="!min-h-9 shrink-0 !px-3.5 text-xs"
+              >
                 Use
               </Button>
             </li>
