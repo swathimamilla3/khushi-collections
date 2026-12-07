@@ -109,31 +109,49 @@ function ChristmasBanner() {
   };
   return (
     <div className="relative overflow-hidden border-b border-gold/30 bg-gradient-to-b from-[#7c1738] via-[#6b1430] to-[#4e1024] text-white">
+      {/* A soft light sheen sweeps across the banner. */}
+      <span aria-hidden className="banner-sheen pointer-events-none absolute inset-0" />
       {/* Warm gold glows in the corners, evoking hanging ornaments. */}
-      <span aria-hidden className="pointer-events-none absolute -top-6 -left-6 size-24 rounded-full bg-gold/20 blur-2xl" />
-      <span aria-hidden className="pointer-events-none absolute -top-6 -right-6 size-24 rounded-full bg-gold/20 blur-2xl" />
-      {/* Hanging ornaments in each top corner. */}
-      <span aria-hidden className="pointer-events-none absolute top-0 left-4 flex flex-col items-center sm:left-10">
+      <span aria-hidden className="glow-pulse pointer-events-none absolute -top-6 -left-6 size-24 rounded-full bg-gold/20 blur-2xl" />
+      <span
+        aria-hidden
+        className="glow-pulse pointer-events-none absolute -top-6 -right-6 size-24 rounded-full bg-gold/20 blur-2xl"
+        style={{ animationDelay: '1.8s' }}
+      />
+      {/* Hanging ornaments in each top corner, gently swaying. */}
+      <span aria-hidden className="ornament-sway pointer-events-none absolute top-0 left-4 flex flex-col items-center sm:left-10">
         <span className="h-3.5 w-px bg-gold/60" />
         <span className="size-2.5 rounded-full bg-gold shadow-sm" />
       </span>
-      <span aria-hidden className="pointer-events-none absolute top-0 left-9 flex flex-col items-center sm:left-16">
+      <span
+        aria-hidden
+        className="ornament-sway pointer-events-none absolute top-0 left-9 flex flex-col items-center sm:left-16"
+        style={{ animationDelay: '0.5s' }}
+      >
         <span className="h-5 w-px bg-gold/50" />
         <span className="size-2 rounded-full bg-gold/80" />
       </span>
-      <span aria-hidden className="pointer-events-none absolute top-0 right-4 flex flex-col items-center sm:right-10">
+      <span
+        aria-hidden
+        className="ornament-sway pointer-events-none absolute top-0 right-4 flex flex-col items-center sm:right-10"
+        style={{ animationDelay: '0.9s' }}
+      >
         <span className="h-3.5 w-px bg-gold/60" />
         <span className="size-2.5 rounded-full bg-gold shadow-sm" />
       </span>
-      <span aria-hidden className="pointer-events-none absolute top-0 right-9 flex flex-col items-center sm:right-16">
+      <span
+        aria-hidden
+        className="ornament-sway pointer-events-none absolute top-0 right-9 flex flex-col items-center sm:right-16"
+        style={{ animationDelay: '0.3s' }}
+      >
         <span className="h-5 w-px bg-gold/50" />
         <span className="size-2 rounded-full bg-gold/80" />
       </span>
-      <div className="page-container flex flex-col items-center gap-1.5 py-2.5 text-center sm:py-3.5">
+      <div className="page-container relative flex flex-col items-center gap-1.5 py-2.5 text-center sm:py-3.5">
         <p className="flex items-center gap-2 font-heading text-base font-bold tracking-wide text-gold sm:text-xl">
-          <Snowflake aria-hidden className="size-3.5 sm:size-4" />
+          <Snowflake aria-hidden className="twinkle size-3.5 sm:size-4" />
           CHRISTMAS GRAND SALE
-          <Snowflake aria-hidden className="size-3.5 sm:size-4" />
+          <Snowflake aria-hidden className="twinkle size-3.5 sm:size-4" style={{ animationDelay: '1.3s' }} />
         </p>
         <p className="text-[13px] text-white/90 sm:text-sm">Up to 90% Off across Sarees, Half Sarees &amp; Dresses</p>
         <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
