@@ -144,7 +144,7 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
                 disabled={!product.inStock || adding}
                 onClick={() => void quickAdd()}
                 className={cx(
-                  'inline-flex flex-1 items-center justify-center gap-1 rounded-full border px-2 py-2 text-[11px] font-semibold whitespace-nowrap transition sm:gap-1.5 sm:px-3 sm:text-xs',
+                  'inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border px-2 py-2.5 text-xs font-semibold whitespace-nowrap transition sm:px-3',
                   product.inStock
                     ? 'border-button bg-button text-white hover:brightness-110 disabled:opacity-60'
                     : 'cursor-not-allowed border-line bg-cream text-muted',
@@ -156,7 +156,7 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
             )}
             <Link
               to={product.href}
-              className="inline-flex shrink-0 items-center justify-center rounded-full border border-line px-2.5 py-2 text-[11px] font-semibold whitespace-nowrap text-brown hover:border-brown sm:px-3 sm:text-xs"
+              className="hidden shrink-0 items-center justify-center rounded-full border border-line px-2.5 py-2 text-[11px] font-semibold whitespace-nowrap text-brown hover:border-brown sm:inline-flex sm:px-3 sm:text-xs"
             >
               Details
             </Link>
