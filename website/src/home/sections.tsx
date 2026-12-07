@@ -300,7 +300,7 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
                         </span>
                       )}
                       {category.badge && (
-                        <span className="mt-2 inline-block max-w-full truncate rounded-full bg-gold px-3 py-1 text-[11px] font-bold tracking-wider text-button uppercase shadow sm:text-xs">
+                        <span className="mt-2 inline-block max-w-full self-center truncate rounded-full bg-gold px-3 py-1 text-[11px] font-bold tracking-wider text-button uppercase shadow sm:text-xs">
                           {category.badge}
                         </span>
                       )}
