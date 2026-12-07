@@ -1,4 +1,6 @@
 import { usePublicConfig } from '@shared/api/public-config';
+import { cx } from '@shared/cx';
+import { formatMoney } from '@shared/money';
 import { Button, buttonClass } from '@shared/ui/Button';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { ErrorState } from '@shared/ui/ErrorState';
@@ -53,9 +55,14 @@ export function CartPage() {
 
   return (
     <div className="page-container py-8">
-      <h1 ref={heading} tabIndex={-1} className="mb-6 text-3xl font-semibold outline-none">
-        Your bag
-      </h1>
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-4">
+        <h1 ref={heading} tabIndex={-1} className="text-3xl font-semibold outline-none">
+          Your bag
+        </h1>
+        <Link to={paths.products} className="text-sm font-semibold text-brown underline hover:text-button">
+          ← Continue shopping
+        </Link>
+      </div>
       <Waiting />
       {body()}
     </div>
@@ -131,7 +138,7 @@ function Filled({ cart, updating, stale, onRetry, onGone }: FilledProps) {
           </Button>
         </div>
       )}
-      <div className="gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="gap-8 pb-20 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:pb-0">
         <ul
           aria-label="Products in your bag"
           className="space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:pr-2"
@@ -150,6 +157,22 @@ function Filled({ cart, updating, stale, onRetry, onGone }: FilledProps) {
         </ul>
         <CartSummary cart={cart} currency={currency} updating={updating || busy} />
       </div>
+      {cart.quantity > 0 && (
+        <div
+          data-bottom-bar
+          className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-line bg-white px-4 py-3 shadow-soft lg:hidden"
+        >
+          <div>
+            <p className="text-xs text-muted">
+              Total ({cart.quantity} {cart.quantity === 1 ? 'item' : 'items'})
+            </p>
+            <p className="font-semibold text-dark">{formatMoney(cart.summary.total, currency)}</p>
+          </div>
+          <Link to={paths.checkout} aria-label="Proceed to checkout" className={cx(buttonClass(), 'shrink-0 px-6')}>
+            Checkout
+          </Link>
+        </div>
+      )}
     </>
   );
 }

@@ -69,7 +69,6 @@ describe('home page', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     const urls = vi.mocked(fetch).mock.calls.map(([url]) => url as string);
     expect(urls.filter((url) => url.endsWith('/home'))).toHaveLength(1);
-    expect(urls.filter((url) => url.includes('/products'))).toHaveLength(0);
   });
 
   it('links to the matching lists', async () => {
@@ -86,11 +85,11 @@ describe('home page', () => {
     expect(document.querySelector('iframe, script[src]')).toBeNull();
   });
 
-  it('has one email signup: its own section, and the footer form on other pages', async () => {
+  it('has one email signup in the footer consistently across pages', async () => {
     const router = open();
-    expect(await main().findByRole('heading', { name: 'Stay in Touch' })).toBeTruthy();
+    expect(await main().findByRole('heading', { name: 'Why' })).toBeTruthy();
     const footer = within(screen.getByRole('contentinfo'));
-    await waitFor(() => expect(footer.queryByRole('heading', { name: 'Newsletter' })).toBeNull());
+    expect(await footer.findByRole('heading', { name: 'Newsletter' })).toBeTruthy();
     expect(screen.getAllByLabelText('Email address')).toHaveLength(1);
     await act(() => router.navigate('/faqs'));
     expect(await footer.findByRole('heading', { name: 'Newsletter' })).toBeTruthy();

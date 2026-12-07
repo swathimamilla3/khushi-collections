@@ -1,7 +1,7 @@
 import { formatMoney } from '@shared/money';
 import { Button } from '@shared/ui/Button';
 import { Checkbox, Radio } from '@shared/ui/Field';
-import { type ReactNode, useId } from 'react';
+import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import type { CategoryNode, StoreData } from '../store-data';
 import { type Filters, FLAGS, hasFilters } from './filters';
 import { PRICE_BANDS } from './price-bands';
@@ -58,7 +58,7 @@ export function FilterPanel({ filters, onChange, onReset, store, currency }: Pro
         )}
         {branch(store.categories)}
       </Group>
-      <Group title="Price">
+      <Group title="Price range">
         <Radio
           name={`${id}-price`}
           label="Any price"
@@ -66,7 +66,7 @@ export function FilterPanel({ filters, onChange, onReset, store, currency }: Pro
           onChange={() => onChange({ minPrice: '', maxPrice: '' })}
         />
         {customPrice && (
-          <Radio name={`${id}-price`} label="Price range from the link" checked readOnly />
+          <Radio name={`${id}-price`} label="Custom price range" checked readOnly />
         )}
         {PRICE_BANDS.map((band) => (
           <Radio
@@ -77,8 +77,14 @@ export function FilterPanel({ filters, onChange, onReset, store, currency }: Pro
             onChange={() => onChange({ minPrice: '', maxPrice: String(band) })}
           />
         ))}
+        <PriceRangeInputs
+          key={`${filters.minPrice}:${filters.maxPrice}`}
+          minPrice={filters.minPrice}
+          maxPrice={filters.maxPrice}
+          onApply={(minPrice, maxPrice) => onChange({ minPrice, maxPrice })}
+        />
       </Group>
-      <Group title="Collections">
+      <Group title="Offers & Collections">
         {FLAGS.map((flag) => (
           <Checkbox
             key={flag.value}
@@ -98,6 +104,62 @@ export function FilterPanel({ filters, onChange, onReset, store, currency }: Pro
         Reset filters
       </Button>
     </div>
+  );
+}
+
+function PriceRangeInputs({
+  minPrice,
+  maxPrice,
+  onApply,
+}: {
+  minPrice: string;
+  maxPrice: string;
+  onApply: (minPrice: string, maxPrice: string) => void;
+}) {
+  const [minDraft, setMinDraft] = useState(minPrice);
+  const [maxDraft, setMaxDraft] = useState(maxPrice);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const min = minDraft.replace(/[^0-9]/g, '');
+    const max = maxDraft.replace(/[^0-9]/g, '');
+    if (min && max && Number(min) > Number(max)) {
+      onApply(max, min);
+      return;
+    }
+    onApply(min, max);
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-3 flex items-center gap-2">
+      <input
+        type="number"
+        min={0}
+        inputMode="numeric"
+        aria-label="Minimum price in rupees"
+        placeholder="Min ₹"
+        value={minDraft}
+        onChange={(e) => setMinDraft(e.target.value)}
+        className="min-h-9 w-full rounded-full border border-line bg-white px-3 text-sm text-dark"
+      />
+      <span aria-hidden className="text-muted">–</span>
+      <input
+        type="number"
+        min={0}
+        inputMode="numeric"
+        aria-label="Maximum price in rupees"
+        placeholder="Max ₹"
+        value={maxDraft}
+        onChange={(e) => setMaxDraft(e.target.value)}
+        className="min-h-9 w-full rounded-full border border-line bg-white px-3 text-sm text-dark"
+      />
+      <button
+        type="submit"
+        className="min-h-9 shrink-0 rounded-full border border-brown px-3 text-xs font-semibold text-button hover:bg-cream"
+      >
+        Go
+      </button>
+    </form>
   );
 }
 

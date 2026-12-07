@@ -1,3 +1,4 @@
+import { cx } from '@shared/cx';
 import { formatMoney } from '@shared/money';
 import { Button } from '@shared/ui/Button';
 import { IconButton } from '@shared/ui/IconButton';
@@ -27,8 +28,15 @@ export function CartLineCard({ line, currency, busy, onChange, onRemove, onSetTo
   const maximum = Math.min(item?.stock ?? 0, 999);
   const editable = item !== null && item.stock > 0;
 
+  const disabledLine = problem === 'unavailable' || problem === 'out-of-stock';
+
   return (
-    <li className="flex gap-4 rounded-3xl bg-white p-4 shadow-soft sm:p-5">
+    <li
+      className={cx(
+        'flex gap-4 rounded-3xl p-4 shadow-soft sm:p-5',
+        disabledLine ? 'border border-dashed border-line bg-cream/60 opacity-80' : 'bg-white',
+      )}
+    >
       <SafeImage src={item?.image} alt="" className="h-28 w-20 shrink-0 rounded-2xl object-cover sm:h-36 sm:w-28" />
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
@@ -57,8 +65,16 @@ export function CartLineCard({ line, currency, busy, onChange, onRemove, onSetTo
             The price changed from {formatMoney(seen.price, currency)} to {formatMoney(item.price, currency)}.
           </p>
         )}
-        {problem === 'unavailable' && <p className="mt-1 font-semibold text-danger">No longer available. It is not counted.</p>}
-        {problem === 'out-of-stock' && <p className="mt-1 font-semibold text-danger">Out of stock. It is not counted.</p>}
+        {(problem === 'unavailable' || problem === 'out-of-stock') && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-3">
+            <p className="text-sm font-semibold text-danger">
+              {problem === 'unavailable' ? 'No longer available. Excluded from totals.' : 'Out of stock. Excluded from totals.'}
+            </p>
+            <Button variant="secondary" aria-disabled={busy} onClick={onRemove} className="min-h-8 px-3 py-1 text-xs">
+              Remove
+            </Button>
+          </div>
+        )}
         {problem === 'quantity' && (
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <p className="font-semibold text-danger">

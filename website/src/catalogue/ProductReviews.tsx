@@ -1,4 +1,5 @@
 import { errorText } from '@shared/api/client';
+import { cx } from '@shared/cx';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { Input, Select, Textarea } from '@shared/ui/Field';
@@ -60,15 +61,17 @@ export function ProductReviews({ slug }: { slug: string }) {
           <h2 id="reviews-heading" className="text-2xl font-semibold text-button">
             Customer Reviews
           </h2>
-          {reviewsQuery.data.rating.count > 0 && (
-            <p className="mt-1 flex items-center gap-2 text-sm text-muted">
-              <Star aria-hidden className="size-4 fill-gold text-gold-deep" />
+          <p className="mt-1 flex items-center gap-2 text-sm text-muted">
+            <Star aria-hidden className={cx('size-4', reviewsQuery.data.rating.count > 0 ? 'fill-gold text-gold-deep' : 'text-muted')} />
+            {reviewsQuery.data.rating.count > 0 ? (
               <span>
                 {reviewsQuery.data.rating.average.toFixed(1)} out of 5 ({reviewsQuery.data.rating.count}{' '}
                 {reviewsQuery.data.rating.count === 1 ? 'review' : 'reviews'})
               </span>
-            </p>
-          )}
+            ) : (
+              <span>No ratings yet</span>
+            )}
+          </p>
         </div>
         {!session?.customer && (
           <Button variant="secondary" onClick={() => windows.signIn()}>
@@ -140,7 +143,11 @@ export function ProductReviews({ slug }: { slug: string }) {
           )}
 
           {reviewsQuery.data.items.length === 0 ? (
-            <p className="text-muted">No approved reviews yet.</p>
+            <div className="rounded-2xl border border-line bg-white/80 p-6 text-center">
+              <Star aria-hidden className="mx-auto mb-2 size-6 text-gold-deep" />
+              <p className="font-medium text-dark">No reviews yet — be the first</p>
+              <p className="mt-1 text-sm text-muted">Share your thoughts after receiving this piece.</p>
+            </div>
           ) : (
             <div className="space-y-4">
               {reviewsQuery.data.items.map((rev) => (

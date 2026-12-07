@@ -10,13 +10,13 @@ import { Pagination } from '@shared/ui/Pagination';
 import { ProductCard } from '@shared/ui/ProductCard';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useQuery } from '@tanstack/react-query';
-import { SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { isNotFound, productListQuery } from '../api/products';
 import { toCard } from '../catalogue/card';
 import { FilterPanel } from '../catalogue/FilterPanel';
-import { apiQuery, type Filters, filtersPath, NO_FILTERS, readFilters, SORTS } from '../catalogue/filters';
+import { apiQuery, type Filters, filtersPath, FLAGS, NO_FILTERS, readFilters, SORTS } from '../catalogue/filters';
 import { usePageTitle } from '../page-title';
 import { categoryPath, paths } from '../route-map';
 import { type CategoryNode, useStoreData } from '../store-data';
@@ -61,6 +61,32 @@ export function ProductsPage() {
     <FilterPanel filters={filters} onChange={change} onReset={reset} store={store} currency={currency} />
   );
 
+  const activeChips: { key: string; label: string; clear: () => void }[] = [
+    ...(filters.search ? [{ key: 'search', label: `Search: “${filters.search}”`, clear: () => change({ search: '' }) }] : []),
+    ...(filters.category
+      ? [{ key: 'category', label: `Category: ${trail.at(-1)?.name ?? filters.category}`, clear: () => change({ category: '' }) }]
+      : []),
+    ...(filters.minPrice || filters.maxPrice
+      ? [
+          {
+            key: 'price',
+            label:
+              filters.minPrice && filters.maxPrice
+                ? `₹${filters.minPrice} – ₹${filters.maxPrice}`
+                : filters.minPrice
+                  ? `₹${filters.minPrice}+`
+                  : `Up to ₹${filters.maxPrice}`,
+            clear: () => change({ minPrice: '', maxPrice: '' }),
+          },
+        ]
+      : []),
+    ...filters.flags.map((flagValue) => ({
+      key: `flag-${flagValue}`,
+      label: FLAGS.find((f) => f.value === flagValue)?.label ?? flagValue,
+      clear: () => change({ flags: filters.flags.filter((f) => f !== flagValue) }),
+    })),
+  ];
+
   return (
     <div className="page-container py-8">
       <Breadcrumb items={crumbs} />
@@ -93,6 +119,28 @@ export function ProductsPage() {
           {panel}
         </aside>
         <div aria-busy={isPlaceholderData}>
+          {activeChips.length > 0 && (
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              {activeChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={chip.clear}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-gold/60 bg-white px-3 py-1 text-xs font-medium text-dark hover:border-button"
+                >
+                  <span>{chip.label}</span>
+                  <X aria-hidden className="size-3.5 text-muted" />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={reset}
+                className="text-xs font-semibold text-button underline underline-offset-2 hover:text-dark"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
           {error ? (
             isNotFound(error) ? (
               <EmptyState
@@ -113,7 +161,7 @@ export function ProductsPage() {
               />
             )
           ) : !data ? (
-            <div role="status" aria-label="Loading products" className="grid grid-cols-1 gap-5 min-[26rem]:grid-cols-2 xl:grid-cols-3">
+            <div role="status" aria-label="Loading products" className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
               {[0, 1, 2, 3, 4, 5].map((n) => (
                 <Skeleton key={n} className="aspect-2/3 rounded-card" />
               ))}
@@ -141,7 +189,7 @@ export function ProductsPage() {
               <h2 className="sr-only">Products</h2>
               <ul
                 className={cx(
-                  'grid grid-cols-1 gap-5 min-[26rem]:grid-cols-2 xl:grid-cols-3',
+                  'grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3',
                   isPlaceholderData && 'opacity-60',
                 )}
               >
@@ -151,12 +199,16 @@ export function ProductsPage() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-10">
+              <div className="mt-10 space-y-4">
                 <Pagination
                   page={filters.page}
                   pageCount={data.pageCount}
                   hrefFor={(page) => filtersPath({ ...filters, page })}
                 />
+                <p className="text-center text-sm text-muted">
+                  Page {filters.page} of {Math.max(1, data.pageCount)} &middot; Showing {data.items.length} of{' '}
+                  {count(data.total)}
+                </p>
               </div>
             </>
           )}

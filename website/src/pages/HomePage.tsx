@@ -7,11 +7,11 @@ import { Gift, Snowflake, Sparkles } from 'lucide-react';
 import { startTransition, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { type HomeData, homeQuery } from '../api/home';
+import { ProductRow } from '../catalogue/ProductRow';
 import { HeroSlider } from '../home/HeroSlider';
 import { SectionBoundary } from '../home/SectionBoundary';
-import { Categories, Newsletter, PriceStrip, Row, SocialFeed, StorySection, Values } from '../home/sections';
+import { Categories, PriceStrip, Row, SocialFeed, StorySection, Values } from '../home/sections';
 import { usePageTitle } from '../page-title';
-import { useStoreData } from '../store-data';
 
 let visited = false;
 
@@ -104,13 +104,30 @@ function ChristmasBanner() {
   );
 }
 
+const EXTRA_RAILS = [
+  { flag: 'new-arrival', title: 'New Arrivals' },
+  { flag: 'trending', title: 'Trending Now' },
+  { flag: 'bestseller', title: 'Favourites & Bestsellers' },
+  { flag: 'festive', title: 'Festive Collection' },
+  { flag: 'weekend-sale', title: 'Weekend Sale' },
+  { flag: 'regular', title: 'Regular Collection' },
+] as const;
+
 function Below({ data, ...retry }: { data: HomeData; retry: () => void; retrying: boolean }) {
-  const { subscribe } = useStoreData();
+  const shownFlags = new Set(data.rows.map((r) => r.flag));
+  const extraRails = EXTRA_RAILS.filter((rail) => !shownFlags.has(rail.flag));
   return (
     <>
       {data.rows.map((row) => (
         <SectionBoundary key={row.flag}>
           <Row data={row} {...retry} />
+        </SectionBoundary>
+      ))}
+      {extraRails.map((rail) => (
+        <SectionBoundary key={rail.flag}>
+          <div className="page-container">
+            <ProductRow title={rail.title} flag={rail.flag} />
+          </div>
         </SectionBoundary>
       ))}
       {data.story && (
@@ -126,11 +143,6 @@ function Below({ data, ...retry }: { data: HomeData; retry: () => void; retrying
       {data.values && (
         <SectionBoundary>
           <Values data={data.values} />
-        </SectionBoundary>
-      )}
-      {data.newsletter && subscribe && (
-        <SectionBoundary>
-          <Newsletter data={data.newsletter} subscribe={subscribe} />
         </SectionBoundary>
       )}
     </>

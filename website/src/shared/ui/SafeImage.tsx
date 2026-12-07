@@ -1,4 +1,3 @@
-import { ImageOff } from 'lucide-react';
 import { useState } from 'react';
 import { cx } from '../cx';
 
@@ -24,7 +23,7 @@ interface Props {
   onLoaded?: () => void;
 }
 
-/** Shows a neutral picture when there is no image or it cannot be loaded. */
+/** Shows a branded placeholder when there is no image or it cannot be loaded. */
 export function SafeImage({ src, alt, className, sizes = '100vw', eager = false, priority = false, onFail, onLoaded }: Props) {
   const [failed, setFailed] = useState<string | null>(null);
   if (!src || failed === src) {
@@ -32,9 +31,20 @@ export function SafeImage({ src, alt, className, sizes = '100vw', eager = false,
       <span
         role={alt ? 'img' : undefined}
         aria-label={alt || undefined}
-        className={cx('flex items-center justify-center bg-line text-brown', className)}
+        className={cx(
+          'flex flex-col items-center justify-center gap-1.5 bg-[#F5EFE4] p-2 text-center text-brown/75 select-none',
+          className,
+        )}
       >
-        <ImageOff aria-hidden className="size-10 max-h-1/2 max-w-1/2" />
+        <img
+          src="/images/brand-logo.webp"
+          alt=""
+          aria-hidden
+          className="size-14 max-h-1/2 max-w-1/2 rounded-full border border-gold/45 object-cover opacity-80 shadow-xs"
+        />
+        <span className="hidden font-heading text-[10px] tracking-[0.18em] uppercase text-brown/70 sm:inline">
+          Khushi Collections
+        </span>
       </span>
     );
   }

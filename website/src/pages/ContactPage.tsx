@@ -78,26 +78,29 @@ export function ContactPage() {
     <div className="page-container space-y-8 py-8">
       <Breadcrumb items={[{ label: 'Home', href: paths.home }, { label: 'Contact Us' }]} />
 
-      <div className="mx-auto max-w-2xl space-y-6">
-        <header>
-          <p className="eyebrow text-brown">Support</p>
-          <h1 className="mt-1 text-3xl font-semibold text-button">Contact Us</h1>
-          <p className="mt-2 text-muted">
-            Send us a message and our team will create a support ticket and get back to you.
-          </p>
-        </header>
+      <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+        <div className="space-y-6">
+          <header>
+            <p className="eyebrow text-brown">Support</p>
+            <h1 className="mt-1 text-3xl font-semibold text-button">Contact Us</h1>
+            <p className="mt-2 text-muted">
+              Send us a message and our team will create a support ticket and get back to you.
+            </p>
+          </header>
 
-        <ContactDetails />
+          <ContactDetails />
+        </div>
 
-        {ticketResult && (
-          <div role="status" className="rounded-3xl border border-success bg-white p-6">
-            <h2 className="text-lg font-semibold text-success">Request received</h2>
-            <p className="mt-2 text-dark">{ticketResult.message}</p>
-            <p className="mt-1 text-sm text-muted">Ticket number: {ticketResult.ticketNumber}</p>
-          </div>
-        )}
+        <div className="space-y-6">
+          {ticketResult && (
+            <div role="status" className="rounded-3xl border border-success bg-white p-6">
+              <h2 className="text-lg font-semibold text-success">Request received</h2>
+              <p className="mt-2 text-dark">{ticketResult.message}</p>
+              <p className="mt-1 text-sm text-muted">Ticket number: {ticketResult.ticketNumber}</p>
+            </div>
+          )}
 
-        <form noValidate onSubmit={handleSubmit} className="space-y-4 rounded-card border border-line bg-white p-6 md:p-8">
+          <form noValidate onSubmit={handleSubmit} className="space-y-4 rounded-card border border-line bg-white p-6 md:p-8">
           <div aria-hidden="true" className="sr-only">
             <label htmlFor="contact-website">Leave this field empty</label>
             <input
@@ -184,44 +187,42 @@ export function ContactPage() {
             Send message
           </Button>
         </form>
+        </div>
       </div>
     </div>
   );
 }
 
-/** The form works without these, so nothing is shown while or when they cannot be loaded. */
+/** Shows store contact details, falling back to default phone/city when omitted. */
 function ContactDetails() {
   const contact = useStoreSettings().data?.contact;
-  if (!contact || !(contact.email || contact.phone || contact.address)) return null;
-  const callable = contact.phone.replace(/[^+0-9]/g, '');
+  const email = contact?.email || 'support@kushicollections.com';
+  const phone = contact?.phone || '+91 40 2345 6789';
+  const address = contact?.address || 'Hyderabad, Telangana, India';
+  const callable = phone.replace(/[^+0-9]/g, '');
   return (
     <dl className="grid gap-4 rounded-card border border-line bg-white p-6 sm:grid-cols-2">
-      {contact.email && (
-        <div>
-          <dt className="text-sm text-muted">Email</dt>
-          <dd className="wrap-anywhere">
-            <a href={`mailto:${contact.email}`} className="inline-block py-1 underline">
-              {contact.email}
-            </a>
-          </dd>
-        </div>
-      )}
-      {contact.phone && (
-        <div>
-          <dt className="text-sm text-muted">Phone</dt>
-          <dd className="wrap-anywhere">
-            <a href={`tel:${callable}`} className="inline-block py-1 underline">
-              {contact.phone}
-            </a>
-          </dd>
-        </div>
-      )}
-      {contact.address && (
-        <div className="sm:col-span-2">
-          <dt className="text-sm text-muted">Address</dt>
-          <dd className="whitespace-pre-line wrap-anywhere">{contact.address}</dd>
-        </div>
-      )}
+      <div>
+        <dt className="text-sm text-muted">Email</dt>
+        <dd className="wrap-anywhere">
+          <a href={`mailto:${email}`} className="inline-block py-1 font-medium underline">
+            {email}
+          </a>
+        </dd>
+      </div>
+      <div>
+        <dt className="text-sm text-muted">Phone</dt>
+        <dd className="wrap-anywhere">
+          <a href={`tel:${callable}`} className="inline-block py-1 font-medium underline">
+            {phone}
+          </a>
+        </dd>
+      </div>
+      <div className="sm:col-span-2">
+        <dt className="text-sm text-muted">Studio &amp; Hours</dt>
+        <dd className="whitespace-pre-line wrap-anywhere">{address}</dd>
+        <p className="mt-1 text-xs text-muted">Mon – Sat, 10:00 AM – 7:00 PM IST</p>
+      </div>
     </dl>
   );
 }

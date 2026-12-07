@@ -5,7 +5,7 @@ import { Button } from '@shared/ui/Button';
 import { Input, Select } from '@shared/ui/Field';
 import { StoreName } from '@shared/ui/StoreName';
 import { useToast } from '@shared/ui/toast-context';
-import { ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronRight, Mail, Phone, ShieldCheck, Sparkles, User } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { type CodeSender, createCodeSender } from './code-sender';
 import { CodeForm } from './CodeForm';
@@ -168,29 +168,37 @@ function PhoneSignIn({
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-          <div className="flex items-center gap-2 text-xs font-medium text-muted">
-            <span className={cx('rounded-full px-2.5 py-1', !sent ? 'bg-button font-semibold text-white' : 'bg-cream text-dark')}>
-              1. {mode === 'signup' ? 'Your details' : 'Mobile number'}
-            </span>
-            <span aria-hidden>→</span>
-            <span className={cx('rounded-full px-2.5 py-1', sent ? 'bg-button font-semibold text-white' : 'bg-cream text-muted')}>
-              2. Verify OTP
-            </span>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+          <span
+            className={cx(
+              'rounded-full px-4 py-1.5 transition',
+              !sent ? 'bg-gradient-to-r from-[#6B1233] to-[#4E0B22] font-semibold text-white shadow-xs' : 'bg-[#EFE7E2] text-[#6B5A5E]',
+            )}
+          >
+            {mode === 'signup' ? 'Your Details' : 'Mobile Number'}
+          </span>
+          <ChevronRight aria-hidden className="size-3.5 text-muted" />
+          <span
+            className={cx(
+              'rounded-full px-4 py-1.5 transition',
+              sent ? 'bg-gradient-to-r from-[#6B1233] to-[#4E0B22] font-semibold text-white shadow-xs' : 'bg-[#EFE7E2] text-[#6B5A5E]',
+            )}
+          >
+            Verify OTP
+          </span>
         </div>
       )}
 
       {!sent && (
-        <div role="tablist" aria-label="Account access mode" className="grid grid-cols-2 rounded-full border border-line bg-cream p-1">
+        <div role="tablist" aria-label="Account access mode" className="grid grid-cols-2 rounded-full border border-[#E5DCD6] bg-white p-1">
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'login'}
             onClick={() => setMode('login')}
             className={cx(
-              'min-h-9 rounded-full text-sm font-medium transition',
-              mode === 'login' ? 'bg-button text-white shadow-xs' : 'text-muted hover:text-dark',
+              'min-h-10 rounded-full text-sm font-medium transition',
+              mode === 'login' ? 'bg-gradient-to-r from-[#6B1233] to-[#4E0B22] text-white shadow-xs' : 'text-dark hover:text-button',
             )}
           >
             Login
@@ -201,8 +209,8 @@ function PhoneSignIn({
             aria-selected={mode === 'signup'}
             onClick={() => setMode('signup')}
             className={cx(
-              'min-h-9 rounded-full text-sm font-medium transition',
-              mode === 'signup' ? 'bg-button text-white shadow-xs' : 'text-muted hover:text-dark',
+              'min-h-10 rounded-full text-sm font-medium transition',
+              mode === 'signup' ? 'bg-gradient-to-r from-[#6B1233] to-[#4E0B22] text-white shadow-xs' : 'text-dark hover:text-button',
             )}
           >
             Create Account
@@ -277,15 +285,28 @@ function LoginForm({
           inputMode="tel"
           autoComplete="tel"
           maxLength={20}
-          placeholder="98765 43210"
-          hint="Indian numbers (+91). We send a 6-digit SMS code."
+          placeholder="Enter 10-digit mobile number"
+          hint="Indian numbers (+91). We verify via SMS OTP."
+          leading={
+            <span className="flex items-center gap-1.5 text-sm font-medium text-dark">
+              <Phone className="size-4 text-muted" />
+              <span className="border-r border-line pr-2 text-button">+91</span>
+            </span>
+          }
+          leadingPadding="pl-22"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           error={error}
         />
       </FocusFirst>
-      <Button type="submit" variant="gold" loading={busy} className="w-full justify-center">
+      <Button
+        type="submit"
+        loading={busy}
+        className="w-full justify-center bg-gradient-to-r from-[#6B1233] to-[#4E0B22] text-white shadow-md hover:brightness-110"
+      >
+        <ShieldCheck aria-hidden className="size-4" />
         Send code
+        <ArrowRight aria-hidden className="size-4" />
       </Button>
     </form>
   );
@@ -352,7 +373,8 @@ function SignUpForm({
           autoComplete="name"
           maxLength={80}
           required
-          placeholder="Your full name"
+          placeholder="Enter your full name"
+          leading={<User className="size-4" />}
           value={name}
           onChange={(e) => setName(e.target.value)}
           error={errors.name}
@@ -365,8 +387,15 @@ function SignUpForm({
         autoComplete="tel"
         maxLength={20}
         required
-        placeholder="98765 43210"
+        placeholder="Enter 10-digit mobile number"
         hint="Indian numbers (+91). We verify via SMS OTP."
+        leading={
+          <span className="flex items-center gap-1.5 text-sm font-medium text-dark">
+            <Phone className="size-4 text-muted" />
+            <span className="border-r border-line pr-2 text-button">+91</span>
+          </span>
+        }
+        leadingPadding="pl-22"
         value={phoneValue}
         onChange={(e) => onPhoneChange(e.target.value)}
         error={errors.phone}
@@ -376,7 +405,8 @@ function SignUpForm({
         type="email"
         autoComplete="email"
         maxLength={254}
-        placeholder="you@example.com"
+        placeholder="Enter your email address"
+        leading={<Mail className="size-4" />}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         error={errors.email}
@@ -386,20 +416,33 @@ function SignUpForm({
           label="Age"
           inputMode="numeric"
           maxLength={3}
-          placeholder="e.g. 28"
+          placeholder="e.g. 25"
+          leading={<Calendar className="size-4" />}
           value={age}
           onChange={(e) => setAge(e.target.value)}
           error={errors.age}
         />
-        <Select label="Gender" options={genderOptions} value={gender} onChange={(e) => setGender(e.target.value)} />
+        <Select
+          label="Gender"
+          options={genderOptions}
+          leading={<User className="size-4" />}
+          value={gender}
+          onChange={(e) => setGender(e.target.value)}
+        />
       </div>
       {failure && (
         <p role="alert" className="text-sm text-danger">
           {failure}
         </p>
       )}
-      <Button type="submit" variant="gold" loading={busy} className="w-full justify-center">
-        Send OTP & Continue
+      <Button
+        type="submit"
+        loading={busy}
+        className="w-full justify-center bg-gradient-to-r from-[#6B1233] to-[#4E0B22] text-white shadow-md hover:brightness-110"
+      >
+        <ShieldCheck aria-hidden className="size-4" />
+        Send OTP &amp; Continue
+        <ArrowRight aria-hidden className="size-4" />
       </Button>
     </form>
   );

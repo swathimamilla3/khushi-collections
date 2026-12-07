@@ -8,6 +8,8 @@ interface FieldProps {
   label: string;
   hint?: string;
   error?: string;
+  leading?: ReactNode;
+  leadingPadding?: string;
 }
 
 function FieldFrame({ id, label, hint, error, children }: FieldProps & { id: string; children: ReactNode }) {
@@ -34,17 +36,37 @@ function FieldFrame({ id, label, hint, error, children }: FieldProps & { id: str
 const describedBy = (id: string, { hint, error }: Pick<FieldProps, 'hint' | 'error'>) =>
   cx(hint && `${id}-hint`, error && `${id}-error`) || undefined;
 
-export function Input({ label, hint, error, className, ...rest }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
+export function Input({
+  label,
+  hint,
+  error,
+  leading,
+  leadingPadding = 'pl-11',
+  className,
+  ...rest
+}: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
+  const field = (
+    <input
+      {...rest}
+      id={id}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy(id, { hint, error })}
+      className={cx(control, 'rounded-full', leading ? leadingPadding : undefined, className)}
+    />
+  );
   return (
     <FieldFrame id={id} label={label} hint={hint} error={error}>
-      <input
-        {...rest}
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, { hint, error })}
-        className={cx(control, 'rounded-full', className)}
-      />
+      {leading ? (
+        <div className="relative flex items-center">
+          <span aria-hidden className="pointer-events-none absolute left-4 flex items-center gap-1.5 text-muted">
+            {leading}
+          </span>
+          {field}
+        </div>
+      ) : (
+        field
+      )}
     </FieldFrame>
   );
 }
@@ -68,23 +90,44 @@ interface SelectProps extends FieldProps, SelectHTMLAttributes<HTMLSelectElement
   options: readonly { value: string; label: string }[];
 }
 
-export function Select({ label, hint, error, options, className, ...rest }: SelectProps) {
+export function Select({
+  label,
+  hint,
+  error,
+  leading,
+  leadingPadding = 'pl-11',
+  options,
+  className,
+  ...rest
+}: SelectProps) {
   const id = useId();
+  const select = (
+    <select
+      {...rest}
+      id={id}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy(id, { hint, error })}
+      className={cx(control, 'rounded-full', leading ? leadingPadding : undefined, className)}
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
   return (
     <FieldFrame id={id} label={label} hint={hint} error={error}>
-      <select
-        {...rest}
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, { hint, error })}
-        className={cx(control, 'rounded-full', className)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      {leading ? (
+        <div className="relative flex items-center">
+          <span aria-hidden className="pointer-events-none absolute left-4 flex items-center gap-1.5 text-muted">
+            {leading}
+          </span>
+          {select}
+        </div>
+      ) : (
+        select
+      )}
     </FieldFrame>
   );
 }

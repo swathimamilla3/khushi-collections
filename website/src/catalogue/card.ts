@@ -5,6 +5,8 @@ import { FLAGS } from './filters';
 
 export function toCard(product: ProductSummary, currency?: string): ProductCardData {
   return {
+    id: product.id,
+    slug: product.slug,
     name: product.name,
     href: productPath(product.slug),
     price: product.price,

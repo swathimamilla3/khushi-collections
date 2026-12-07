@@ -158,7 +158,7 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
       {data.failed ? (
         <Failed what="Categories" {...retry} />
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <ul className="flex flex-wrap justify-center gap-4">
           {data.items.map((category, idx) => {
             const imgAnim = [
               'transition-transform duration-500 ease-out group-hover:scale-110',
@@ -173,7 +173,11 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
               'hover:-translate-y-1.5 hover:shadow-xl',
             ][idx % 4];
             return (
-              <li key={category.slug} className="reveal pb-3" style={{ animationDelay: `${idx * 80}ms` }}>
+              <li
+                key={category.slug}
+                className="reveal w-[calc(50%-0.5rem)] pb-3 sm:w-[calc(33.333%-0.7rem)] lg:w-[calc(25%-0.75rem)] xl:w-[calc(20%-0.8rem)]"
+                style={{ animationDelay: `${idx * 80}ms` }}
+              >
                 <Link
                   to={categoryPath(category.slug)}
                   className={cx(

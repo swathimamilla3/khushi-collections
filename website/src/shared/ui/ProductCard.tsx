@@ -1,11 +1,20 @@
 import { cx } from '@shared/cx';
+import { useQueryClient } from '@tanstack/react-query';
+import { Heart, ShoppingBag } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { productQuery } from '../../api/products';
+import { pickVariant } from '../../catalogue/variants';
+import { useCartActions } from '../../store/cart';
+import { useWishlist } from '../../store/wishes';
 import { Badge } from './Badge';
 import { Price } from './Price';
 import { SafeImage } from './SafeImage';
+import { useToast } from './toast-context';
 
 export interface ProductCardData {
+  id?: string;
+  slug?: string;
   name: string;
   href: string;
   price: number;
@@ -20,6 +29,39 @@ export interface ProductCardData {
 export function ProductCard({ product, priority = false }: { product: ProductCardData; priority?: boolean }) {
   const cardRef = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined');
+  const [adding, setAdding] = useState(false);
+  const queryClient = useQueryClient();
+  const cartActions = useCartActions();
+  const { ids, toggle, busy: wishBusy } = useWishlist();
+  const toast = useToast();
+  const wished = Boolean(product.id && ids.includes(product.id));
+
+  const quickAdd = async () => {
+    if (!product.slug || !product.inStock || adding) return;
+    setAdding(true);
+    try {
+      const detail = await queryClient.fetchQuery(productQuery(product.slug));
+      const variant = pickVariant(detail.variants, null);
+      if (!variant || variant.stock <= 0) {
+        toast('This product is out of stock.', 'error');
+        return;
+      }
+      const problem = await cartActions.add(
+        { id: variant.id, stock: variant.stock, price: variant.price, name: detail.name },
+        1,
+        [],
+      );
+      if (problem) {
+        toast(problem, 'error');
+      } else {
+        toast(`Added ${detail.name} to your bag.`);
+      }
+    } catch {
+      toast('Could not add to bag. Please try again.', 'error');
+    } finally {
+      setAdding(false);
+    }
+  };
 
   useEffect(() => {
     const el = cardRef.current;
@@ -45,7 +87,7 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
         visible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0',
       )}
     >
-      <div className="relative aspect-3/4 overflow-hidden bg-line">
+      <div className="relative aspect-3/4 overflow-hidden bg-[#F5EFE4]">
         <SafeImage
           src={product.imageUrl}
           alt=""
@@ -53,23 +95,59 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
           sizes="(min-width: 64rem) 25vw, (min-width: 40rem) 50vw, 100vw"
           className="size-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
         />
+        {product.id && (
+          <button
+            type="button"
+            disabled={wishBusy}
+            aria-pressed={wished}
+            aria-label={wished ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+            onClick={() => void toggle(product.id!)}
+            className={cx(
+              'absolute top-2.5 right-2.5 z-10 inline-flex size-9 items-center justify-center rounded-full border border-line bg-white/95 text-button shadow-sm transition-all hover:scale-105',
+              wished ? 'opacity-100' : 'opacity-90 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100',
+            )}
+          >
+            <Heart aria-hidden className={cx('size-4', wished && 'fill-current')} />
+          </button>
+        )}
         <div className="absolute inset-x-3 bottom-3 flex flex-wrap gap-1">
           {!product.inStock && <Badge tone="dark">Out of stock</Badge>}
           {product.badges?.map((badge) => <Badge key={badge}>{badge}</Badge>)}
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-1 p-5">
+      <div className="flex flex-1 flex-col gap-1 p-4 sm:p-5">
         {product.fabric && <p className="eyebrow text-brown">{product.fabric}</p>}
         <h3 className="font-medium wrap-anywhere">
           <Link to={product.href} className="after:absolute after:inset-0 after:rounded-card">
             {product.name}
           </Link>
         </h3>
-        <div className="mt-auto pt-2">
+        <div className="mt-auto space-y-2.5 pt-2">
           <Price price={product.price} mrp={product.mrp} currency={product.currency} />
-          <span aria-hidden className="mt-1 block text-sm font-semibold text-brown underline">
-            View details
-          </span>
+          <div className="relative z-10 flex items-center gap-2">
+            {product.slug && (
+              <button
+                type="button"
+                disabled={!product.inStock || adding}
+                onClick={() => void quickAdd()}
+                className={cx(
+                  'inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition',
+                  product.inStock
+                    ? 'border-button bg-button text-white hover:brightness-110 disabled:opacity-60'
+                    : 'cursor-not-allowed border-line bg-cream text-muted',
+                )}
+              >
+                <ShoppingBag aria-hidden className="size-3.5" />
+                {adding ? 'Adding…' : product.inStock ? 'Add to bag' : 'Sold out'}
+              </button>
+            )}
+            <Link
+              to={product.href}
+              className="inline-flex items-center justify-center rounded-full border border-line px-3 py-2 text-xs font-semibold text-brown hover:border-brown"
+            >
+              Details
+            </Link>
+          </div>
         </div>
       </div>
     </article>
