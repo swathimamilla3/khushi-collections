@@ -1,5 +1,4 @@
 import { cx } from '@shared/cx';
-import { buttonClass } from '@shared/ui/Button';
 import { IconButton } from '@shared/ui/IconButton';
 import { SafeImage } from '@shared/ui/SafeImage';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -26,7 +25,7 @@ function subscribeVisibility(changed: () => void) {
 }
 
 const SLIDE_ANIMS = ['fade-over', 'hero-anim-glide', 'hero-anim-rise', 'hero-anim-zoom'] as const;
-const control = 'border-0 bg-black/45 text-white backdrop-blur-md hover:bg-black/70';
+const control = 'border-0 bg-button/70 text-white backdrop-blur-md hover:bg-button';
 
 export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
   // A slide is asked for (wanted), then shown once its picture is there. The one before stays underneath.
@@ -108,7 +107,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
     <section
       aria-roledescription="carousel"
       aria-label="Highlights"
-      className="on-dark relative isolate w-full touch-pan-y overflow-hidden bg-footer text-white"
+      className="relative isolate w-full touch-pan-y overflow-hidden bg-[#f3e6d2] text-dark"
       onKeyDown={onKeyDown}
       onPointerEnter={(e) => {
         requestNeighbours();
@@ -161,37 +160,46 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                 )}
               />
             ) : (
-              <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-button/70 via-[#2a0c1b] to-footer" />
+              <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-[#f6ecd9] via-[#efdfc6] to-[#e7d4b6]" />
             )}
-            {/* Burgundy scrim so the headline stays readable over any image. */}
+            {/* Warm ivory scrim on the left so the burgundy headline stays readable; model shows through on the right. */}
             <div
               aria-hidden
-              className="absolute inset-0 bg-gradient-to-t from-[#2a0c1b]/85 via-[#2a0c1b]/35 to-transparent sm:bg-gradient-to-r sm:from-[#2a0c1b]/85 sm:via-[#3a1024]/40 sm:to-transparent"
+              className="absolute inset-0 bg-gradient-to-r from-[#f4e7d2] from-30% via-[#f4e7d2]/70 via-60% to-transparent"
             />
             {/* Text overlay, aligned to the site's content width. */}
-            <div className="page-container relative flex h-full flex-col justify-end pb-12 sm:justify-center sm:pb-0">
+            <div className="page-container relative flex h-full flex-col justify-center pb-10 sm:pb-0">
               <div
                 className={cx(
-                  'max-w-xl',
+                  'max-w-[62%] sm:max-w-xl',
                   i === shown.under && 'opacity-0',
                   i === current && shown.under !== null && SLIDE_ANIMS[i % SLIDE_ANIMS.length],
                 )}
               >
                 {slide.tagline && (
-                  <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold sm:text-sm">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-button sm:text-sm">
                     {slide.tagline}
                   </p>
                 )}
-                <h2 className="mt-3 text-4xl font-extrabold uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">
+                <h2 className="mt-2.5 font-heading text-[2rem] font-bold leading-[1.05] tracking-tight text-button sm:mt-3 sm:text-5xl lg:text-6xl">
                   {slide.headline}
                 </h2>
                 {slide.text && (
-                  <p className="mt-4 max-w-md text-sm text-white/85 sm:text-base lg:text-lg">{slide.text}</p>
+                  <p className="mt-3 max-w-md text-sm leading-relaxed text-dark/70 sm:mt-4 sm:text-base lg:text-lg">{slide.text}</p>
                 )}
                 {slide.buttons.length > 0 && (
-                  <div className="mt-7 flex flex-wrap gap-3">
+                  <div className="mt-6 flex flex-wrap gap-3 sm:mt-7">
                     {slide.buttons.map((button, n) => (
-                      <SmartLink key={n} href={button.href} className={buttonClass(n === 0 ? 'gold' : 'secondary')}>
+                      <SmartLink
+                        key={n}
+                        href={button.href}
+                        className={cx(
+                          'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-sm font-semibold transition sm:px-6',
+                          n === 0
+                            ? 'bg-button text-white shadow-sm hover:bg-dark'
+                            : 'border border-button bg-white/70 text-button hover:bg-white',
+                        )}
+                      >
                         {button.label}
                       </SmartLink>
                     ))}
@@ -216,7 +224,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                 aria-current={idx === current}
                 className={cx(
                   'h-1.5 rounded-full transition-all duration-300',
-                  idx === current ? 'w-8 bg-gold' : 'w-2.5 bg-white/50 hover:bg-white/80',
+                  idx === current ? 'w-8 bg-button' : 'w-2.5 bg-button/25 hover:bg-button/50',
                 )}
               />
             ))}

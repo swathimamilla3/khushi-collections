@@ -4,7 +4,7 @@ import { Skeleton } from '@shared/ui/Skeleton';
 import { StoreName } from '@shared/ui/StoreName';
 import { useQuery } from '@tanstack/react-query';
 import { cx } from '@shared/cx';
-import { Gift, Headphones, RotateCcw, ShieldCheck, Snowflake, Sparkles, Truck } from 'lucide-react';
+import { ArrowRight, Gift, Headphones, RotateCcw, ShieldCheck, Snowflake, Truck } from 'lucide-react';
 import { startTransition, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { type HomeData, homeQuery } from '../api/home';
@@ -99,20 +99,30 @@ export function HomePage() {
 
 function ChristmasBanner() {
   return (
-    <div className="on-dark relative overflow-hidden border-b border-gold/40 bg-gradient-to-r from-[#123524] via-button to-[#123524] text-white">
-      <div className="page-container flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 py-2 text-xs sm:text-sm">
-        <span className="inline-flex items-center gap-1.5 font-semibold tracking-wide text-gold">
-          <Snowflake aria-hidden className="size-4" />
+    <div className="relative overflow-hidden border-b border-gold/30 bg-gradient-to-b from-[#7c1738] via-[#6b1430] to-[#4e1024] text-white">
+      {/* Warm gold glows in the corners, evoking hanging ornaments. */}
+      <span aria-hidden className="pointer-events-none absolute -top-6 -left-6 size-24 rounded-full bg-gold/20 blur-2xl" />
+      <span aria-hidden className="pointer-events-none absolute -top-6 -right-6 size-24 rounded-full bg-gold/20 blur-2xl" />
+      <div className="page-container flex flex-col items-center gap-2 py-4 text-center sm:py-5">
+        <p className="flex items-center gap-2.5 font-heading text-lg font-bold tracking-wide text-gold sm:text-2xl">
+          <Snowflake aria-hidden className="size-4 sm:size-5" />
           CHRISTMAS GRAND SALE
-        </span>
-        <span className="text-white/95">Up to 90% Off across Sarees, Half Sarees &amp; Dresses</span>
-        <span className="inline-flex items-center gap-1 rounded-full border border-gold/70 bg-black/25 px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-gold">
-          <Gift aria-hidden className="size-3.5" />
-          CODE: XMAS90
-        </span>
-        <Link to="/products?flag=festive" className="inline-flex items-center gap-1 font-semibold text-gold underline underline-offset-4 hover:text-white">
-          Shop Deals <Sparkles aria-hidden className="size-3.5" />
-        </Link>
+          <Snowflake aria-hidden className="size-4 sm:size-5" />
+        </p>
+        <p className="text-sm text-white/90 sm:text-base">Up to 90% Off across Sarees, Half Sarees &amp; Dresses</p>
+        <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/70 px-4 py-2 text-xs font-semibold tracking-wider text-gold sm:text-sm">
+            <Gift aria-hidden className="size-4" />
+            CODE: XMAS90
+          </span>
+          <Link
+            to="/products?flag=festive"
+            className="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2 text-xs font-bold text-button shadow-sm transition hover:brightness-105 sm:text-sm"
+          >
+            Shop Deals
+            <ArrowRight aria-hidden className="size-4" />
+          </Link>
+        </div>
       </div>
     </div>
   );
@@ -128,7 +138,7 @@ const TRUST = [
 /** Compact reassurance row shown on phones in place of the scrolling offer ticker. */
 function TrustStrip() {
   return (
-    <div className="border-b border-line bg-cream/70 md:hidden">
+    <div className="border-b border-line bg-[#f8ebe5] md:hidden">
       <ul className="page-container flex items-stretch py-2.5 text-dark max-sm:px-2">
         {TRUST.map(({ icon: Icon, title, note }, i) => (
           <li

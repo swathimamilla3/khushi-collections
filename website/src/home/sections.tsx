@@ -5,7 +5,7 @@ import { Button } from '@shared/ui/Button';
 import { Carousel } from '@shared/ui/Carousel';
 import { ProductCard } from '@shared/ui/ProductCard';
 import { SafeImage } from '@shared/ui/SafeImage';
-import { ArrowRight, Bookmark, Heart, MessageCircle, MoreHorizontal, Send } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bookmark, Heart, MessageCircle, MoreHorizontal, Send, Tag } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -85,16 +85,26 @@ export function PriceStrip({ data }: { data: Present<'prices'> }) {
       }));
 
   return (
-    <nav aria-label={data.title} className="border-b border-line bg-white">
-      <div className="page-container flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-        <h2 className="text-xs font-semibold tracking-[0.16em] text-muted uppercase">{data.title}</h2>
-        <ul className="flex min-w-0 max-w-full gap-2 overflow-x-auto p-1 max-sm:no-scrollbar sm:flex-wrap">
-          {pills.map((pill) => (
+    <nav aria-label={data.title} className="border-b border-line bg-[#fbf4ea]">
+      <div className="page-container py-5 sm:py-6">
+        <div className="mb-4 flex items-center justify-center gap-2.5 sm:gap-3">
+          <span aria-hidden className="h-px w-8 bg-gradient-to-r from-transparent to-button/50 sm:w-12" />
+          <ArrowRight aria-hidden className="size-4 text-button/60" />
+          <h2 className="font-heading text-xl font-bold tracking-tight text-button sm:text-2xl">{data.title}</h2>
+          <ArrowLeft aria-hidden className="size-4 text-button/60" />
+          <span aria-hidden className="h-px w-8 bg-gradient-to-l from-transparent to-button/50 sm:w-12" />
+        </div>
+        <ul className="flex gap-3 overflow-x-auto px-1 pb-1 no-scrollbar sm:flex-wrap sm:justify-center">
+          {pills.map((pill, i) => (
             <li key={pill.key} className="shrink-0">
               <Link
                 to={pill.to}
-                className="inline-flex min-h-10 items-center rounded-full border border-gold bg-white px-4 text-sm font-medium text-dark transition hover:bg-cream"
+                className={cx(
+                  'inline-flex min-h-11 items-center gap-2 rounded-full border bg-white px-5 text-sm font-semibold whitespace-nowrap transition',
+                  i === 0 ? 'border-button text-button shadow-sm' : 'border-line text-dark hover:border-gold hover:text-button',
+                )}
               >
+                <Tag aria-hidden className="size-4 text-gold" />
                 {pill.label}
               </Link>
             </li>

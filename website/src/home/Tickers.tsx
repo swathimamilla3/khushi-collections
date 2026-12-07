@@ -29,25 +29,36 @@ export function OfferTicker() {
   );
 }
 
-/** A quick-shop strip of category pills that scrolls sideways on its own. */
+/** A quick-shop row of round category thumbnails, scrollable sideways on phones. */
 export function CategoryTicker({ items }: { items: readonly HomeCategory[] }) {
   if (items.length === 0) return null;
   return (
-    <div className="border-y border-line bg-cream py-3">
-      <Marquee durationSeconds={38}>
+    <div className="border-b border-line bg-white py-5">
+      <ul className="page-container flex gap-5 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:justify-center sm:gap-8">
         {items.map((category) => (
-          <Link
-            key={category.slug}
-            to={categoryPath(category.slug)}
-            className="mx-2 inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-sm font-medium whitespace-nowrap text-dark shadow-sm transition hover:border-gold hover:text-button"
-          >
-            {category.image && (
-              <img src={category.image} alt="" width={28} height={28} className="size-7 rounded-full object-cover" />
-            )}
-            {category.name}
-          </Link>
+          <li key={category.slug} className="shrink-0">
+            <Link
+              to={categoryPath(category.slug)}
+              className="group flex w-[4.5rem] flex-col items-center gap-2 text-center sm:w-24"
+            >
+              <span className="block size-[4.5rem] overflow-hidden rounded-full border border-line bg-cream shadow-sm ring-2 ring-white transition group-hover:ring-gold sm:size-24">
+                {category.image && (
+                  <img
+                    src={category.image}
+                    alt=""
+                    width={96}
+                    height={96}
+                    className="size-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                  />
+                )}
+              </span>
+              <span className="line-clamp-2 text-xs font-medium text-dark group-hover:text-button sm:text-sm">
+                {category.name}
+              </span>
+            </Link>
+          </li>
         ))}
-      </Marquee>
+      </ul>
     </div>
   );
 }
