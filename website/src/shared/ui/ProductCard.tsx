@@ -1,6 +1,6 @@
 import { cx } from '@shared/cx';
 import { useQueryClient } from '@tanstack/react-query';
-import { Heart, ShoppingBag } from 'lucide-react';
+import { Heart, ShoppingBag, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { productQuery } from '../../api/products';
@@ -23,7 +23,13 @@ export interface ProductCardData {
   imageUrl?: string;
   fabric?: string;
   badges?: readonly string[];
+  rating?: { average: number; count: number };
   inStock: boolean;
+}
+
+/** 1200 -> "1.2K"; keeps small counts exact. */
+function compactCount(n: number): string {
+  return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K` : String(n);
 }
 
 export function ProductCard({ product, priority = false }: { product: ProductCardData; priority?: boolean }) {
@@ -102,10 +108,7 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
             aria-pressed={wished}
             aria-label={wished ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
             onClick={() => void toggle(product.id!)}
-            className={cx(
-              'absolute top-2.5 right-2.5 z-10 inline-flex size-9 items-center justify-center rounded-full border border-line bg-white/95 text-button shadow-sm transition-all hover:scale-105',
-              wished ? 'opacity-100' : 'opacity-90 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100',
-            )}
+            className="absolute top-2.5 right-2.5 z-10 inline-flex size-9 items-center justify-center rounded-full border border-line bg-white/95 text-button shadow-sm transition-all hover:scale-105"
           >
             <Heart aria-hidden className={cx('size-4', wished && 'fill-current')} />
           </button>
@@ -115,36 +118,45 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
           {product.badges?.map((badge) => <Badge key={badge}>{badge}</Badge>)}
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-1 p-4 sm:p-5">
+      <div className="flex flex-1 flex-col gap-1 p-3 sm:p-5">
         {product.fabric && <p className="eyebrow text-brown">{product.fabric}</p>}
         <h3 className="font-medium wrap-anywhere">
           <Link to={product.href} className="after:absolute after:inset-0 after:rounded-card">
             {product.name}
           </Link>
         </h3>
+        {product.rating && product.rating.count > 0 && (
+          <p className="flex items-center gap-1 text-xs sm:text-sm">
+            <Star aria-hidden className="size-3.5 fill-gold text-gold" />
+            <span className="font-semibold text-dark">{product.rating.average.toFixed(1)}</span>
+            <span className="text-muted">
+              ({compactCount(product.rating.count)}
+              <span className="hidden sm:inline"> reviews</span>)
+            </span>
+          </p>
+        )}
         <div className="mt-auto space-y-2.5 pt-2">
           <Price price={product.price} mrp={product.mrp} currency={product.currency} />
-          <div className="relative z-10 flex items-center gap-2">
+          <div className="relative z-10 flex items-center gap-1.5 sm:gap-2">
             {product.slug && (
               <button
                 type="button"
                 disabled={!product.inStock || adding}
                 onClick={() => void quickAdd()}
                 className={cx(
-                  'inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold whitespace-nowrap transition',
+                  'inline-flex flex-1 items-center justify-center gap-1 rounded-full border px-2 py-2 text-[11px] font-semibold whitespace-nowrap transition sm:gap-1.5 sm:px-3 sm:text-xs',
                   product.inStock
                     ? 'border-button bg-button text-white hover:brightness-110 disabled:opacity-60'
                     : 'cursor-not-allowed border-line bg-cream text-muted',
                 )}
               >
                 <ShoppingBag aria-hidden className="size-3.5" />
-                {adding ? 'Adding…' : product.inStock ? 'Add to bag' : 'Sold out'}
+                {adding ? 'Adding…' : product.inStock ? 'Add to Bag' : 'Sold out'}
               </button>
             )}
-            {/* Redundant on phones, where the whole card already links to the product. */}
             <Link
               to={product.href}
-              className="hidden items-center justify-center rounded-full border border-line px-3 py-2 text-xs font-semibold whitespace-nowrap text-brown hover:border-brown sm:inline-flex"
+              className="inline-flex shrink-0 items-center justify-center rounded-full border border-line px-2.5 py-2 text-[11px] font-semibold whitespace-nowrap text-brown hover:border-brown sm:px-3 sm:text-xs"
             >
               Details
             </Link>

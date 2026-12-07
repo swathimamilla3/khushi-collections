@@ -41,7 +41,7 @@ export function CategoryTicker({ items }: { items: readonly HomeCategory[] }) {
             to={categoryPath(category.slug)}
             className="group mx-3 flex w-[4.5rem] flex-col items-center gap-2 text-center sm:w-24"
           >
-            <span className="block size-[4.5rem] overflow-hidden rounded-full border border-line bg-cream shadow-sm ring-2 ring-white transition group-hover:ring-gold sm:size-24">
+            <span className="block size-[4.5rem] overflow-hidden rounded-full border-2 border-gold/45 bg-cream shadow-sm ring-2 ring-cream transition group-hover:border-gold sm:size-24">
               {category.image && (
                 <img
                   src={category.image}

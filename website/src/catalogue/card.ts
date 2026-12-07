@@ -15,6 +15,7 @@ export function toCard(product: ProductSummary, currency?: string): ProductCardD
     imageUrl: product.image?.url,
     fabric: product.fabric,
     badges: FLAGS.flatMap((f) => (f.badge && product.flags.includes(f.value) ? [f.badge] : [])).slice(0, 2),
+    rating: product.rating,
     inStock: product.inStock,
   };
 }

@@ -3,9 +3,8 @@ import { type SignInConfig, usePublicConfig } from '@shared/api/public-config';
 import { cx } from '@shared/cx';
 import { Button } from '@shared/ui/Button';
 import { Input, Select } from '@shared/ui/Field';
-import { StoreName } from '@shared/ui/StoreName';
 import { useToast } from '@shared/ui/toast-context';
-import { ArrowRight, Calendar, ChevronRight, Mail, Phone, ShieldCheck, Sparkles, User } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronRight, Crown, Flower2, Gift, Mail, Package, Phone, ShieldCheck, User, Zap } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { type CodeSender, createCodeSender } from './code-sender';
 import { CodeForm } from './CodeForm';
@@ -103,6 +102,7 @@ function PhoneSignIn({
 }) {
   const update = useSessionUpdate();
   const toast = useToast();
+  const storeName = usePublicConfig().data?.storeName ?? 'Khushi Collections';
   const [mode, setMode] = useState<AuthMode>('login');
   const [phone, setPhone] = useState('');
   const [sent, setSent] = useState<Sent | null>(null);
@@ -137,57 +137,27 @@ function PhoneSignIn({
 
   return (
     <div className="space-y-5">
-      {!embedded ? (
-        <div className="on-dark relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1b0d15] via-[#341023] to-button p-4 text-white shadow-sm">
-          <div className="flex items-center gap-3">
-            <img
-              src="/images/brand-logo.webp"
-              alt=""
-              className="size-11 shrink-0 rounded-full border border-gold/60 object-cover"
-            />
-            <div className="min-w-0">
-              <p className="eyebrow flex items-center gap-1.5 text-gold">
-                <Sparkles aria-hidden className="size-3.5" />
-                Member Access
-              </p>
-              <p className="truncate font-heading text-base font-semibold text-white">
-                <StoreName />
-              </p>
-            </div>
-          </div>
-          <div className="mt-3 flex items-center gap-2 text-xs text-line/90">
-            <span className={cx('rounded-full px-2.5 py-0.5', !sent ? 'bg-gold font-semibold text-dark' : 'bg-white/15')}>
-              1. {mode === 'signup' ? 'Your details' : 'Mobile number'}
-            </span>
-            <span aria-hidden className="text-gold/70">
-              →
-            </span>
-            <span className={cx('rounded-full px-2.5 py-0.5', sent ? 'bg-gold font-semibold text-dark' : 'bg-white/15')}>
-              2. Verify OTP
-            </span>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-          <span
-            className={cx(
-              'rounded-full px-4 py-1.5 transition',
-              !sent ? 'bg-gradient-to-r from-[#6B1233] to-[#4E0B22] font-semibold text-white shadow-xs' : 'bg-[#EFE7E2] text-[#6B5A5E]',
-            )}
-          >
-            {mode === 'signup' ? 'Your Details' : 'Mobile Number'}
-          </span>
-          <ChevronRight aria-hidden className="size-3.5 text-muted" />
-          <span
-            className={cx(
-              'rounded-full px-4 py-1.5 transition',
-              sent ? 'bg-gradient-to-r from-[#6B1233] to-[#4E0B22] font-semibold text-white shadow-xs' : 'bg-[#EFE7E2] text-[#6B5A5E]',
-            )}
-          >
-            Verify OTP
-          </span>
-        </div>
-      )}
+      {!embedded && <SignInHero storeName={storeName} />}
+
+      <div className={cx('flex flex-wrap items-center gap-2 text-xs font-medium', !embedded && 'justify-center')}>
+        <span
+          className={cx(
+            'rounded-full px-4 py-1.5 transition',
+            !sent ? 'bg-gradient-to-r from-[#6B1233] to-[#4E0B22] font-semibold text-white shadow-xs' : 'bg-[#EFE7E2] text-[#6B5A5E]',
+          )}
+        >
+          {mode === 'signup' ? 'Your Details' : 'Mobile Number'}
+        </span>
+        <ChevronRight aria-hidden className="size-3.5 text-muted" />
+        <span
+          className={cx(
+            'rounded-full px-4 py-1.5 transition',
+            sent ? 'bg-gradient-to-r from-[#6B1233] to-[#4E0B22] font-semibold text-white shadow-xs' : 'bg-[#EFE7E2] text-[#6B5A5E]',
+          )}
+        >
+          Verify OTP
+        </span>
+      </div>
 
       {!sent && (
         <div role="tablist" aria-label="Account access mode" className="grid grid-cols-2 rounded-full border border-[#E5DCD6] bg-white p-1">
@@ -243,6 +213,52 @@ function PhoneSignIn({
           />
         </div>
       )}
+    </div>
+  );
+}
+
+const HERO_FEATURES = [
+  { icon: Zap, label: 'Instant & secure OTP verification' },
+  { icon: Gift, label: 'Exclusive member offers' },
+  { icon: Package, label: 'Track orders & manage wishlist' },
+] as const;
+
+/** The maroon member-access banner shown above the sign-in form on its own page. */
+function SignInHero({ storeName }: { storeName: string }) {
+  const parts = storeName.trim().split(/\s+/);
+  const first = parts[0] ?? storeName;
+  const second = parts.slice(1).join(' ') || 'Collections';
+  return (
+    <div className="on-dark relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#5a1226] via-button to-[#3f0d1e] px-5 pt-7 pb-8 text-center text-white shadow-sm">
+      <Flower2 aria-hidden className="pointer-events-none absolute -top-7 -right-7 size-28 rotate-12 text-gold/10" />
+      <img
+        src="/images/brand-logo.webp"
+        alt=""
+        className="mx-auto size-16 rounded-full border-2 border-gold/60 bg-white object-cover shadow"
+      />
+      <div className="mt-3 flex flex-col items-center leading-none">
+        <span className="font-heading text-2xl font-bold tracking-wide uppercase">{first}</span>
+        <span className="mt-1.5 flex items-center gap-2 text-[0.68rem] font-semibold tracking-[0.3em] text-gold uppercase">
+          <span aria-hidden className="h-px w-5 bg-gold/60" />
+          {second}
+          <span aria-hidden className="h-px w-5 bg-gold/60" />
+        </span>
+      </div>
+      <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-gold/70 px-4 py-1.5 text-xs font-semibold tracking-wider text-gold uppercase">
+        <Crown aria-hidden className="size-4" />
+        Member Access
+      </span>
+      <h2 className="mt-4 font-heading text-3xl font-bold">Sign in to check out</h2>
+      <p className="mt-1.5 text-sm text-white/80">Your bag is kept and continues here.</p>
+      <ul className="mt-5 grid grid-cols-3 divide-x divide-white/15">
+        {HERO_FEATURES.map(({ icon: Icon, label }) => (
+          <li key={label} className="flex flex-col items-center gap-1.5 px-2">
+            <Icon aria-hidden className="size-5 text-gold" />
+            <span className="text-[11px] leading-tight text-white/90">{label}</span>
+          </li>
+        ))}
+      </ul>
+      <Flower2 aria-hidden className="mx-auto mt-5 size-6 text-gold" />
     </div>
   );
 }
@@ -305,7 +321,7 @@ function LoginForm({
         className="w-full justify-center bg-gradient-to-r from-[#6B1233] to-[#4E0B22] text-white shadow-md hover:brightness-110"
       >
         <ShieldCheck aria-hidden className="size-4" />
-        Send code
+        Send Code
         <ArrowRight aria-hidden className="size-4" />
       </Button>
     </form>

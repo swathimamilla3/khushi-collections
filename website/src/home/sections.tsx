@@ -5,7 +5,25 @@ import { Button } from '@shared/ui/Button';
 import { Carousel } from '@shared/ui/Carousel';
 import { ProductCard } from '@shared/ui/ProductCard';
 import { SafeImage } from '@shared/ui/SafeImage';
-import { ArrowLeft, ArrowRight, Bookmark, Heart, MessageCircle, MoreHorizontal, Send, Tag } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  BadgeCheck,
+  Bookmark,
+  Copy,
+  Flower2,
+  Gift,
+  Heart,
+  Leaf,
+  MessageCircle,
+  MoreHorizontal,
+  Send,
+  Shirt,
+  Tag,
+  TreePine,
+  Truck,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -23,14 +41,55 @@ type Present<K extends keyof HomeData> = NonNullable<HomeData[K]>;
 /** Fallback Instagram link if the store settings do not provide one. */
 const INSTAGRAM_URL = 'https://www.instagram.com/khushi_collections';
 
-function Section({ title, link, children }: { title: string; link?: { label: string; href: string }; children: ReactNode }) {
+/** A small gold botanical sprig used beside rail headings. */
+export function LeafFlourish({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 24" aria-hidden fill="none" className={className}>
+      <path
+        d="M2 12c10 0 18-1 28-9M2 12c10 0 18 1 28 9M12 7c3 .5 5 1.5 7 3M12 17c3-.5 5-1.5 7-3M22 4c3 .5 5 1.5 7 3M22 20c3-.5 5-1.5 7-3"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <circle cx="32" cy="3" r="1.6" fill="currentColor" />
+      <circle cx="32" cy="21" r="1.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** One-line taglines shown under each product rail heading, keyed by flag. */
+const RAIL_SUBTITLES: Record<string, string> = {
+  'new-arrival': 'Fresh off the loom, just for you',
+  trending: 'Most loved styles, handpicked for you',
+  bestseller: 'Customer favourites, always in demand',
+  festive: 'Celebration-ready drapes & details',
+  'weekend-sale': 'Limited-time weekend savings',
+  regular: 'Everyday styles, timeless comfort',
+};
+export const railSubtitle = (flag: string): string | undefined => RAIL_SUBTITLES[flag];
+
+function Section({
+  title,
+  subtitle,
+  link,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  link?: { label: string; href: string };
+  children: ReactNode;
+}) {
   return (
     // What is not near the screen is laid out when it comes near.
     <section className="reveal page-container [contain-intrinsic-size:auto_40rem] py-8 [content-visibility:auto] md:py-12">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-button wrap-anywhere md:text-3xl">{title}</h2>
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-heading text-2xl font-bold tracking-tight text-button wrap-anywhere md:text-3xl">{title}</h2>
+            <LeafFlourish className="hidden h-5 w-10 text-gold sm:block" />
+          </div>
           <span aria-hidden className="mt-2 block h-0.5 w-14 rounded-full bg-gradient-to-r from-gold to-gold/0" />
+          {subtitle && <p className="mt-1.5 text-sm text-muted">{subtitle}</p>}
         </div>
         {link && (
           <Link
@@ -123,6 +182,9 @@ function extractPromoCode(promoText: string): string | null {
 export function Categories({ data, ...retry }: { data: Present<'categories'> } & Retry) {
   const [copied, setCopied] = useState(false);
   const promoCode = data.promoText ? extractPromoCode(data.promoText) : null;
+  const promoHeadline = data.promoText
+    ? data.promoText.replace(/\s*[|•·]?\s*code\s*[:-]\s*[A-Z0-9_-]+/i, '').trim()
+    : '';
 
   const copyPromo = async () => {
     const value = promoCode ?? data.promoText;
@@ -137,44 +199,54 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
   };
 
   return (
-    <section className="reveal page-container py-5 md:py-10">
-      <div className="mb-4 space-y-2 text-center md:mb-6 md:space-y-3">
-        <div className="flex items-center justify-center gap-2.5">
-          <span aria-hidden className="text-sm text-gold-deep sm:text-lg">✦✦</span>
-          <h2 className="font-heading text-xl font-bold tracking-wide text-button uppercase wrap-anywhere md:text-3xl">
-            {data.title}
-          </h2>
-          <span aria-hidden className="text-sm text-gold-deep sm:text-lg">✦✦</span>
-        </div>
+    <section className="reveal page-container py-6 md:py-10">
+      {/* Corner pine + ornament accents. */}
+      <TreePine aria-hidden className="mx-auto mb-1 size-5 text-gold" />
+      <div className="mb-4 flex items-center justify-center gap-3">
+        <span aria-hidden className="h-px w-8 bg-gradient-to-r from-transparent to-gold sm:w-14" />
+        <h2 className="font-heading text-xl font-bold tracking-tight text-button wrap-anywhere md:text-3xl">{data.title}</h2>
+        <span aria-hidden className="h-px w-8 bg-gradient-to-l from-transparent to-gold sm:w-14" />
+      </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-          {data.promoText && (
-            <div className="inline-flex items-center gap-2 rounded-full border border-gold bg-white/90 px-3.5 py-1 text-xs font-semibold tracking-wide text-dark shadow-xs">
-              <span aria-hidden className="text-gold-deep">✦</span>
-              <span>{data.promoText}</span>
-              {promoCode && (
-                <button
-                  type="button"
-                  onClick={() => void copyPromo()}
-                  className="ml-1 rounded-full bg-gold/25 px-2 py-0.5 text-[10px] font-bold tracking-wider text-button uppercase hover:bg-gold/40"
-                >
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-              )}
-            </div>
+      {data.promoText && (
+        <div className="mb-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2.5 rounded-2xl bg-gradient-to-r from-[#7c1738] via-button to-[#4e1024] px-4 py-3 text-white shadow-sm sm:px-6">
+          <span className="flex items-center gap-2 text-sm font-semibold sm:text-base">
+            <Gift aria-hidden className="size-5 shrink-0 text-gold" />
+            {promoHeadline}
+          </span>
+          {promoCode && (
+            <span className="rounded-full border border-dashed border-gold px-3 py-1 text-xs font-bold tracking-wider text-gold">
+              CODE: {promoCode}
+            </span>
           )}
-          <Link to={paths.products} className="inline-flex min-h-10 items-center text-sm font-semibold text-brown underline">
-            View All<span className="sr-only"> {data.title}</span>
-          </Link>
-          {data.offerLabel && (
+          {promoCode && (
+            <button
+              type="button"
+              onClick={() => void copyPromo()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gold px-4 py-1.5 text-xs font-bold text-button transition hover:brightness-105"
+            >
+              <Copy aria-hidden className="size-3.5" />
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="mb-6 flex items-center justify-center gap-4 text-sm">
+        <Link to={paths.products} className="font-semibold text-button underline underline-offset-4">
+          View All<span className="sr-only"> {data.title}</span>
+        </Link>
+        {data.offerLabel && (
+          <>
+            <span aria-hidden className="h-4 w-px bg-line" />
             <SmartLink
               href={data.offerHref ?? paths.products}
-              className="inline-flex min-h-10 items-center text-sm font-semibold text-button hover:text-brown"
+              className="inline-flex items-center gap-1 font-semibold text-button hover:text-brown"
             >
               {data.offerLabel} →
             </SmartLink>
-          )}
-        </div>
+          </>
+        )}
       </div>
 
       {data.failed ? (
@@ -197,7 +269,7 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
             return (
               <li
                 key={category.slug}
-                className="reveal w-[calc(50%-0.5rem)] pb-3 sm:w-[calc(33.333%-0.7rem)] lg:w-[calc(25%-0.75rem)] xl:w-[calc(20%-0.8rem)]"
+                className="reveal w-[calc(50%-0.5rem)] sm:w-[calc(33.333%-0.7rem)] lg:w-[calc(25%-0.75rem)] xl:w-[calc(20%-0.8rem)]"
                 style={{ animationDelay: `${idx * 80}ms` }}
               >
                 <Link
@@ -216,9 +288,9 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
                     />
                     <span
                       aria-hidden
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/90 via-black/50 to-transparent"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/90 via-black/55 to-transparent"
                     />
-                    <span className="absolute inset-x-2 bottom-6 flex flex-col items-center text-center sm:bottom-7">
+                    <span className="absolute inset-x-3 bottom-3 flex flex-col items-start text-left">
                       <span className="font-heading text-sm font-bold tracking-wide text-white drop-shadow-sm wrap-anywhere sm:text-base">
                         {category.name}
                       </span>
@@ -227,13 +299,13 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
                           {category.offerText}
                         </span>
                       )}
+                      {category.badge && (
+                        <span className="mt-2 inline-block max-w-full truncate rounded-full bg-gold px-3 py-1 text-[11px] font-bold tracking-wider text-button uppercase shadow sm:text-xs">
+                          {category.badge}
+                        </span>
+                      )}
                     </span>
                   </span>
-                  {category.badge && (
-                    <span className="absolute -bottom-3 left-1/2 z-1 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-gold bg-[#140a10] px-3.5 py-1 text-[11px] font-bold tracking-wider text-white uppercase shadow-md sm:px-4 sm:text-xs">
-                      {category.badge}
-                    </span>
-                  )}
                 </Link>
               </li>
             );
@@ -247,7 +319,11 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
 export function Row({ data, ...retry }: { data: HomeRow } & Retry) {
   const currency = usePublicConfig().data?.currency;
   return (
-    <Section title={data.title} link={{ label: data.title, href: filtersPath({ ...NO_FILTERS, flags: [data.flag] }) }}>
+    <Section
+      title={data.title}
+      subtitle={railSubtitle(data.flag)}
+      link={{ label: data.title, href: filtersPath({ ...NO_FILTERS, flags: [data.flag] }) }}
+    >
       {data.failed ? (
         <Failed what="These products" {...retry} />
       ) : (
@@ -468,18 +544,49 @@ export function SocialFeed({ data }: { data: Present<'social'> }) {
   );
 }
 
+const VALUE_ICONS = [Award, Shirt, BadgeCheck, Truck] as const;
+
 export function Values({ data }: { data: Present<'values'> }) {
   return (
-    <Section title={data.title}>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {data.items.map((item, i) => (
-          <li key={i} className="rounded-card border border-line bg-white p-6 wrap-anywhere">
-            <h3 className="font-semibold">{item.title}</h3>
-            {item.text && <p className="mt-2 text-muted">{item.text}</p>}
-          </li>
-        ))}
+    <section className="reveal page-container relative overflow-hidden py-10 md:py-14">
+      {/* Subtle botanical watermarks in the corners. */}
+      <Leaf aria-hidden className="pointer-events-none absolute -top-3 right-1 size-24 rotate-12 text-brown/10 sm:size-32" />
+      <Leaf aria-hidden className="pointer-events-none absolute -bottom-3 left-1 size-24 -rotate-12 text-brown/10 sm:size-32" />
+      <div className="mb-8 text-center">
+        <h2 className="font-heading text-2xl font-bold tracking-tight text-button wrap-anywhere md:text-4xl">{data.title}</h2>
+        <div className="mt-3 flex items-center justify-center gap-3">
+          <span aria-hidden className="h-px w-14 bg-gradient-to-r from-transparent to-gold sm:w-20" />
+          <Flower2 aria-hidden className="size-5 text-gold" />
+          <span aria-hidden className="h-px w-14 bg-gradient-to-l from-transparent to-gold sm:w-20" />
+        </div>
+      </div>
+      <ul className="mx-auto grid max-w-3xl gap-4">
+        {data.items.map((item, i) => {
+          const Icon = VALUE_ICONS[i % VALUE_ICONS.length] ?? Award;
+          const seal = i === 0;
+          return (
+            <li
+              key={i}
+              className="flex items-stretch gap-3.5 rounded-2xl border border-line bg-white p-4 shadow-xs wrap-anywhere sm:gap-4 sm:p-5"
+            >
+              <span
+                className={cx(
+                  'flex size-14 shrink-0 items-center justify-center',
+                  seal ? 'rounded-full bg-button text-gold ring-2 ring-gold/40' : 'rounded-2xl bg-[#f8ebe5] text-button',
+                )}
+              >
+                <Icon aria-hidden className="size-7" />
+              </span>
+              <span aria-hidden className="w-px shrink-0 self-stretch bg-gold/40" />
+              <div className="min-w-0">
+                <h3 className="font-heading text-lg font-bold text-button">{item.title}</h3>
+                {item.text && <p className="mt-1 text-sm leading-relaxed text-dark/75">{item.text}</p>}
+              </div>
+            </li>
+          );
+        })}
       </ul>
-    </Section>
+    </section>
   );
 }
 

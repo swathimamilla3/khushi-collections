@@ -1,7 +1,7 @@
 import { cx } from '@shared/cx';
 import { IconButton } from '@shared/ui/IconButton';
 import { SafeImage } from '@shared/ui/SafeImage';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Slide } from '../api/home';
 import { SmartLink } from './SmartLink';
@@ -201,6 +201,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                         )}
                       >
                         {button.label}
+                        {n === 0 && <ArrowRight aria-hidden className="size-4 shrink-0" />}
                       </SmartLink>
                     ))}
                   </div>

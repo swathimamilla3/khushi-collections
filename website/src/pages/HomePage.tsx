@@ -10,8 +10,9 @@ import { Link } from 'react-router';
 import { type HomeData, homeQuery } from '../api/home';
 import { ProductRow } from '../catalogue/ProductRow';
 import { HeroSlider } from '../home/HeroSlider';
+import { MobileHero } from '../home/MobileHero';
 import { SectionBoundary } from '../home/SectionBoundary';
-import { CategoryTicker, OfferTicker } from '../home/Tickers';
+import { CategoryTicker } from '../home/Tickers';
 import { Categories, FounderSection, PriceStrip, Row, SocialFeed, Values } from '../home/sections';
 import { usePageTitle } from '../page-title';
 
@@ -64,13 +65,7 @@ export function HomePage() {
       {/* The one main heading: shown only when no slide introduces the store. */}
       <Welcome hidden={data.slides.length > 0} />
       {hasGoods && <ChristmasBanner />}
-      {/* Phones get a compact trust strip; the scrolling offer ticker is desktop-only. */}
       {hasGoods && <TrustStrip />}
-      {hasGoods && (
-        <div className="max-md:hidden">
-          <OfferTicker />
-        </div>
-      )}
       {data.prices && hasGoods && (
         <SectionBoundary>
           <PriceStrip data={data.prices} />
@@ -78,7 +73,11 @@ export function HomePage() {
       )}
       {data.slides.length > 0 && (
         <SectionBoundary>
-          <HeroSlider slides={data.slides} />
+          {/* Phones get the pre-composed festive banners; md+ keeps the dynamic slider. */}
+          <MobileHero />
+          <div className="max-md:hidden">
+            <HeroSlider slides={data.slides} />
+          </div>
         </SectionBoundary>
       )}
       {data.categories && data.categories.items.length > 0 && (
@@ -113,6 +112,23 @@ function ChristmasBanner() {
       {/* Warm gold glows in the corners, evoking hanging ornaments. */}
       <span aria-hidden className="pointer-events-none absolute -top-6 -left-6 size-24 rounded-full bg-gold/20 blur-2xl" />
       <span aria-hidden className="pointer-events-none absolute -top-6 -right-6 size-24 rounded-full bg-gold/20 blur-2xl" />
+      {/* Hanging ornaments in each top corner. */}
+      <span aria-hidden className="pointer-events-none absolute top-0 left-4 flex flex-col items-center sm:left-10">
+        <span className="h-3.5 w-px bg-gold/60" />
+        <span className="size-2.5 rounded-full bg-gold shadow-sm" />
+      </span>
+      <span aria-hidden className="pointer-events-none absolute top-0 left-9 flex flex-col items-center sm:left-16">
+        <span className="h-5 w-px bg-gold/50" />
+        <span className="size-2 rounded-full bg-gold/80" />
+      </span>
+      <span aria-hidden className="pointer-events-none absolute top-0 right-4 flex flex-col items-center sm:right-10">
+        <span className="h-3.5 w-px bg-gold/60" />
+        <span className="size-2.5 rounded-full bg-gold shadow-sm" />
+      </span>
+      <span aria-hidden className="pointer-events-none absolute top-0 right-9 flex flex-col items-center sm:right-16">
+        <span className="h-5 w-px bg-gold/50" />
+        <span className="size-2 rounded-full bg-gold/80" />
+      </span>
       <div className="page-container flex flex-col items-center gap-1.5 py-2.5 text-center sm:py-3.5">
         <p className="flex items-center gap-2 font-heading text-base font-bold tracking-wide text-gold sm:text-xl">
           <Snowflake aria-hidden className="size-3.5 sm:size-4" />
@@ -152,8 +168,8 @@ const TRUST = [
 /** Compact reassurance row shown on phones in place of the scrolling offer ticker. */
 function TrustStrip() {
   return (
-    <div className="border-b border-line bg-[#f8ebe5] md:hidden">
-      <ul className="page-container flex items-stretch py-2.5 text-dark max-sm:px-2">
+    <div className="border-b border-line bg-[#f8ebe5]">
+      <ul className="page-container mx-auto flex items-stretch py-2.5 text-dark max-sm:px-2 md:max-w-3xl">
         {TRUST.map(({ icon: Icon, title, note }, i) => (
           <li
             key={title}
