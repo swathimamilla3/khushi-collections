@@ -47,7 +47,7 @@ export function Carousel({ label, children }: { label: string; children: ReactNo
         )}
       >
         {Children.map(children, (child) => (
-          <li className="w-[70%] shrink-0 snap-start sm:w-[40%] lg:w-[23%]">{child}</li>
+          <li className="w-[46%] shrink-0 snap-start sm:w-[40%] lg:w-[23%]">{child}</li>
         ))}
       </ul>
       {hasButtons && (

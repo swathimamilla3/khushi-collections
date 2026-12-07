@@ -54,10 +54,12 @@ const PAYMENT_METHODS = ['UPI', 'Visa', 'Mastercard', 'RuPay', 'NetBanking'] as 
 /** Keyword terms become internal search links; good for discovery and SEO. */
 const term = (label: string): NavItem => ({ label, href: searchPath(label) });
 
-/** AJIO-style SEO link sections — many crawlable internal links grouped by theme. */
-const SEO_SECTIONS: readonly { title: string; links: readonly NavItem[] }[] = [
+/** AJIO-style SEO link sections — a short description plus many crawlable internal links. */
+const SEO_SECTIONS: readonly { title: string; blurb: string; links: readonly NavItem[] }[] = [
   {
     title: 'Sarees by Fabric',
+    blurb:
+      'From handwoven Kanjivaram and Banarasi silks to breezy georgette, pure cotton and sheer organza, Khushi Collections brings every saree fabric under one roof. Each weave is chosen for its drape, finish and festive sheen, so you find the perfect texture for every occasion.',
     links: [
       'Kanjivaram Silk Sarees',
       'Banarasi Silk Sarees',
@@ -71,6 +73,8 @@ const SEO_SECTIONS: readonly { title: string; links: readonly NavItem[] }[] = [
   },
   {
     title: 'Sarees by Occasion',
+    blurb:
+      'Whether it is a grand wedding, an intimate reception or an everyday errand, there is a saree for the moment. Shop bridal and party-wear drapes rich in zari work, alongside lightweight daily and office-wear sarees made for all-day comfort.',
     links: [
       'Bridal Sarees',
       'Wedding Sarees',
@@ -83,6 +87,8 @@ const SEO_SECTIONS: readonly { title: string; links: readonly NavItem[] }[] = [
   },
   {
     title: 'Sarees by Colour',
+    blurb:
+      'Pick your palette, from timeless reds and regal maroons to serene greens, royal blues and soft pastels. Our colour edit makes it easy to match a saree to your jewellery, your mood or the celebration you are dressing for.',
     links: [
       'Red Sarees',
       'Maroon Sarees',
@@ -96,6 +102,8 @@ const SEO_SECTIONS: readonly { title: string; links: readonly NavItem[] }[] = [
   },
   {
     title: 'Shop Ethnic Wear',
+    blurb:
+      'Beyond sarees, explore a full ethnic wardrobe: pattu half sarees, flowing lehengas, co-ord sets, cotton dresses and party gowns. Mix traditional craftsmanship with contemporary silhouettes for weddings, festivals and everyday style.',
     links: [
       'Half Sarees',
       'Pattu Sarees',
@@ -108,6 +116,8 @@ const SEO_SECTIONS: readonly { title: string; links: readonly NavItem[] }[] = [
   },
   {
     title: 'Kids Wear',
+    blurb:
+      'Dress the little ones in festive finery, with kids pattu and half sarees, twirl-worthy frocks, lehengas and comfy co-ord sets. Soft fabrics and playful designs keep children comfortable through every celebration and family function.',
     links: [
       'Kids Pattu Sarees',
       'Kids Half Sarees',
@@ -119,6 +129,8 @@ const SEO_SECTIONS: readonly { title: string; links: readonly NavItem[] }[] = [
   },
   {
     title: 'Silk Weaves',
+    blurb:
+      "Discover India's legendary silk traditions, from Kanchipuram, Dharmavaram and Gadwal to Pochampally, Uppada and Mysore silks. Each region's signature weave and motif is handpicked for authentic craftsmanship and heirloom-quality finish.",
     links: [
       'Kanchipuram Sarees',
       'Dharmavaram Sarees',
@@ -131,6 +143,8 @@ const SEO_SECTIONS: readonly { title: string; links: readonly NavItem[] }[] = [
   },
   {
     title: 'Shop by Price',
+    blurb:
+      'Great style at every budget. Browse wallet-friendly sarees under ₹999, versatile mid-range drapes, and premium pure-silk weaves above ₹5,000. Transparent pricing and festive discounts help you shop smart without compromise.',
     links: [
       { label: 'Sarees Under ₹999', href: `${paths.products}?maxPrice=999` },
       { label: '₹1,000 – ₹2,999', href: `${paths.products}?minPrice=1000&maxPrice=2999` },
@@ -142,6 +156,8 @@ const SEO_SECTIONS: readonly { title: string; links: readonly NavItem[] }[] = [
   },
   {
     title: 'Trending Collections',
+    blurb:
+      "Stay ahead with what is moving right now: fresh new arrivals, customer-loved bestsellers and limited festive and weekend-sale edits. The collection is updated every week, so you never miss the season's most-wanted looks.",
     links: [
       { label: 'New Arrivals', href: `${paths.products}?flag=new-arrival` },
       { label: 'Bestsellers', href: paths.bestsellers },
@@ -184,7 +200,8 @@ export function Footer({ data }: { data: StoreData }) {
         <div className="page-container space-y-6 py-10">
           {SEO_SECTIONS.map((section) => (
             <section key={section.title}>
-              <h3 className="eyebrow mb-3 text-gold/90">{section.title}</h3>
+              <h3 className="eyebrow mb-2 text-gold/90">{section.title}</h3>
+              <p className="mb-3 max-w-4xl text-xs leading-relaxed text-line/70">{section.blurb}</p>
               <div className="flex flex-wrap gap-2">
                 {section.links.map((link) => (
                   <Link

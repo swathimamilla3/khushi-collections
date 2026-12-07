@@ -2,7 +2,7 @@ import { cx } from '@shared/cx';
 import { buttonClass } from '@shared/ui/Button';
 import { IconButton } from '@shared/ui/IconButton';
 import { SafeImage } from '@shared/ui/SafeImage';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Slide } from '../api/home';
 import { SmartLink } from './SmartLink';
@@ -35,7 +35,6 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
   // Pictures are downloaded shortly before they are needed, not with the page.
   const [requested, setRequested] = useState<ReadonlySet<number>>(new Set([0]));
   const [settled, setSettled] = useState<ReadonlySet<number>>(new Set());
-  const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const reduced = useSyncExternalStore(subscribeMotion, () => window.matchMedia(REDUCED).matches);
@@ -45,7 +44,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
   const many = slides.length > 1;
   const current = Math.min(shown.index, slides.length - 1);
   const target = Math.min(wanted, slides.length - 1);
-  const playing = many && !paused && !hovered && !focused && !reduced && !hidden;
+  const playing = many && !hovered && !focused && !reduced && !hidden;
   const wrap = (n: number) => (n + slides.length) % slides.length;
 
   const request = (...list: number[]) =>
@@ -142,7 +141,7 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
               if (e.target === e.currentTarget && i === current) setShown({ index: i, under: null });
             }}
             className={cx(
-              'relative col-start-1 row-start-1 h-[28rem] sm:h-[34rem] lg:h-[42rem]',
+              'relative col-start-1 row-start-1 h-[22rem] sm:h-[26rem] lg:h-[32rem]',
               i === current ? 'z-1' : i === shown.under ? 'z-0' : 'invisible',
               i === current && shown.under !== null && 'fade-over',
             )}
@@ -157,17 +156,17 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                 onLoaded={() => settle(i)}
                 onFail={() => settle(i)}
                 className={cx(
-                  'absolute inset-0 size-full object-cover object-center transition-transform duration-[6000ms] ease-out',
+                  'absolute inset-0 size-full object-cover object-top transition-transform duration-[6000ms] ease-out',
                   i === current ? 'scale-105' : 'scale-100',
                 )}
               />
             ) : (
               <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-button/70 via-[#2a0c1b] to-footer" />
             )}
-            {/* Dark scrim so the headline stays readable over any image. */}
+            {/* Burgundy scrim so the headline stays readable over any image. */}
             <div
               aria-hidden
-              className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/10 sm:bg-gradient-to-r sm:from-black/80 sm:via-black/35 sm:to-transparent"
+              className="absolute inset-0 bg-gradient-to-t from-[#2a0c1b]/85 via-[#2a0c1b]/35 to-transparent sm:bg-gradient-to-r sm:from-[#2a0c1b]/85 sm:via-[#3a1024]/40 sm:to-transparent"
             />
             {/* Text overlay, aligned to the site's content width. */}
             <div className="page-container relative flex h-full flex-col justify-end pb-12 sm:justify-center sm:pb-0">
@@ -235,22 +234,6 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
               <ChevronRight aria-hidden className="size-5" />
             </IconButton>
           </div>
-          {/* Pause / play, tucked into the corner. */}
-          {!reduced && (
-            <IconButton
-              label={paused ? 'Play slides' : 'Pause slides'}
-              className={cx(control, 'absolute right-4 bottom-4 z-2 hidden lg:flex')}
-              onClick={() => {
-                setPaused(!paused);
-                if (paused) {
-                  setHovered(false);
-                  setFocused(false);
-                }
-              }}
-            >
-              {paused ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
-            </IconButton>
-          )}
         </>
       )}
       {(target !== current || shown.under !== null) && (

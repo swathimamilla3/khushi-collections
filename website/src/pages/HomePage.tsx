@@ -11,7 +11,7 @@ import { ProductRow } from '../catalogue/ProductRow';
 import { HeroSlider } from '../home/HeroSlider';
 import { SectionBoundary } from '../home/SectionBoundary';
 import { CategoryTicker, OfferTicker } from '../home/Tickers';
-import { Categories, PriceStrip, Row, SocialFeed, StorySection, Values } from '../home/sections';
+import { Categories, FounderSection, PriceStrip, Row, SocialFeed, Values } from '../home/sections';
 import { usePageTitle } from '../page-title';
 
 let visited = false;
@@ -137,11 +137,9 @@ function Below({ data, ...retry }: { data: HomeData; retry: () => void; retrying
           </div>
         </SectionBoundary>
       ))}
-      {data.story && (
-        <SectionBoundary>
-          <StorySection data={data.story} />
-        </SectionBoundary>
-      )}
+      <SectionBoundary>
+        <FounderSection />
+      </SectionBoundary>
       {data.social && (
         <SectionBoundary>
           <SocialFeed data={data.social} />

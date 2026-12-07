@@ -5,6 +5,7 @@ import { Button } from '@shared/ui/Button';
 import { Carousel } from '@shared/ui/Carousel';
 import { ProductCard } from '@shared/ui/ProductCard';
 import { SafeImage } from '@shared/ui/SafeImage';
+import { ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -13,20 +14,31 @@ import { toCard } from '../catalogue/card';
 import { filtersPath, NO_FILTERS } from '../catalogue/filters';
 import { NewsletterForm } from '../layout/NewsletterForm';
 import { useNewsletterShown } from '../layout/newsletter-place';
-import { categoryPath, paths } from '../route-map';
+import { categoryPath, paths, searchPath } from '../route-map';
+import { useStoreData } from '../store-data';
 import { SmartLink } from './SmartLink';
 
 type Present<K extends keyof HomeData> = NonNullable<HomeData[K]>;
+
+/** Fallback Instagram link if the store settings do not provide one. */
+const INSTAGRAM_URL = 'https://www.instagram.com/khushi_collections';
 
 function Section({ title, link, children }: { title: string; link?: { label: string; href: string }; children: ReactNode }) {
   return (
     // What is not near the screen is laid out when it comes near.
     <section className="reveal page-container [contain-intrinsic-size:auto_40rem] py-8 [content-visibility:auto] md:py-12">
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 className="text-2xl font-semibold wrap-anywhere md:text-3xl">{title}</h2>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-button wrap-anywhere md:text-3xl">{title}</h2>
+          <span aria-hidden className="mt-2 block h-0.5 w-14 rounded-full bg-gradient-to-r from-gold to-gold/0" />
+        </div>
         {link && (
-          <Link to={link.href} className="inline-flex min-h-11 items-center font-semibold text-brown underline">
+          <Link
+            to={link.href}
+            className="group inline-flex min-h-11 items-center gap-1.5 rounded-full border border-button/30 px-4 py-2 text-sm font-semibold text-button transition hover:border-button hover:bg-button hover:text-white"
+          >
             View All<span className="sr-only"> {link.label}</span>
+            <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         )}
       </div>
@@ -53,6 +65,18 @@ interface Retry {
 
 const FOUR_TIER_LIMITS = [99_900, 299_900, 499_900, 500_000];
 
+/** Popular quick filters shown beside the price pills to fill the strip. */
+const QUICK_FILTERS: readonly { key: string; label: string; to: string }[] = [
+  { key: 'new', label: 'New Arrivals', to: filtersPath({ ...NO_FILTERS, flags: ['new-arrival'] }) },
+  { key: 'best', label: 'Bestsellers', to: filtersPath({ ...NO_FILTERS, flags: ['bestseller'] }) },
+  { key: 'festive', label: 'Festive Edit', to: filtersPath({ ...NO_FILTERS, flags: ['festive'] }) },
+  { key: 'silk', label: 'Silk Sarees', to: searchPath('Silk Sarees') },
+  { key: 'kanjivaram', label: 'Kanjivaram', to: searchPath('Kanjivaram Silk Sarees') },
+  { key: 'cotton', label: 'Cotton Sarees', to: searchPath('Cotton Sarees') },
+  { key: 'half', label: 'Half Sarees', to: searchPath('Half Sarees') },
+  { key: 'kids', label: 'Kids Wear', to: searchPath('Kids Wear') },
+];
+
 export function PriceStrip({ data }: { data: Present<'prices'> }) {
   const currency = usePublicConfig().data?.currency;
   const isFourTier =
@@ -74,20 +98,38 @@ export function PriceStrip({ data }: { data: Present<'prices'> }) {
 
   return (
     <nav aria-label={data.title} className="border-b border-line bg-white">
-      <div className="page-container flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-        <h2 className="text-xs font-semibold tracking-[0.16em] text-muted uppercase">{data.title}</h2>
-        <ul className="flex min-w-0 max-w-full gap-2 overflow-x-auto p-1 max-sm:no-scrollbar sm:flex-wrap">
-          {pills.map((pill) => (
-            <li key={pill.key} className="shrink-0">
-              <Link
-                to={pill.to}
-                className="inline-flex min-h-10 items-center rounded-full border border-gold bg-white px-4 text-sm font-medium text-dark transition hover:bg-cream"
-              >
-                {pill.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <div className="page-container flex flex-wrap items-center gap-x-5 gap-y-2 py-3">
+        <div className="flex min-w-0 max-w-full items-center gap-x-3 gap-y-2 max-sm:w-full max-sm:overflow-x-auto max-sm:no-scrollbar">
+          <h2 className="shrink-0 text-xs font-semibold tracking-[0.16em] text-muted uppercase">{data.title}</h2>
+          <ul className="flex shrink-0 gap-2 p-1 sm:flex-wrap">
+            {pills.map((pill) => (
+              <li key={pill.key} className="shrink-0">
+                <Link
+                  to={pill.to}
+                  className="inline-flex min-h-10 items-center rounded-full border border-gold bg-white px-4 text-sm font-medium text-dark transition hover:bg-cream"
+                >
+                  {pill.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <span aria-hidden className="hidden h-6 w-px shrink-0 bg-line lg:block" />
+        <div className="flex min-w-0 max-w-full items-center gap-x-3 gap-y-2 max-sm:w-full max-sm:overflow-x-auto max-sm:no-scrollbar">
+          <h2 className="shrink-0 text-xs font-semibold tracking-[0.16em] text-muted uppercase">Popular</h2>
+          <ul className="flex shrink-0 gap-2 p-1 sm:flex-wrap">
+            {QUICK_FILTERS.map((pill) => (
+              <li key={pill.key} className="shrink-0">
+                <Link
+                  to={pill.to}
+                  className="inline-flex min-h-10 items-center rounded-full border border-line bg-cream/60 px-4 text-sm font-medium text-brown transition hover:border-gold hover:bg-cream"
+                >
+                  {pill.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </nav>
   );
@@ -296,10 +338,83 @@ export function StorySection({ data }: { data: Story }) {
   );
 }
 
+/**
+ * Founder introduction. Image + copy are placeholders until the real founder
+ * photo and bio are supplied; swap FOUNDER.image for an uploaded photo URL.
+ */
+const FOUNDER = {
+  eyebrow: 'Meet the Founder',
+  heading: 'The Heart Behind Khushi Collections',
+  image: '' as string,
+  paragraphs: [
+    'Khushi Collections grew from a lifelong love for the handwoven sarees of South India — the quiet rhythm of the pit-loom, the shimmer of real zari, and the stories each drape carries from one generation to the next.',
+    'What began as a personal pursuit of the perfect saree is now a promise: to bring you authentic weaves, fair prices and festive-ready style, while supporting the artisan families who make every piece possible.',
+  ],
+  quote: '“Every saree we curate is one I would proudly wear myself.”',
+  name: 'Khushi',
+  role: 'Founder, Khushi Collections',
+};
+
+export function FounderSection() {
+  return (
+    <section className="reveal border-y border-line/70 bg-gradient-to-b from-cream via-white to-cream">
+      <div className="page-container grid gap-8 py-12 md:grid-cols-2 md:items-center md:py-16">
+        <div className="relative overflow-hidden rounded-card border border-line bg-[#F5EFE4] shadow-soft">
+          <SafeImage
+            src={FOUNDER.image || undefined}
+            alt={FOUNDER.image ? FOUNDER.name : ''}
+            className="aspect-4/5 w-full object-cover"
+          />
+        </div>
+        <div>
+          <p className="eyebrow inline-flex items-center rounded-full border border-gold/50 bg-gold/10 px-3 py-1 text-brown">
+            {FOUNDER.eyebrow}
+          </p>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-button md:text-4xl">{FOUNDER.heading}</h2>
+          <span aria-hidden className="mt-3 block h-0.5 w-16 rounded-full bg-gradient-to-r from-gold to-gold/0" />
+          {FOUNDER.paragraphs.map((text, i) => (
+            <p key={i} className="mt-4 leading-relaxed text-muted">
+              {text}
+            </p>
+          ))}
+          <blockquote className="mt-5 border-l-2 border-gold pl-4 font-heading text-lg text-dark italic">
+            {FOUNDER.quote}
+          </blockquote>
+          <p className="mt-4 font-semibold text-button">{FOUNDER.name}</p>
+          <p className="text-sm text-muted">{FOUNDER.role}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /** Stored pictures and links only: nothing is loaded from a social network. */
 export function SocialFeed({ data }: { data: Present<'social'> }) {
+  const instagram = useStoreData().social.instagram || INSTAGRAM_URL;
+  const handle = `@${instagram.replace(/\/+$/, '').split('/').pop() || 'khushi_collections'}`;
   return (
     <Section title={data.title}>
+      <a
+        href={instagram}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mb-5 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#8a3ab9] via-[#cd486b] to-[#fbad50] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden
+          className="size-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        >
+          <path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm5-1.5v.01" />
+        </svg>
+        {handle}
+        <span className="opacity-90">· Follow on Instagram</span>
+      </a>
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {data.entries.map((entry, i) => (
           <li key={i}>

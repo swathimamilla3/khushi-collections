@@ -1,6 +1,6 @@
 import { cx } from '@shared/cx';
 import { useQueryClient } from '@tanstack/react-query';
-import { Heart, ShoppingBag } from 'lucide-react';
+import { Heart, ShoppingBag, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { productQuery } from '../../api/products';
@@ -23,8 +23,12 @@ export interface ProductCardData {
   imageUrl?: string;
   fabric?: string;
   badges?: readonly string[];
+  rating?: { average: number; count: number };
   inStock: boolean;
 }
+
+/** 1200 -> "1.2K", 980 -> "980". */
+const compact = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 });
 
 export function ProductCard({ product, priority = false }: { product: ProductCardData; priority?: boolean }) {
   const cardRef = useRef<HTMLElement>(null);
@@ -87,7 +91,7 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
         visible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0',
       )}
     >
-      <div className="relative aspect-3/4 overflow-hidden bg-[#F5EFE4]">
+      <div className="relative aspect-4/5 overflow-hidden bg-[#F5EFE4]">
         <SafeImage
           src={product.imageUrl}
           alt=""
@@ -122,6 +126,13 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
             {product.name}
           </Link>
         </h3>
+        {product.rating && product.rating.count > 0 && (
+          <div className="flex items-center gap-1.5 text-sm">
+            <Star aria-hidden className="size-3.5 fill-gold text-gold" />
+            <span className="font-semibold text-dark">{product.rating.average.toFixed(1)}</span>
+            <span className="text-muted">({compact.format(product.rating.count)} reviews)</span>
+          </div>
+        )}
         <div className="mt-auto space-y-2.5 pt-2">
           <Price price={product.price} mrp={product.mrp} currency={product.currency} />
           <div className="relative z-10 flex items-center gap-2">

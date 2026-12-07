@@ -32,7 +32,7 @@ export function ProductRow({ title, flag, excludeId }: { title: string; flag: st
       ) : (
         <div role="status" aria-label={`Loading ${title}`} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[0, 1, 2, 3].map((n) => (
-            <Skeleton key={n} className="aspect-3/4 rounded-card" />
+            <Skeleton key={n} className="aspect-4/5 rounded-card" />
           ))}
         </div>
       )}
