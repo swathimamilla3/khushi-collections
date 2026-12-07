@@ -131,8 +131,11 @@ function Filled({ cart, updating, stale, onRetry, onGone }: FilledProps) {
           </Button>
         </div>
       )}
-      <div className="gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <ul aria-label="Products in your bag" className="space-y-4">
+      <div className="gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <ul
+          aria-label="Products in your bag"
+          className="space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:pr-2"
+        >
           {cart.lines.map((line) => (
             <CartLineCard
               key={line.variantId}

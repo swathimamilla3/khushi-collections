@@ -6,11 +6,12 @@ import { Modal } from '@shared/ui/Dialog';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { IconButton } from '@shared/ui/IconButton';
 import { Price } from '@shared/ui/Price';
+import { SafeImage } from '@shared/ui/SafeImage';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { useQuery } from '@tanstack/react-query';
-import { Heart, Minus, Plus, Star } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Heart, Minus, Plus, ShoppingBag, Star } from 'lucide-react';
+import { type CSSProperties, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { isNotFound, type ProductDetail, productQuery, type Variant } from '../api/products';
 import { Gallery } from '../catalogue/Gallery';
@@ -197,12 +198,57 @@ function Purchase({ product, variant, onSelect }: PurchaseProps) {
         </Button>
       </div>
       <Modal open={addedOpen} onClose={() => setAddedOpen(false)} title="Added to your bag">
-        <p className="wrap-anywhere">{product.name}</p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={() => setAddedOpen(false)}>
+        <div className="relative flex flex-col items-center pt-2 text-center">
+          <div aria-hidden className="pointer-events-none relative mb-3 flex size-14 items-center justify-center">
+            {[
+              { bx: '-54px', by: '-36px', br: '-140deg', color: 'bg-gold' },
+              { bx: '56px', by: '-34px', br: '150deg', color: 'bg-button' },
+              { bx: '-68px', by: '4px', br: '-90deg', color: 'bg-emerald-600' },
+              { bx: '68px', by: '6px', br: '110deg', color: 'bg-rose-600' },
+              { bx: '-44px', by: '42px', br: '-170deg', color: 'bg-button' },
+              { bx: '46px', by: '44px', br: '170deg', color: 'bg-gold' },
+              { bx: '0px', by: '-56px', br: '90deg', color: 'bg-rose-500' },
+              { bx: '-24px', by: '-48px', br: '-60deg', color: 'bg-emerald-500' },
+              { bx: '26px', by: '-48px', br: '60deg', color: 'bg-gold' },
+              { bx: '-28px', by: '46px', br: '-120deg', color: 'bg-rose-500' },
+              { bx: '28px', by: '46px', br: '120deg', color: 'bg-emerald-600' },
+            ].map((p, idx) => (
+              <span
+                key={idx}
+                style={{ '--bx': p.bx, '--by': p.by, '--br': p.br } as CSSProperties}
+                className={cx('blaster-particle absolute top-1/2 left-1/2 h-2 w-2 rounded-xs', p.color)}
+              />
+            ))}
+            <span className="relative flex size-12 items-center justify-center rounded-full border-2 border-gold bg-button text-white shadow-md">
+              <Check aria-hidden className="size-6 stroke-[2.5]" />
+            </span>
+          </div>
+          <p className="text-xs font-semibold tracking-wider text-brown uppercase">Ready in your shopping bag</p>
+        </div>
+        <div className="mt-4 flex items-center gap-3.5 rounded-2xl border border-gold/45 bg-cream p-3">
+          {(variant.image ?? product.images[0]?.url) && (
+            <SafeImage
+              src={variant.image ?? product.images[0]?.url}
+              alt=""
+              className="aspect-3/4 w-16 shrink-0 rounded-xl object-cover object-top shadow-xs"
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="font-heading text-sm font-semibold text-dark wrap-anywhere">{product.name}</p>
+            <p className="mt-0.5 text-xs text-muted">
+              {[variant.colour?.name, variant.size].filter(Boolean).join(' · ')}
+            </p>
+            <div className="mt-1">
+              <Price price={variant.price} mrp={variant.mrp} currency={currency} />
+            </div>
+          </div>
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <Button variant="secondary" onClick={() => setAddedOpen(false)} className="w-full justify-center">
             Continue Shopping
           </Button>
-          <Link to={paths.cart} className={buttonClass()}>
+          <Link to={paths.cart} className={cx(buttonClass('gold'), 'w-full justify-center gap-1.5')}>
+            <ShoppingBag aria-hidden className="size-4" />
             Go to Cart
           </Link>
         </div>
