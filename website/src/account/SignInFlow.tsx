@@ -4,7 +4,7 @@ import { cx } from '@shared/cx';
 import { Button } from '@shared/ui/Button';
 import { Input, Select } from '@shared/ui/Field';
 import { useToast } from '@shared/ui/toast-context';
-import { ArrowRight, Calendar, ChevronRight, Crown, Flower2, Mail, Phone, ShieldCheck, User } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronRight, Flower2, Mail, Phone, ShieldCheck, User } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { type CodeSender, createCodeSender } from './code-sender';
 import { CodeForm } from './CodeForm';
@@ -254,11 +254,7 @@ export function SignInHero({
           <span aria-hidden className="h-px w-5 bg-gold/60" />
         </span>
       </div>
-      <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-gold/70 px-4 py-1.5 text-xs font-semibold tracking-wider text-gold uppercase">
-        <Crown aria-hidden className="size-4" />
-        Member Access
-      </span>
-      <h2 className="mt-4 font-heading text-3xl font-bold">{title}</h2>
+      <h2 className="mt-5 font-heading text-3xl font-bold">{title}</h2>
       <p className="mt-1.5 text-sm text-white/80">{subtitle}</p>
     </div>
   );
