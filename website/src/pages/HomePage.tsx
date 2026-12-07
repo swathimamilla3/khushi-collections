@@ -3,7 +3,8 @@ import { ErrorState } from '@shared/ui/ErrorState';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { StoreName } from '@shared/ui/StoreName';
 import { useQuery } from '@tanstack/react-query';
-import { Gift, Snowflake, Sparkles } from 'lucide-react';
+import { cx } from '@shared/cx';
+import { Gift, Headphones, RotateCcw, ShieldCheck, Snowflake, Sparkles, Truck } from 'lucide-react';
 import { startTransition, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { type HomeData, homeQuery } from '../api/home';
@@ -63,7 +64,13 @@ export function HomePage() {
       {/* The one main heading: shown only when no slide introduces the store. */}
       <Welcome hidden={data.slides.length > 0} />
       {hasGoods && <ChristmasBanner />}
-      {hasGoods && <OfferTicker />}
+      {/* Phones get a compact trust strip; the scrolling offer ticker is desktop-only. */}
+      {hasGoods && <TrustStrip />}
+      {hasGoods && (
+        <div className="max-md:hidden">
+          <OfferTicker />
+        </div>
+      )}
       {data.prices && hasGoods && (
         <SectionBoundary>
           <PriceStrip data={data.prices} />
@@ -107,6 +114,35 @@ function ChristmasBanner() {
           Shop Deals <Sparkles aria-hidden className="size-3.5" />
         </Link>
       </div>
+    </div>
+  );
+}
+
+const TRUST = [
+  { icon: Truck, title: 'Free Shipping', note: 'Above ₹999' },
+  { icon: ShieldCheck, title: 'Secure', note: 'Payments' },
+  { icon: RotateCcw, title: 'Easy', note: 'Returns' },
+  { icon: Headphones, title: '24×7', note: 'Support' },
+] as const;
+
+/** Compact reassurance row shown on phones in place of the scrolling offer ticker. */
+function TrustStrip() {
+  return (
+    <div className="border-b border-line bg-cream/70 md:hidden">
+      <ul className="page-container flex items-stretch py-2.5 text-dark max-sm:px-2">
+        {TRUST.map(({ icon: Icon, title, note }, i) => (
+          <li
+            key={title}
+            className={cx('flex flex-1 items-center justify-center gap-1.5', i > 0 && 'border-l border-line/70')}
+          >
+            <Icon aria-hidden className="size-4 shrink-0 text-button" />
+            <span className="leading-tight">
+              <span className="block text-[11px] font-semibold">{title}</span>
+              <span className="block text-[10px] text-muted">{note}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

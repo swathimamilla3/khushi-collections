@@ -25,7 +25,7 @@ export function Header({ data }: { data: StoreData }) {
 
   return (
     <header className="relative z-20 border-b border-line/80 bg-cream/85 backdrop-blur-xl">
-      <div className="page-container flex min-h-16 items-center py-2 max-sm:px-1 sm:gap-1 lg:gap-8">
+      <div className="page-container flex min-h-14 items-center py-1.5 max-sm:px-1 sm:min-h-16 sm:gap-1 sm:py-2 lg:gap-8">
         <IconButton label="Open menu" onClick={() => setMenuOpen(true)} className="sm:-ml-2 lg:hidden">
           <Menu aria-hidden />
         </IconButton>
