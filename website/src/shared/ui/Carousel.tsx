@@ -1,65 +1,70 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Children, type ReactNode, useEffect, useRef, useState } from 'react';
-import { cx } from '../cx';
-import { IconButton } from './IconButton';
+import { Children, type ReactNode, useEffect, useRef } from 'react';
 
-/** A row that scrolls natively by touch, wheel and arrow keys, with buttons for the mouse. */
+const STEP_MS = 3000;
+
+/** A row that scrolls natively by touch, wheel and keys, and drifts on its own until touched. */
 export function Carousel({ label, children }: { label: string; children: ReactNode }) {
   const track = useRef<HTMLUListElement>(null);
-  const [edges, setEdges] = useState({ start: true, end: false });
 
-  const hasButtons = !(edges.start && edges.end);
-
-  const update = () => {
-    const el = track.current;
-    if (!el) return;
-    setEdges({
-      start: el.scrollLeft <= 1,
-      end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 1,
-    });
-  };
+  // Auto-advance one card at a time, looping back to the start, and stepping aside for the person.
   useEffect(() => {
     const el = track.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const move = (direction: 1 | -1) => {
-    const el = track.current;
-    el?.scrollBy({ left: direction * el.clientWidth * 0.8 });
-  };
+    let hovered = false;
+    let resumeAt = 0;
+    const defer = () => {
+      resumeAt = Date.now() + 5000;
+    };
+    const onEnter = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') hovered = true;
+    };
+    const onLeave = () => {
+      hovered = false;
+    };
+
+    el.addEventListener('pointerenter', onEnter);
+    el.addEventListener('pointerleave', onLeave);
+    el.addEventListener('focusin', onEnter as EventListener);
+    el.addEventListener('focusout', onLeave);
+    el.addEventListener('pointerdown', defer);
+    el.addEventListener('wheel', defer, { passive: true });
+    el.addEventListener('touchstart', defer, { passive: true });
+
+    const timer = window.setInterval(() => {
+      if (hovered || document.hidden || Date.now() < resumeAt) return;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+      const step = el.clientWidth * 0.46;
+      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: 'smooth' });
+    }, STEP_MS);
+
+    return () => {
+      window.clearInterval(timer);
+      el.removeEventListener('pointerenter', onEnter);
+      el.removeEventListener('pointerleave', onLeave);
+      el.removeEventListener('focusin', onEnter as EventListener);
+      el.removeEventListener('focusout', onLeave);
+      el.removeEventListener('pointerdown', defer);
+      el.removeEventListener('wheel', defer);
+      el.removeEventListener('touchstart', defer);
+    };
+  }, []);
 
   return (
     <section aria-label={label}>
       <ul
         ref={track}
-        onScroll={update}
         // A scrollable region must be reachable by keyboard.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         aria-label={label}
-        className={cx(
-          'flex snap-x gap-4 overflow-x-auto scroll-smooth p-2',
-          // Still scrolls by touch, wheel and keys; the buttons show that there is more.
-          hasButtons && 'no-scrollbar',
-        )}
+        className="flex snap-x gap-4 overflow-x-auto scroll-smooth p-2 no-scrollbar"
       >
         {Children.map(children, (child) => (
           <li className="w-[46%] shrink-0 snap-start sm:w-[40%] lg:w-[23%]">{child}</li>
         ))}
       </ul>
-      {hasButtons && (
-        <div className="mt-2 flex justify-end gap-2">
-          <IconButton label="Previous" disabled={edges.start} onClick={() => move(-1)} className="border border-brown bg-white disabled:opacity-40">
-            <ChevronLeft aria-hidden />
-          </IconButton>
-          <IconButton label="Next" disabled={edges.end} onClick={() => move(1)} className="border border-brown bg-white disabled:opacity-40">
-            <ChevronRight aria-hidden />
-          </IconButton>
-        </div>
-      )}
     </section>
   );
 }
