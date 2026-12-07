@@ -4,7 +4,7 @@ import { Skeleton } from '@shared/ui/Skeleton';
 import { StoreName } from '@shared/ui/StoreName';
 import { useQuery } from '@tanstack/react-query';
 import { cx } from '@shared/cx';
-import { ArrowRight, Gift, Headphones, RotateCcw, ShieldCheck, Snowflake, Truck } from 'lucide-react';
+import { ArrowRight, Check, Gift, Headphones, ShieldCheck, Snowflake, Truck } from 'lucide-react';
 import { startTransition, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { type HomeData, homeQuery } from '../api/home';
@@ -98,6 +98,16 @@ export function HomePage() {
 }
 
 function ChristmasBanner() {
+  const [copied, setCopied] = useState(false);
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText('XMAS90');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* Clipboard unavailable (e.g. insecure context); ignore. */
+    }
+  };
   return (
     <div className="relative overflow-hidden border-b border-gold/30 bg-gradient-to-b from-[#7c1738] via-[#6b1430] to-[#4e1024] text-white">
       {/* Warm gold glows in the corners, evoking hanging ornaments. */}
@@ -111,10 +121,15 @@ function ChristmasBanner() {
         </p>
         <p className="text-[13px] text-white/90 sm:text-sm">Up to 90% Off across Sarees, Half Sarees &amp; Dresses</p>
         <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/70 px-3.5 py-1.5 text-[11px] font-semibold tracking-wider text-gold sm:text-xs">
-            <Gift aria-hidden className="size-3.5" />
-            CODE: XMAS90
-          </span>
+          <button
+            type="button"
+            onClick={() => void copyCode()}
+            aria-label={copied ? 'Promo code XMAS90 copied' : 'Copy promo code XMAS90'}
+            className="inline-flex items-center gap-1.5 rounded-full border border-gold/70 px-3.5 py-1.5 text-[11px] font-semibold tracking-wider text-gold transition hover:bg-gold/10 sm:text-xs"
+          >
+            {copied ? <Check aria-hidden className="size-3.5" /> : <Gift aria-hidden className="size-3.5" />}
+            {copied ? 'COPIED!' : 'CODE: XMAS90'}
+          </button>
           <Link
             to="/products?flag=festive"
             className="inline-flex items-center gap-1.5 rounded-full bg-gold px-4 py-1.5 text-[11px] font-bold text-button shadow-sm transition hover:brightness-105 sm:text-xs"
@@ -131,7 +146,6 @@ function ChristmasBanner() {
 const TRUST = [
   { icon: Truck, title: 'Free Shipping', note: 'Above ₹999' },
   { icon: ShieldCheck, title: 'Secure', note: 'Payments' },
-  { icon: RotateCcw, title: 'Easy', note: 'Returns' },
   { icon: Headphones, title: '24×7', note: 'Support' },
 ] as const;
 

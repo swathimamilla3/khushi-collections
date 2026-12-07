@@ -86,8 +86,8 @@ export function PriceStrip({ data }: { data: Present<'prices'> }) {
 
   return (
     <nav aria-label={data.title} className="border-b border-line bg-[#fbf4ea]">
-      <div className="page-container py-5 sm:py-6">
-        <div className="mb-4 flex items-center justify-center gap-2.5 sm:gap-3">
+      <div className="page-container py-3.5 sm:py-5">
+        <div className="mb-3 flex items-center justify-center gap-2.5 sm:gap-3">
           <span aria-hidden className="h-px w-8 bg-gradient-to-r from-transparent to-button/50 sm:w-12" />
           <ArrowRight aria-hidden className="size-4 text-button/60" />
           <h2 className="font-heading text-xl font-bold tracking-tight text-button sm:text-2xl">{data.title}</h2>
