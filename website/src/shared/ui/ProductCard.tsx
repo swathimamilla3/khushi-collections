@@ -19,8 +19,8 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
   return (
     <article className="reveal relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-white shadow-soft">
       <div className="relative aspect-3/4 bg-line">
-        <SafeImage src={product.imageUrl} alt="" priority={priority} sizes="(min-width: 64rem) 25vw, (min-width: 40rem) 50vw, 100vw" className="size-full object-cover" />
-        <div className="absolute top-4 left-4 flex max-w-[80%] flex-wrap gap-1">
+        <SafeImage src={product.imageUrl} alt="" priority={priority} sizes="(min-width: 64rem) 25vw, (min-width: 40rem) 50vw, 100vw" className="size-full object-cover object-top" />
+        <div className="absolute inset-x-3 bottom-3 flex flex-wrap gap-1">
           {!product.inStock && <Badge tone="dark">Out of stock</Badge>}
           {product.badges?.map((badge) => <Badge key={badge}>{badge}</Badge>)}
         </div>

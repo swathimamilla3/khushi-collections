@@ -201,10 +201,10 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
                       src={category.image}
                       alt=""
                       sizes="(min-width: 64rem) 25vw, 50vw"
-                      className={cx('size-full object-cover', imgAnim)}
+                      className={cx('size-full object-cover object-top', imgAnim)}
                     />
                     {category.badge && (
-                    <span className="absolute top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full border border-white/70 bg-white/92 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-dark uppercase shadow-sm backdrop-blur-md sm:top-3 sm:left-3 sm:px-3 sm:py-1 sm:text-[11px]">
+                    <span className="absolute bottom-2.5 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full border border-white/70 bg-white/92 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-dark uppercase shadow-sm backdrop-blur-md sm:bottom-3 sm:left-3 sm:px-3 sm:py-1 sm:text-[11px]">
                       {category.badge}
                     </span>
                   )}
