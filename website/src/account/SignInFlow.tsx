@@ -224,7 +224,15 @@ const HERO_FEATURES = [
 ] as const;
 
 /** The maroon member-access banner shown above the sign-in form on its own page. */
-function SignInHero({ storeName }: { storeName: string }) {
+export function SignInHero({
+  storeName,
+  title = 'Sign in to check out',
+  subtitle = 'Your bag is kept and continues here.',
+}: {
+  storeName: string;
+  title?: string;
+  subtitle?: string;
+}) {
   const parts = storeName.trim().split(/\s+/);
   const first = parts[0] ?? storeName;
   const second = parts.slice(1).join(' ') || 'Collections';
@@ -248,8 +256,8 @@ function SignInHero({ storeName }: { storeName: string }) {
         <Crown aria-hidden className="size-4" />
         Member Access
       </span>
-      <h2 className="mt-4 font-heading text-3xl font-bold">Sign in to check out</h2>
-      <p className="mt-1.5 text-sm text-white/80">Your bag is kept and continues here.</p>
+      <h2 className="mt-4 font-heading text-3xl font-bold">{title}</h2>
+      <p className="mt-1.5 text-sm text-white/80">{subtitle}</p>
       <ul className="mt-5 grid grid-cols-3 divide-x divide-white/15">
         {HERO_FEATURES.map(({ icon: Icon, label }) => (
           <li key={label} className="flex flex-col items-center gap-1.5 px-2">
