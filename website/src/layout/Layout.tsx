@@ -8,6 +8,7 @@ import { SignInProvider } from '../account/SignInProvider';
 import { useFavicon, useStoreData } from '../store-data';
 import { useGuestMerge } from '../store/merge';
 import { useTabSync } from '../store/tabs';
+import { FloatingCart } from './FloatingCart';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { NewsletterPlace } from './newsletter-place';
@@ -50,6 +51,7 @@ export function Layout() {
             )}
           </main>
           <Footer data={data} />
+          <FloatingCart />
           <ScrollRestoration />
         </div>
       </NewsletterPlace>
