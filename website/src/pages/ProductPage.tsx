@@ -17,7 +17,6 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { isNotFound, type ProductDetail, productQuery, type Variant } from '../api/products';
 import { Gallery } from '../catalogue/Gallery';
 import { OptionGroup } from '../catalogue/OptionGroup';
-import { ProductReviews } from '../catalogue/ProductReviews';
 import { ProductRow } from '../catalogue/ProductRow';
 import { chooseColour, chooseSize, colourOptions, pickVariant, sizeOptions } from '../catalogue/variants';
 import { usePageTitle } from '../page-title';
@@ -105,7 +104,6 @@ function ProductView({ product }: { product: ProductDetail }) {
         </div>
       </div>
       <Details product={product} />
-      <ProductReviews slug={product.slug} />
       <ProductRow title="Bestsellers" flag="bestseller" excludeId={product.id} />
       <ProductRow title="Trending" flag="trending" excludeId={product.id} />
     </div>

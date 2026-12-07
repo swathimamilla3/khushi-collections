@@ -14,7 +14,7 @@ import { toCard } from '../catalogue/card';
 import { filtersPath, NO_FILTERS } from '../catalogue/filters';
 import { NewsletterForm } from '../layout/NewsletterForm';
 import { useNewsletterShown } from '../layout/newsletter-place';
-import { categoryPath, paths, searchPath } from '../route-map';
+import { categoryPath, paths } from '../route-map';
 import { useStoreData } from '../store-data';
 import { SmartLink } from './SmartLink';
 
@@ -65,18 +65,6 @@ interface Retry {
 
 const FOUR_TIER_LIMITS = [99_900, 299_900, 499_900, 500_000];
 
-/** Popular quick filters shown beside the price pills to fill the strip. */
-const QUICK_FILTERS: readonly { key: string; label: string; to: string }[] = [
-  { key: 'new', label: 'New Arrivals', to: filtersPath({ ...NO_FILTERS, flags: ['new-arrival'] }) },
-  { key: 'best', label: 'Bestsellers', to: filtersPath({ ...NO_FILTERS, flags: ['bestseller'] }) },
-  { key: 'festive', label: 'Festive Edit', to: filtersPath({ ...NO_FILTERS, flags: ['festive'] }) },
-  { key: 'silk', label: 'Silk Sarees', to: searchPath('Silk Sarees') },
-  { key: 'kanjivaram', label: 'Kanjivaram', to: searchPath('Kanjivaram Silk Sarees') },
-  { key: 'cotton', label: 'Cotton Sarees', to: searchPath('Cotton Sarees') },
-  { key: 'half', label: 'Half Sarees', to: searchPath('Half Sarees') },
-  { key: 'kids', label: 'Kids Wear', to: searchPath('Kids Wear') },
-];
-
 export function PriceStrip({ data }: { data: Present<'prices'> }) {
   const currency = usePublicConfig().data?.currency;
   const isFourTier =
@@ -98,38 +86,20 @@ export function PriceStrip({ data }: { data: Present<'prices'> }) {
 
   return (
     <nav aria-label={data.title} className="border-b border-line bg-white">
-      <div className="page-container flex flex-wrap items-center gap-x-5 gap-y-2 py-3">
-        <div className="flex min-w-0 max-w-full items-center gap-x-3 gap-y-2 max-sm:w-full max-sm:overflow-x-auto max-sm:no-scrollbar">
-          <h2 className="shrink-0 text-xs font-semibold tracking-[0.16em] text-muted uppercase">{data.title}</h2>
-          <ul className="flex shrink-0 gap-2 p-1 sm:flex-wrap">
-            {pills.map((pill) => (
-              <li key={pill.key} className="shrink-0">
-                <Link
-                  to={pill.to}
-                  className="inline-flex min-h-10 items-center rounded-full border border-gold bg-white px-4 text-sm font-medium text-dark transition hover:bg-cream"
-                >
-                  {pill.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <span aria-hidden className="hidden h-6 w-px shrink-0 bg-line lg:block" />
-        <div className="flex min-w-0 max-w-full items-center gap-x-3 gap-y-2 max-sm:w-full max-sm:overflow-x-auto max-sm:no-scrollbar">
-          <h2 className="shrink-0 text-xs font-semibold tracking-[0.16em] text-muted uppercase">Popular</h2>
-          <ul className="flex shrink-0 gap-2 p-1 sm:flex-wrap">
-            {QUICK_FILTERS.map((pill) => (
-              <li key={pill.key} className="shrink-0">
-                <Link
-                  to={pill.to}
-                  className="inline-flex min-h-10 items-center rounded-full border border-line bg-cream/60 px-4 text-sm font-medium text-brown transition hover:border-gold hover:bg-cream"
-                >
-                  {pill.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+      <div className="page-container flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+        <h2 className="text-xs font-semibold tracking-[0.16em] text-muted uppercase">{data.title}</h2>
+        <ul className="flex min-w-0 max-w-full gap-2 overflow-x-auto p-1 max-sm:no-scrollbar sm:flex-wrap">
+          {pills.map((pill) => (
+            <li key={pill.key} className="shrink-0">
+              <Link
+                to={pill.to}
+                className="inline-flex min-h-10 items-center rounded-full border border-gold bg-white px-4 text-sm font-medium text-dark transition hover:bg-cream"
+              >
+                {pill.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </nav>
   );
@@ -389,9 +359,30 @@ export function FounderSection() {
 }
 
 /** Stored pictures and links only: nothing is loaded from a social network. */
+const INSTAGRAM_ICON = 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm5-1.5v.01';
+
+function InstagramGlyph({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <path d={INSTAGRAM_ICON} />
+    </svg>
+  );
+}
+
 export function SocialFeed({ data }: { data: Present<'social'> }) {
   const instagram = useStoreData().social.instagram || INSTAGRAM_URL;
-  const handle = `@${instagram.replace(/\/+$/, '').split('/').pop() || 'khushi_collections'}`;
+  const base = instagram.split(/[?#]/)[0] ?? instagram;
+  const segment = (base.replace(/\/+$/, '').split('/').pop() || '').toLowerCase();
+  const handle = segment && segment !== 'instagram' && !segment.includes('.') ? segment : 'khushi_collections';
   return (
     <Section title={data.title}>
       <a
@@ -400,26 +391,28 @@ export function SocialFeed({ data }: { data: Present<'social'> }) {
         rel="noopener noreferrer"
         className="mb-5 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#8a3ab9] via-[#cd486b] to-[#fbad50] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
       >
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden
-          className="size-4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        >
-          <path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm5-1.5v.01" />
-        </svg>
-        {handle}
+        <InstagramGlyph className="size-4" />@{handle}
         <span className="opacity-90">· Follow on Instagram</span>
       </a>
+      {/* Tiles shaped like Instagram posts: a white frame around a square image. */}
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {data.entries.map((entry, i) => (
           <li key={i}>
-            <SmartLink href={entry.href} className="block aspect-square overflow-hidden rounded-3xl bg-line">
-              <SafeImage src={entry.image.url} alt={entry.image.alt} sizes="(min-width: 64rem) 25vw, 50vw" className="size-full object-cover" />
+            <SmartLink
+              href={entry.href}
+              className="group block overflow-hidden rounded-xl border border-line bg-white p-1.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="relative aspect-square overflow-hidden rounded-lg bg-line">
+                <SafeImage
+                  src={entry.image.url}
+                  alt={entry.image.alt}
+                  sizes="(min-width: 64rem) 16vw, 50vw"
+                  className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition duration-300 group-hover:bg-black/25 group-hover:opacity-100">
+                  <InstagramGlyph className="size-7" />
+                </span>
+              </div>
             </SmartLink>
           </li>
         ))}
