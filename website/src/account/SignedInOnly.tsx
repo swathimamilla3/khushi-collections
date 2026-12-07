@@ -1,7 +1,7 @@
 import { usePublicConfig } from '@shared/api/public-config';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { Skeleton } from '@shared/ui/Skeleton';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { type Customer, useSession } from './session';
 import { SignInFlow, SignInHero } from './SignInFlow';
 
@@ -42,12 +42,19 @@ export function SignedInOnly({ heading, title, message, children }: Props) {
 
 export function AskToSignIn({ heading, title, message }: Omit<Props, 'children'>) {
   const storeName = usePublicConfig().data?.storeName ?? 'Khushi Collections';
+  // While the sign-in screen is up, hide the footer below it so the card stays the focus.
+  useEffect(() => {
+    document.body.classList.add('auth-only');
+    return () => document.body.classList.remove('auth-only');
+  }, []);
   return (
     <div className="page-container py-8 md:py-12">
       <h1 className="sr-only">{heading}</h1>
-      <div className="mx-auto max-w-md space-y-5">
-        <SignInHero storeName={storeName} title={title} subtitle={message} />
-        <SignInFlow onDone={() => undefined} embedded />
+      <div className="mx-auto max-w-md overflow-hidden rounded-3xl border border-gold/40 bg-white shadow-soft">
+        <SignInHero storeName={storeName} title={title} subtitle={message} flush />
+        <div className="p-5 sm:p-6">
+          <SignInFlow onDone={() => undefined} embedded />
+        </div>
       </div>
     </div>
   );

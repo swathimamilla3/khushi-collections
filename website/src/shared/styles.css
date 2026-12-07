@@ -147,6 +147,11 @@
   }
 }
 
+/* On the sign-in screen, keep the focus on the card: hide the footer below it. */
+body.auth-only footer {
+  display: none;
+}
+
 @utility eyebrow {
   font-size: 0.75rem;
   font-weight: 600;

@@ -4,7 +4,7 @@ import { cx } from '@shared/cx';
 import { Button } from '@shared/ui/Button';
 import { Input, Select } from '@shared/ui/Field';
 import { useToast } from '@shared/ui/toast-context';
-import { ArrowRight, Calendar, ChevronRight, Crown, Flower2, Gift, Mail, Package, Phone, ShieldCheck, User, Zap } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronRight, Crown, Flower2, Mail, Phone, ShieldCheck, User } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { type CodeSender, createCodeSender } from './code-sender';
 import { CodeForm } from './CodeForm';
@@ -217,27 +217,29 @@ function PhoneSignIn({
   );
 }
 
-const HERO_FEATURES = [
-  { icon: Zap, label: 'Instant & secure OTP verification' },
-  { icon: Gift, label: 'Exclusive member offers' },
-  { icon: Package, label: 'Track orders & manage wishlist' },
-] as const;
-
 /** The maroon member-access banner shown above the sign-in form on its own page. */
 export function SignInHero({
   storeName,
   title = 'Sign in to check out',
   subtitle = 'Your bag is kept and continues here.',
+  flush = false,
 }: {
   storeName: string;
   title?: string;
   subtitle?: string;
+  /** Drop the standalone rounding and shadow so the banner melds into an outer card. */
+  flush?: boolean;
 }) {
   const parts = storeName.trim().split(/\s+/);
   const first = parts[0] ?? storeName;
   const second = parts.slice(1).join(' ') || 'Collections';
   return (
-    <div className="on-dark relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#5a1226] via-button to-[#3f0d1e] px-5 pt-7 pb-8 text-center text-white shadow-sm">
+    <div
+      className={cx(
+        'on-dark relative overflow-hidden bg-gradient-to-b from-[#5a1226] via-button to-[#3f0d1e] px-5 pt-7 pb-8 text-center text-white',
+        flush ? 'pb-6' : 'rounded-3xl shadow-sm',
+      )}
+    >
       <Flower2 aria-hidden className="pointer-events-none absolute -top-7 -right-7 size-28 rotate-12 text-gold/10" />
       <img
         src="/images/brand-logo.webp"
@@ -258,15 +260,6 @@ export function SignInHero({
       </span>
       <h2 className="mt-4 font-heading text-3xl font-bold">{title}</h2>
       <p className="mt-1.5 text-sm text-white/80">{subtitle}</p>
-      <ul className="mt-5 grid grid-cols-3 divide-x divide-white/15">
-        {HERO_FEATURES.map(({ icon: Icon, label }) => (
-          <li key={label} className="flex flex-col items-center gap-1.5 px-2">
-            <Icon aria-hidden className="size-5 text-gold" />
-            <span className="text-[11px] leading-tight text-white/90">{label}</span>
-          </li>
-        ))}
-      </ul>
-      <Flower2 aria-hidden className="mx-auto mt-5 size-6 text-gold" />
     </div>
   );
 }
