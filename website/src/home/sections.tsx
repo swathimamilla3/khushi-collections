@@ -237,29 +237,51 @@ export function Row({ data, ...retry }: { data: HomeRow } & Retry) {
 
 export function StorySection({ data }: { data: Story }) {
   return (
-    <section className="bg-white">
+    <section className="reveal border-y border-line/70 bg-gradient-to-b from-cream via-white to-cream">
       <div className="page-container py-12 md:py-16">
-        <div className={cx('grid items-center gap-10', data.image !== null && 'md:grid-cols-2')}>
+        <div className={cx('grid items-center gap-8 lg:gap-12', data.image !== null && 'md:grid-cols-2')}>
           {data.image && (
-            <div className="aspect-4/3 overflow-hidden rounded-card bg-line">
-              <SafeImage src={data.image.url} alt={data.image.alt} sizes="(min-width: 64rem) 50vw, 100vw" className="size-full object-cover" />
+            <div className="group rounded-[2rem] border border-gold/55 bg-white p-2 shadow-soft">
+              <div className="aspect-4/3 overflow-hidden rounded-[1.5rem] bg-line">
+                <SafeImage
+                  src={data.image.url}
+                  alt={data.image.alt}
+                  sizes="(min-width: 64rem) 50vw, 100vw"
+                  className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+              </div>
             </div>
           )}
           <div className="min-w-0 wrap-anywhere">
-            {data.title && <h2 className="text-2xl font-semibold md:text-3xl">{data.title}</h2>}
-            {data.text && <p className="mt-4 whitespace-pre-line">{data.text}</p>}
+            <p className="eyebrow inline-flex items-center gap-1.5 rounded-full border border-gold/55 bg-cream px-3 py-1 text-button">
+              <span aria-hidden className="text-gold-deep">✦</span>
+              <span>Artisan Heritage</span>
+            </p>
+            {data.title && (
+              <h2 className="mt-3 font-heading text-2xl font-semibold tracking-tight text-button md:text-3xl lg:text-4xl">
+                {data.title}
+              </h2>
+            )}
+            <div aria-hidden className="mt-3 h-0.5 w-16 rounded-full bg-gradient-to-r from-gold to-transparent" />
+            {data.text && <p className="mt-4 whitespace-pre-line text-base leading-relaxed text-muted">{data.text}</p>}
           </div>
         </div>
         {data.steps.length > 0 && (
-          <ol className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {data.steps.map((step, i) => (
-              <li key={i} className="flex gap-4">
-                <span aria-hidden className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-button font-heading font-semibold text-white">
-                  {i + 1}
+              <li
+                key={i}
+                className="flex gap-4 rounded-2xl border border-gold/35 bg-cream/75 p-5 shadow-xs transition hover:-translate-y-1 hover:border-gold"
+              >
+                <span
+                  aria-hidden
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-gold/60 bg-button font-heading text-sm font-semibold text-white shadow-xs"
+                >
+                  {String(i + 1).padStart(2, '0')}
                 </span>
                 <div className="min-w-0 wrap-anywhere">
-                  <h3 className="font-semibold">{step.title}</h3>
-                  {step.text && <p className="mt-1 text-muted">{step.text}</p>}
+                  <h3 className="font-heading font-semibold text-dark">{step.title}</h3>
+                  {step.text && <p className="mt-1 text-sm leading-relaxed text-muted">{step.text}</p>}
                 </div>
               </li>
             ))}
