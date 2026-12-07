@@ -153,7 +153,7 @@ async function reclaimCoupon(session: ClientSession, order: Order): Promise<void
 }
 
 /** Only what was bought leaves the cart. Something may have been added in another tab while paying. */
-async function emptyCart(session: ClientSession, order: Order): Promise<void> {
+export async function emptyCart(session: ClientSession, order: Order): Promise<void> {
   if (!order.customer) return;
   await CustomerModel.updateOne({ _id: order.customer }, { $inc: { revision: 1 } }, { session });
   const cart = await CartModel.findById(order.customer).session(session).lean();

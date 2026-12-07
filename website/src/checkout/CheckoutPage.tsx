@@ -287,6 +287,9 @@ const loadResultPages = orReload(() => import('../pages/PaymentPages'));
 
 function Pay({ quote, body, options, currency, fresh, reload }: PayProps) {
   const pay = usePayment();
+  const [paymentMethod, setPaymentMethod] = useState<'online' | 'cod'>(() =>
+    options.paymentAvailable ? 'online' : 'cod',
+  );
   const [busy, setBusy] = useState(false);
   // State changes only with the next render, and a second press can come before it.
   const running = useRef(false);
@@ -308,7 +311,12 @@ function Pay({ quote, body, options, currency, fresh, reload }: PayProps) {
       await loadResultPages();
       const started = await apiRequest('/orders', parseStarted, {
         method: 'POST',
-        body: { ...body, quote: quote.id, key: keys.current.key },
+        body: {
+          ...body,
+          quote: quote.id,
+          key: keys.current.key,
+          ...(paymentMethod === 'cod' ? { paymentMethod: 'cod' } : {}),
+        },
       });
       await pay(started);
     } catch (error) {
@@ -351,18 +359,52 @@ function Pay({ quote, body, options, currency, fresh, reload }: PayProps) {
       <div ref={alert} tabIndex={-1} role="alert" className="outline-none">
         {problem && <p className="mt-4 text-danger">{problem.text}</p>}
       </div>
+      <fieldset className="mt-5 space-y-2">
+        <legend className="text-sm font-semibold text-dark">Payment method</legend>
+        <Choice
+          name="paymentMethod"
+          checked={paymentMethod === 'cod'}
+          onChange={() => setPaymentMethod('cod')}
+          title="Cash on Delivery (COD)"
+          after={<span className="text-xs font-semibold text-button">COD</span>}
+        >
+          Pay with cash or UPI when your order arrives.
+        </Choice>
+        <Choice
+          name="paymentMethod"
+          checked={paymentMethod === 'online'}
+          disabled={!options.paymentAvailable}
+          onChange={() => setPaymentMethod('online')}
+          title="Pay Online"
+          after={
+            <span className="text-xs font-semibold text-muted">
+              {options.paymentAvailable ? 'UPI / Card' : 'Unavailable'}
+            </span>
+          }
+        >
+          {options.paymentAvailable
+            ? 'UPI, Credit/Debit Cards & NetBanking.'
+            : 'Payment is unavailable at the moment — choose COD.'}
+        </Choice>
+      </fieldset>
       {blocked ? (
         <p className="mt-4 text-danger">Some products are not available as chosen. Please change your bag.</p>
-      ) : options.paymentAvailable ? (
+      ) : paymentMethod === 'cod' || options.paymentAvailable ? (
         <Button className="mt-6 w-full" loading={busy} aria-disabled={!fresh} onClick={() => void submit()}>
-          Pay {formatMoney(quote.summary.total, currency)}
+          {paymentMethod === 'cod'
+            ? `Place COD Order (${formatMoney(quote.summary.total, currency)})`
+            : `Pay ${formatMoney(quote.summary.total, currency)}`}
         </Button>
       ) : (
         <p role="status" className="mt-4 text-danger">
           Payment is unavailable at the moment. Your bag is kept.
         </p>
       )}
-      <p className="mt-3 text-sm text-muted">Payment is online only. Your order is placed when the payment arrives.</p>
+      <p className="mt-3 text-sm text-muted">
+        {paymentMethod === 'cod'
+          ? 'Your order is confirmed immediately and paid upon delivery.'
+          : 'Your order is placed when the online payment arrives.'}
+      </p>
       <Link to={paths.cart} className={cx('mt-2 flex min-h-11 items-center justify-center underline', (problem?.bag ?? blocked) && 'font-semibold')}>
         Change your bag
       </Link>

@@ -7,7 +7,7 @@ import { AppError, validate } from '../../http/errors.js';
 import { CartModel } from '../cart/cart.model.js';
 import { choicesOf, priced } from '../cart/cart.service.js';
 import { objectId } from '../catalogue/fields.js';
-import { checkCoupon, reserveCoupon } from '../coupons/coupon.service.js';
+import { checkCoupon, commitCoupon, reserveCoupon } from '../coupons/coupon.service.js';
 import { AddressModel } from '../customers/address.js';
 import { changeCustomerData } from '../customers/change.js';
 import type { Customer } from '../customers/customer.model.js';
@@ -18,7 +18,8 @@ import { serviceCities } from '../settings/settings.js';
 import { activeMethod, activeMethods } from '../shipping/shipping.js';
 import { heldBy } from './held.js';
 import { type Order, OrderModel } from './order.model.js';
-import { endReservation, entry, takeStock } from './stock.js';
+import { emptyCart } from './settle.js';
+import { countSales, endReservation, entry, queueEmail, takeStock } from './stock.js';
 
 /** How long stock and coupon are held for an unpaid order. */
 export const HOLD_MS = 30 * MINUTE;
@@ -47,6 +48,7 @@ const quoteInput = z.object({ addressId: objectId, fulfilment: fulfilmentInput }
 const placeInput = quoteInput.extend({
   key: z.uuid(),
   quote: z.string().regex(/^[0-9a-f]{64}$/),
+  paymentMethod: z.enum(['online', 'cod']).default('online'),
 });
 
 const sameCity = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -117,10 +119,13 @@ const busy = () => new AppError(503, 'PAYMENT_BUSY', 'The payment could not be s
  * What is ordered comes from the customer's cart on the server; the quote only proves which total was agreed to.
  */
 export async function placeOrder(config: Config, gateway: PaymentGateway, customer: Customer, input: unknown) {
-  if (gateway.kind === 'none') throw paymentUnavailable();
   const data = validate(placeInput, input);
+  if (data.paymentMethod === 'online' && gateway.kind === 'none') throw paymentUnavailable();
   const known = await OrderModel.findOne({ customer: customer._id, key: data.key }).lean();
-  if (known) return startPayment(gateway, known);
+  if (known) {
+    if (known.paymentMethod === 'cod') return { number: known.number, paymentStatus: known.paymentStatus, payment: null };
+    return startPayment(gateway, known);
+  }
   // Every order holds stock, so they cannot be made without end.
   if (!(await countHit({ key: `orders:${customer._id.toHexString()}`, max: 30, windowMs: HOUR }))) {
     throw new AppError(429, 'RATE_LIMITED', 'Too many attempts. Please try again later');
@@ -133,12 +138,16 @@ export async function placeOrder(config: Config, gateway: PaymentGateway, custom
     if (now.lines.length === 0) throw new AppError(409, 'CART_EMPTY', 'Your bag is empty');
     if (now.id !== data.quote) throw new AppError(409, 'QUOTE_CHANGED', 'Something changed. Please check your order again');
     if (now.lines.some((l) => l.problem !== null)) throw cartChanged();
-    if (now.summary.total < MIN_TOTAL) throw new AppError(409, 'TOTAL_TOO_SMALL', 'The total is too small to be paid online');
+    if (data.paymentMethod === 'online' && now.summary.total < MIN_TOTAL) {
+      throw new AppError(409, 'TOTAL_TOO_SMALL', 'The total is too small to be paid online');
+    }
 
     const open = await OrderModel.find({ customer: customer._id, stock: 'reserved' }).session(session).lean();
-    // The same order again, from another tab or after reloading: the same payment goes on.
-    const same = open.find((o) => o.quote === now.id && canStart(o));
-    if (same) return same;
+    if (data.paymentMethod === 'online') {
+      // The same order again, from another tab or after reloading: the same payment goes on.
+      const same = open.find((o) => o.quote === now.id && canStart(o));
+      if (same) return same;
+    }
     const _id = new Types.ObjectId();
     for (const old of open) await endReservation(session, old, 'replaced', _id);
 
@@ -155,19 +164,35 @@ export async function placeOrder(config: Config, gateway: PaymentGateway, custom
     if (now.applied) {
       await reserveCoupon(session, { order: _id, code: now.applied, subtotal: now.summary.subtotal, buyer: customer });
     }
+    const isCod = data.paymentMethod === 'cod';
     const [created] = await OrderModel.create(
       [{
         _id, number: orderNumber(), customer: customer._id, key: data.key, quote: now.id, lines, quantity: now.quantity,
         summary: now.summary, currency: config.store.currency, coupon: now.applied, fulfilment: now.delivery, address: now.address,
         contact: { name: customer.name, phone: customer.phone, email: customer.email },
-        status: null, paymentStatus: 'pending', stock: 'reserved', expiresAt: new Date(Date.now() + HOLD_MS),
-        history: [entry(null, 'pending')],
+        paymentMethod: data.paymentMethod,
+        status: isCod ? 'new' : null,
+        paymentStatus: 'pending',
+        stock: isCod ? 'sold' : 'reserved',
+        placedAt: isCod ? new Date() : null,
+        expiresAt: new Date(Date.now() + HOLD_MS),
+        history: [entry(isCod ? 'new' : null, 'pending')],
       }],
       { session },
     );
     if (!created) throw new Error('The order was not created');
-    return created.toObject();
+    const saved = created.toObject();
+    if (isCod) {
+      if (now.applied) await commitCoupon(session, _id);
+      await countSales(session, lines, 1);
+      await emptyCart(session, saved);
+      await queueEmail(session, _id, 'placed');
+    }
+    return saved;
   });
+  if (order.paymentMethod === 'cod') {
+    return { number: order.number, paymentStatus: order.paymentStatus, payment: null };
+  }
   return startPayment(gateway, order);
 }
 

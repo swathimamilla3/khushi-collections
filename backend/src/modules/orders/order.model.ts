@@ -63,6 +63,7 @@ export interface Order {
   contact: { name: string; phone: string; email: string };
   /** Null until it is paid: before that it is only an attempt. */
   status: Status | null;
+  paymentMethod: 'online' | 'cod';
   paymentStatus: PaymentStatus;
   stock: 'reserved' | 'sold' | 'released';
   /** Why a reservation ended without payment. */
@@ -120,6 +121,7 @@ const schema = new Schema<Order>(
     address: { recipient: string, phone: string, address: string, city: string, state: string, pin: string },
     contact: { name: string, phone: string, email: string },
     status: { type: String, enum: [...STATUSES, null], default: null },
+    paymentMethod: { type: String, enum: ['online', 'cod'], default: 'online' },
     paymentStatus: { type: String, enum: PAYMENT_STATUSES, required: true },
     stock: { type: String, enum: ['reserved', 'sold', 'released'], required: true },
     closed: { type: String, enum: ['expired', 'replaced', 'account-deleted', null], default: null },
