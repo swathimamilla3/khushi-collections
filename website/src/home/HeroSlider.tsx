@@ -28,6 +28,63 @@ function subscribeVisibility(changed: () => void) {
 const SLIDE_ANIMS = ['fade-over', 'hero-anim-glide', 'hero-anim-rise', 'hero-anim-zoom'] as const;
 const control = 'border border-white/60 bg-footer/90 text-white hover:bg-footer';
 
+// Fixed once at load so the flakes do not re-randomise on every render.
+const SNOWFLAKES = Array.from({ length: 22 }, () => ({
+  left: Math.random() * 100,
+  size: 2 + Math.random() * 5,
+  duration: 7 + Math.random() * 8,
+  delay: -Math.random() * 14,
+  drift: Math.random() * 3 - 1.5,
+  opacity: 0.5 + Math.random() * 0.45,
+}));
+
+/** Subtle falling snow over the hero. Rendered only when motion is allowed. */
+function Snowfall() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-2 overflow-hidden">
+      {SNOWFLAKES.map((flake, i) => (
+        <span
+          key={i}
+          className="snowflake"
+          style={{
+            left: `${flake.left}%`,
+            width: `${flake.size}px`,
+            height: `${flake.size}px`,
+            animationDuration: `${flake.duration}s`,
+            animationDelay: `${flake.delay}s`,
+            ['--snow-drift' as string]: `${flake.drift.toFixed(2)}rem`,
+            ['--snow-opacity' as string]: flake.opacity.toFixed(2),
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+const LIGHT_COLOURS = ['#f3d35a', '#d8403e', '#2f9e52', '#e8e2d0'];
+
+/** A row of twinkling Christmas string lights hung across the top of the hero. */
+function StringLights() {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 top-0 z-2 flex justify-between border-t border-gold/30 px-3 lg:px-8"
+    >
+      {Array.from({ length: 26 }, (_, i) => (
+        <span
+          key={i}
+          className="xmas-light -mt-[3px] size-1.5 rounded-full lg:size-2"
+          style={{
+            background: LIGHT_COLOURS[i % LIGHT_COLOURS.length],
+            color: LIGHT_COLOURS[i % LIGHT_COLOURS.length],
+            animationDelay: `${(i % 6) * 0.22}s`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
   // A slide is asked for (wanted), then shown once its picture is there. The one before stays underneath.
   const [wanted, setWanted] = useState(0);
@@ -152,6 +209,8 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
           <Snowflake className="size-3.5" />
           <span>FESTIVE EDIT</span>
         </div>
+        <StringLights />
+        {!reduced && <Snowfall />}
         {/* All slides share one grid cell, so the tallest decides the height and nothing jumps. */}
         <div className="grid" aria-live={many && !playing ? 'polite' : 'off'}>
           {slides.map((slide, i) => (

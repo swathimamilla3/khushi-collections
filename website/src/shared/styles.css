@@ -293,3 +293,50 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* --- Festive (Christmas) hero decoration: snowfall + string lights --- */
+@utility snowflake {
+  position: absolute;
+  top: 0;
+  display: block;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 30% 30%, #ffffff, rgba(255, 255, 255, 0.6));
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.45);
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes snow-fall {
+  0% {
+    transform: translate3d(0, -3rem, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--snow-opacity, 0.85);
+  }
+  88% {
+    opacity: var(--snow-opacity, 0.85);
+  }
+  100% {
+    transform: translate3d(var(--snow-drift, 1rem), 44rem, 0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@utility xmas-light {
+  animation: xmas-twinkle 2.2s ease-in-out infinite;
+}
+
+@keyframes xmas-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 3px currentColor);
+  }
+  50% {
+    opacity: 0.4;
+    filter: drop-shadow(0 0 1px currentColor);
+  }
+}
