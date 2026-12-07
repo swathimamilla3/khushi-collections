@@ -137,14 +137,14 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
   };
 
   return (
-    <section className="reveal page-container py-8 md:py-12">
-      <div className="mb-6 space-y-3 text-center">
+    <section className="reveal page-container py-5 md:py-10">
+      <div className="mb-4 space-y-2 text-center md:mb-6 md:space-y-3">
         <div className="flex items-center justify-center gap-2.5">
-          <span aria-hidden className="text-base text-gold-deep sm:text-lg">✦✦</span>
-          <h2 className="font-heading text-2xl font-bold tracking-wide text-button uppercase wrap-anywhere md:text-3xl">
+          <span aria-hidden className="text-sm text-gold-deep sm:text-lg">✦✦</span>
+          <h2 className="font-heading text-xl font-bold tracking-wide text-button uppercase wrap-anywhere md:text-3xl">
             {data.title}
           </h2>
-          <span aria-hidden className="text-base text-gold-deep sm:text-lg">✦✦</span>
+          <span aria-hidden className="text-sm text-gold-deep sm:text-lg">✦✦</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
