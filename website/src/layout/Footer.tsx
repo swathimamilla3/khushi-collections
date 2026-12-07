@@ -201,7 +201,7 @@ export function Footer({ data }: { data: StoreData }) {
           {SEO_SECTIONS.map((section) => (
             <section key={section.title}>
               <h3 className="eyebrow mb-2 text-gold/90">{section.title}</h3>
-              <p className="mb-3 max-w-4xl text-xs leading-relaxed text-line/70">{section.blurb}</p>
+              <p className="mb-3 hidden max-w-4xl text-xs leading-relaxed text-line/70 sm:block">{section.blurb}</p>
               <div className="flex flex-wrap gap-2">
                 {section.links.map((link) => (
                   <Link

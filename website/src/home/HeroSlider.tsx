@@ -248,14 +248,14 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
         <div
           key={`loading-${target}-${current}`}
           aria-hidden
-          className="hero-slide-loading pointer-events-none absolute inset-x-0 top-0 z-3 h-1 bg-gold"
+          className="hero-slide-loading pointer-events-none absolute inset-x-0 bottom-0 z-3 h-1 bg-gold"
         />
       )}
       {many && playing && (
         <div
           key={current}
           aria-hidden
-          className="hero-progress-bar pointer-events-none absolute inset-x-0 top-0 z-3 h-1 bg-gold/80"
+          className="hero-progress-bar pointer-events-none absolute inset-x-0 bottom-0 z-3 h-1 bg-gold/80"
         />
       )}
     </section>
