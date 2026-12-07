@@ -2,11 +2,17 @@ import { isRecord } from '@shared/api/client';
 import type { PaymentRequest } from '../api/orders';
 
 /** What the window says. Only the server decides whether something was paid. */
-export type WindowResult = { kind: 'returned'; paymentId: string; signature: string } | { kind: 'closed' };
+export type WindowResult =
+  | { kind: 'returned'; paymentId: string; signature: string }
+  | { kind: 'closed'; reason?: string };
 
 const SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js';
 
-type RazorpayConstructor = new (options: object) => { open: () => void };
+interface RazorpayInstance {
+  open: () => void;
+  on?: (event: string, listener: (payload: unknown) => void) => void;
+}
+type RazorpayConstructor = new (options: object) => RazorpayInstance;
 const loaded = () => (window as { Razorpay?: RazorpayConstructor }).Razorpay;
 
 async function loadRazorpay(): Promise<RazorpayConstructor> {
@@ -31,7 +37,14 @@ async function loadRazorpay(): Promise<RazorpayConstructor> {
 async function openRazorpay(payment: PaymentRequest, storeName: string): Promise<WindowResult> {
   const Razorpay = await loadRazorpay();
   return new Promise((resolve) => {
-    new Razorpay({
+    let settled = false;
+    let failureReason: string | undefined;
+    const finish = (result: WindowResult) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+    const instance = new Razorpay({
       key: payment.keyId,
       amount: payment.amount,
       currency: payment.currency,
@@ -41,11 +54,22 @@ async function openRazorpay(payment: PaymentRequest, storeName: string): Promise
       timeout: Math.max(60, payment.seconds),
       handler: (answer: unknown) => {
         const { razorpay_payment_id: paymentId, razorpay_signature: signature } = isRecord(answer) ? answer : {};
-        if (typeof paymentId === 'string' && typeof signature === 'string') resolve({ kind: 'returned', paymentId, signature });
-        else resolve({ kind: 'closed' });
+        if (typeof paymentId === 'string' && typeof signature === 'string') {
+          finish({ kind: 'returned', paymentId, signature });
+        } else {
+          finish({ kind: 'closed', reason: failureReason });
+        }
       },
-      modal: { ondismiss: () => resolve({ kind: 'closed' }) },
-    }).open();
+      modal: { ondismiss: () => finish({ kind: 'closed', reason: failureReason }) },
+    });
+    instance.on?.('payment.failed', (payload: unknown) => {
+      if (isRecord(payload) && isRecord(payload.error) && typeof payload.error.description === 'string') {
+        failureReason = payload.error.description;
+      } else {
+        failureReason = 'Payment failed';
+      }
+    });
+    instance.open();
   });
 }
 
