@@ -1,8 +1,10 @@
 import { apiRequest } from '@shared/api/client';
+import { cx } from '@shared/cx';
 import { formatMoney } from '@shared/money';
 import { Button, buttonClass } from '@shared/ui/Button';
 import { Input } from '@shared/ui/Field';
 import { useQuery } from '@tanstack/react-query';
+import { ChevronDown } from 'lucide-react';
 import { type FormEvent, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useWindow } from '../account/window-context';
@@ -50,6 +52,7 @@ function CouponForm({ cart, currency }: { cart: Cart; currency?: string }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showCoupons, setShowCoupons] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   // Only a help: without it codes can still be typed.
   const offers = useQuery({
@@ -127,33 +130,46 @@ function CouponForm({ cart, currency }: { cart: Cart; currency?: string }) {
         </Button>
       </form>
       {offers.data && offers.data.length > 0 && (
-        <ul aria-label="Coupons" className="mt-4 space-y-2.5">
-          {offers.data.map((coupon) => (
-            <li
-              key={coupon.code}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-gold/75 bg-cream/75 px-3.5 py-2.5"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md border border-gold/55 bg-white px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-button">
-                    {coupon.code}
-                  </span>
-                  <span className="text-xs font-semibold text-dark wrap-anywhere">{offer(coupon, currency)}</span>
-                </div>
-                {coupon.description && <p className="mt-1 text-xs text-muted wrap-anywhere">{coupon.description}</p>}
-              </div>
-              <Button
-                variant="secondary"
-                aria-disabled={busy}
-                aria-label={`Use ${coupon.code}`}
-                onClick={() => void apply(coupon.code)}
-                className="!min-h-9 shrink-0 !px-3.5 text-xs"
-              >
-                Use
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-3">
+          <button
+            type="button"
+            aria-expanded={showCoupons}
+            onClick={() => setShowCoupons((v) => !v)}
+            className="flex w-full items-center justify-between rounded-xl border border-gold/55 bg-cream/70 px-3.5 py-2 text-xs font-semibold text-button transition hover:bg-cream"
+          >
+            <span>View coupons ({offers.data.length})</span>
+            <ChevronDown aria-hidden className={cx('size-4 transition-transform duration-200', showCoupons && 'rotate-180')} />
+          </button>
+          {showCoupons && (
+            <ul aria-label="Coupons" className="mt-2.5 space-y-2.5">
+              {offers.data.map((coupon) => (
+                <li
+                  key={coupon.code}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-gold/75 bg-cream/75 px-3.5 py-2.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-md border border-gold/55 bg-white px-2 py-0.5 font-mono text-xs font-bold tracking-wider text-button">
+                        {coupon.code}
+                      </span>
+                      <span className="text-xs font-semibold text-dark wrap-anywhere">{offer(coupon, currency)}</span>
+                    </div>
+                    {coupon.description && <p className="mt-1 text-xs text-muted wrap-anywhere">{coupon.description}</p>}
+                  </div>
+                  <Button
+                    variant="secondary"
+                    aria-disabled={busy}
+                    aria-label={`Use ${coupon.code}`}
+                    onClick={() => void apply(coupon.code)}
+                    className="!min-h-9 shrink-0 !px-3.5 text-xs"
+                  >
+                    Use
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </div>
   );
