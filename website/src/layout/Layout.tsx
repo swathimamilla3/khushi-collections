@@ -22,6 +22,26 @@ function useOwnHead() {
   }, [pathname, search]);
 }
 
+/** Discourage casual image saving: block the context menu and dragging on images.
+ *  (Not real protection — anything on screen can still be captured — but it stops the easy right-click → Save.) */
+function useImageGuard() {
+  useEffect(() => {
+    const isImage = (target: EventTarget | null) => target instanceof Element && target.closest('img, picture');
+    const onContextMenu = (event: MouseEvent) => {
+      if (isImage(event.target)) event.preventDefault();
+    };
+    const onDragStart = (event: DragEvent) => {
+      if (isImage(event.target)) event.preventDefault();
+    };
+    document.addEventListener('contextmenu', onContextMenu);
+    document.addEventListener('dragstart', onDragStart);
+    return () => {
+      document.removeEventListener('contextmenu', onContextMenu);
+      document.removeEventListener('dragstart', onDragStart);
+    };
+  }, []);
+}
+
 export function Layout() {
   const data = useStoreData();
   const config = usePublicConfig();
@@ -29,6 +49,7 @@ export function Layout() {
   useOwnHead();
   useTabSync();
   useGuestMerge();
+  useImageGuard();
 
   return (
     <SignInProvider>
