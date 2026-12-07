@@ -187,14 +187,11 @@ describe('checkout', () => {
     expect(await orderOf(number)).toMatchObject({ coupon: 'TEN', summary: { total: 328_500 }, lines: [{ addOns: [{ id: 'fallPico', fee: 10_000 }], quantity: 3, lineTotal: 330_000 }] });
   });
 
-  it('offers Rapido in its cities only', async () => {
+  it('offers Rapido for any address', async () => {
     const p = await product();
     const far = await customer(B, { city: 'Chennai' });
     await addToCart(far, p.variantId);
-    const res = await far.call('post', '/checkout/quote').send({ addressId: far.addressId, fulfilment: { type: 'rapido' } });
-    expect([res.status, code(res)]).toEqual([409, 'CITY_NOT_SERVED']);
-    await saveSettings({ serviceCities: ['chennai '] });
-    await quoteOf(far, { type: 'rapido' });
+    expect((await quoteOf(far, { type: 'rapido' })).summary).toMatchObject({ shipping: 0 });
   });
 
   it('refuses a method that was switched off', async () => {

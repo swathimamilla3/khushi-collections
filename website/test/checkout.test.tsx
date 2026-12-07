@@ -143,14 +143,14 @@ describe('checkout', () => {
     expect(screen.getByText('Shipping', { selector: 'dt' }).nextElementSibling?.textContent).toBe('₹100');
   });
 
-  it('asks again for another address or method; Rapido only in its cities', async () => {
+  it('offers Rapido for any address and keeps it selected when the address changes', async () => {
     open();
     await payButton();
     await userEvent.click(screen.getByRole('radio', { name: 'Delivery By Rapido' }));
     await waitFor(() => expect(called('POST /checkout/quote').at(-1)?.body.fulfilment).toEqual({ type: 'rapido' }));
     await userEvent.click(screen.getByRole('radio', { name: 'Work: Asha' }));
-    await waitFor(() => expect(called('POST /checkout/quote').at(-1)?.body).toEqual({ addressId: 'a2', fulfilment: { type: 'delivery', methodId: 'm1' } }));
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Delivery By Rapido' }).disabled).toBe(true);
+    await waitFor(() => expect(called('POST /checkout/quote').at(-1)?.body).toEqual({ addressId: 'a2', fulfilment: { type: 'rapido' } }));
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Delivery By Rapido' }).disabled).toBe(false);
   });
 
   it('adds an address and uses it', async () => {

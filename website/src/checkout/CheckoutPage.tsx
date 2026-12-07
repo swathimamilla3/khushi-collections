@@ -97,9 +97,6 @@ interface FormProps {
   bag: string;
 }
 
-const served = (cities: readonly string[], city: string) =>
-  cities.some((c) => c.trim().toLowerCase() === city.trim().toLowerCase());
-
 function Form({ customer, addresses, options, bag }: FormProps) {
   const currency = usePublicConfig().data?.currency;
   const [chosenAddress, setAddress] = useState<string | null>(null);
@@ -107,7 +104,6 @@ function Form({ customer, addresses, options, bag }: FormProps) {
   const [editing, setEditing] = useState<Address | 'new' | null>(null);
 
   const address = addresses.find((a) => a.id === chosenAddress) ?? addresses.find((a) => a.isDefault) ?? addresses[0] ?? null;
-  const rapido = address !== null && served(options.serviceCities, address.city);
   const methods = [
     ...options.methods.map((m) => ({
       id: m.id,
@@ -119,11 +115,11 @@ function Form({ customer, addresses, options, bag }: FormProps) {
     {
       id: RAPIDO,
       name: 'Delivery By Rapido',
-      about: `Available in ${options.serviceCities.join(', ')}`,
+      about: 'Fast local delivery to your door',
       cost: 'Free',
-      enabled: rapido,
+      enabled: address !== null,
     },
-  ].filter((m) => m.id !== RAPIDO || options.serviceCities.length > 0);
+  ];
   const usable = methods.filter((m) => m.enabled);
   const method = usable.find((m) => m.id === chosenMethod)?.id ?? usable[0]?.id ?? null;
 
@@ -178,7 +174,7 @@ function Form({ customer, addresses, options, bag }: FormProps) {
                 title={m.name}
                 after={<span>{m.cost}</span>}
               >
-                {m.id === RAPIDO && address && !m.enabled ? `${m.about}. Not for this address.` : m.about}
+                {m.about}
               </Choice>
             ))}
           </div>

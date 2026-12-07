@@ -51,11 +51,8 @@ const placeInput = quoteInput.extend({
   paymentMethod: z.enum(['online', 'cod']).default('online'),
 });
 
-const sameCity = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-
 async function chooseFulfilment(
   input: z.infer<typeof fulfilmentInput>,
-  city: string,
   session: ClientSession | null,
 ): Promise<{ rule: Fulfilment; delivery: Order['fulfilment'] }> {
   if (input.type === 'delivery') {
@@ -63,10 +60,7 @@ async function chooseFulfilment(
     if (!method) throw new AppError(409, 'METHOD_UNAVAILABLE', 'This delivery option is no longer available');
     return { rule: { type: 'delivery', methodCost: method.cost }, delivery: { type: 'delivery', name: method.name, time: method.time } };
   }
-  const cities = await serviceCities(session);
-  if (!cities.some((served) => sameCity(served, city))) {
-    throw new AppError(409, 'CITY_NOT_SERVED', `Delivery By Rapido is available in: ${cities.join(', ')}`);
-  }
+  // Delivery By Rapido is offered everywhere (no city restriction).
   return { rule: { type: 'rapido' }, delivery: { type: 'rapido', name: 'Delivery By Rapido', time: '' } };
 }
 
@@ -77,7 +71,7 @@ async function prepare(customer: Customer, input: z.infer<typeof quoteInput>, se
   const address = {
     recipient: found.recipient, phone: found.phone, address: found.address, city: found.city, state: found.state, pin: found.pin,
   };
-  const { rule, delivery } = await chooseFulfilment(input.fulfilment, address.city, session);
+  const { rule, delivery } = await chooseFulfilment(input.fulfilment, session);
   const cart = await CartModel.findById(customer._id).session(session).lean();
   const code = cart?.coupon ?? null;
   const inSession = session ? { session } : {};
