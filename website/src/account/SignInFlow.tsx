@@ -30,7 +30,7 @@ const genderOptions = [
 ];
 
 /** Number (or Sign-Up details), then 6-digit OTP code, then (if still missing) profile. */
-export function SignInFlow({ onDone }: { onDone: () => void }) {
+export function SignInFlow({ onDone, embedded = false }: { onDone: () => void; embedded?: boolean }) {
   const config = usePublicConfig();
   const session = useSession();
   // Not before both are known, so that a signed-in customer is not asked again.
@@ -53,7 +53,7 @@ export function SignInFlow({ onDone }: { onDone: () => void }) {
   if (config.data.signIn.provider === 'none') {
     return <p>Sign-in is unavailable at the moment. Please try again later.</p>;
   }
-  return <PhoneSignIn config={config.data.signIn} onDone={onDone} />;
+  return <PhoneSignIn config={config.data.signIn} onDone={onDone} embedded={embedded} />;
 }
 
 function SignedIn({ customer, onDone }: { customer: Customer; onDone: () => void }) {
@@ -92,7 +92,15 @@ interface Sent {
   profile: SignupProfile | null;
 }
 
-function PhoneSignIn({ config, onDone }: { config: SignInConfig; onDone: () => void }) {
+function PhoneSignIn({
+  config,
+  onDone,
+  embedded = false,
+}: {
+  config: SignInConfig;
+  onDone: () => void;
+  embedded?: boolean;
+}) {
   const update = useSessionUpdate();
   const toast = useToast();
   const [mode, setMode] = useState<AuthMode>('login');
@@ -129,35 +137,49 @@ function PhoneSignIn({ config, onDone }: { config: SignInConfig; onDone: () => v
 
   return (
     <div className="space-y-5">
-      <div className="on-dark relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1b0d15] via-[#341023] to-button p-4 text-white shadow-sm">
-        <div className="flex items-center gap-3">
-          <img
-            src="/images/brand-logo.webp"
-            alt=""
-            className="size-11 shrink-0 rounded-full border border-gold/60 object-cover"
-          />
-          <div className="min-w-0">
-            <p className="eyebrow flex items-center gap-1.5 text-gold">
-              <Sparkles aria-hidden className="size-3.5" />
-              Member Access
-            </p>
-            <p className="truncate font-heading text-base font-semibold text-white">
-              <StoreName />
-            </p>
+      {!embedded ? (
+        <div className="on-dark relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1b0d15] via-[#341023] to-button p-4 text-white shadow-sm">
+          <div className="flex items-center gap-3">
+            <img
+              src="/images/brand-logo.webp"
+              alt=""
+              className="size-11 shrink-0 rounded-full border border-gold/60 object-cover"
+            />
+            <div className="min-w-0">
+              <p className="eyebrow flex items-center gap-1.5 text-gold">
+                <Sparkles aria-hidden className="size-3.5" />
+                Member Access
+              </p>
+              <p className="truncate font-heading text-base font-semibold text-white">
+                <StoreName />
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 flex items-center gap-2 text-xs text-line/90">
+            <span className={cx('rounded-full px-2.5 py-0.5', !sent ? 'bg-gold font-semibold text-dark' : 'bg-white/15')}>
+              1. {mode === 'signup' ? 'Your details' : 'Mobile number'}
+            </span>
+            <span aria-hidden className="text-gold/70">
+              →
+            </span>
+            <span className={cx('rounded-full px-2.5 py-0.5', sent ? 'bg-gold font-semibold text-dark' : 'bg-white/15')}>
+              2. Verify OTP
+            </span>
           </div>
         </div>
-        <div className="mt-3 flex items-center gap-2 text-xs text-line/90">
-          <span className={cx('rounded-full px-2.5 py-0.5', !sent ? 'bg-gold font-semibold text-dark' : 'bg-white/15')}>
-            1. {mode === 'signup' ? 'Your details' : 'Mobile number'}
-          </span>
-          <span aria-hidden className="text-gold/70">
-            →
-          </span>
-          <span className={cx('rounded-full px-2.5 py-0.5', sent ? 'bg-gold font-semibold text-dark' : 'bg-white/15')}>
-            2. Verify OTP
-          </span>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+          <div className="flex items-center gap-2 text-xs font-medium text-muted">
+            <span className={cx('rounded-full px-2.5 py-1', !sent ? 'bg-button font-semibold text-white' : 'bg-cream text-dark')}>
+              1. {mode === 'signup' ? 'Your details' : 'Mobile number'}
+            </span>
+            <span aria-hidden>→</span>
+            <span className={cx('rounded-full px-2.5 py-1', sent ? 'bg-button font-semibold text-white' : 'bg-cream text-muted')}>
+              2. Verify OTP
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       {!sent && (
         <div role="tablist" aria-label="Account access mode" className="grid grid-cols-2 rounded-full border border-line bg-cream p-1">

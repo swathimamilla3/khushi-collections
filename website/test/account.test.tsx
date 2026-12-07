@@ -68,16 +68,17 @@ function open(path: string, tree = routes) {
   return router;
 }
 const call = (key: string) => calls.find((c) => c.key === key);
-const dialog = () => screen.findByRole('dialog', { name: 'Sign in' });
+const signInRoot = async () => screen.queryByRole('dialog', { name: 'Sign in' }) ?? (await screen.findByRole('main'));
 
 async function enterPhone(number = '98765 43210') {
-  const box = await dialog();
-  await userEvent.type(await within(box).findByLabelText('Mobile number'), number);
-  await userEvent.click(within(box).getByRole('button', { name: 'Send code' }));
+  const scope = await signInRoot();
+  await userEvent.type(await within(scope).findByLabelText('Mobile number'), number);
+  await userEvent.click(within(scope).getByRole('button', { name: 'Send code' }));
 }
 async function enterCode(code = '123456') {
   await userEvent.type(await screen.findByLabelText('Code'), code);
-  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^(Sign in|Delete account)$/ }));
+  const scope = screen.queryByRole('dialog') ?? screen.getByRole('main');
+  await userEvent.click(within(scope).getByRole('button', { name: /^(Sign in|Delete account)$/ }));
 }
 
 describe('signing in (AC4)', () => {
@@ -109,18 +110,20 @@ describe('signing in (AC4)', () => {
     expect(router.state.location.pathname + router.state.location.search).toBe('/some/page?x=1');
   });
 
-  it('does not ask again after the window was closed, but offers a button', async () => {
+  it('renders full-page sign-in on /account without opening a popup', async () => {
     open('/account');
-    await dialog();
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await dialog()).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: 'Login' })).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: 'Sign in' })).toBeNull();
   });
 
   it('closes with Escape and makes the page inert meanwhile', async () => {
-    open('/account');
-    const box = await dialog();
+    function Page() {
+      const { signIn } = useWindow();
+      return <button onClick={signIn}>Open</button>;
+    }
+    open('/some/page', [{ element: <Layout />, children: [{ path: '*', element: <Page /> }] }]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Open' }));
+    const box = await screen.findByRole('dialog', { name: 'Sign in' });
     expect(screen.getByRole('main', { hidden: true }).closest('[inert]')).toBeTruthy();
     fireEvent.keyDown(box, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -162,7 +165,7 @@ describe('signing in (AC4)', () => {
     await enterCode();
     expect(await screen.findByText('The code is wrong or has expired')).toBeTruthy();
     replies['POST /auth/otp/verify'] = refuse(500, 'INTERNAL', 'secret detail');
-    await userEvent.click(within(await dialog()).getByRole('button', { name: 'Sign in' }));
+    await userEvent.click(within(await signInRoot()).getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText(/Something went wrong/)).toBeTruthy();
   });
 
@@ -173,12 +176,12 @@ describe('signing in (AC4)', () => {
     open('/account');
     await enterPhone();
     await enterCode();
-    const box = within(await dialog());
+    const box = within(await signInRoot());
     const name = await box.findByLabelText('Name');
-    await userEvent.click(box.getByRole('button', { name: 'Save' }));
+    await userEvent.click(box.getByRole('button', { name: /^Save( profile)?$/ }));
     expect(box.getByText('Enter your name')).toBeTruthy();
     await userEvent.type(name, ' Asha ');
-    await userEvent.click(box.getByRole('button', { name: 'Save' }));
+    await userEvent.click(box.getByRole('button', { name: /^Save( profile)?$/ }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect((await screen.findByLabelText<HTMLInputElement>('Name')).value).toBe('Asha');
     expect(call('PUT /account/profile')).toMatchObject({
@@ -189,7 +192,7 @@ describe('signing in (AC4)', () => {
   it.each([{ provider: 'none', firebase: null }, undefined])('says when it is unavailable (%j)', async (signIn) => {
     replies['GET /config/public'] = () => Response.json({ storeName: 'S', currency: 'INR', signIn });
     open('/account');
-    expect(await within(await dialog()).findByText(/unavailable/)).toBeTruthy();
+    expect(await within(await signInRoot()).findByText(/unavailable/)).toBeTruthy();
     expect(screen.queryByLabelText('Mobile number')).toBeNull();
   });
 
@@ -227,46 +230,23 @@ describe('the account links of the store (S05-1)', () => {
   const where = (router: ReturnType<typeof open>) => router.state.location.pathname + router.state.location.search;
   const tree = [{ element: <Layout />, children: [{ path: '*', element: <p>Page</p> }] }];
   const icon = () => screen.findByRole('link', { name: 'Account' });
-  /** Known once the link says that it opens a window. */
-  const ready = async () => waitFor(async () => expect((await icon()).getAttribute('aria-haspopup')).toBe('dialog'));
   const openMenu = async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     return within(await screen.findByRole('dialog', { name: 'Menu' })).getByRole('link', { name: 'Account' });
   };
 
-  it('sign in from the header, staying on the page', async () => {
-    replies['POST /auth/otp/verify'] = signedIn();
+  it('navigates to /account from the header link', async () => {
     const router = open('/products?page=2', tree);
-    await ready();
-    await userEvent.click(await icon());
-    await enterPhone();
-    await enterCode();
-    expect(await screen.findByText('Welcome back, Asha.')).toBeTruthy();
-    expect(where(router)).toBe('/products?page=2');
     await userEvent.click(await icon());
     await waitFor(() => expect(where(router)).toBe('/account'));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('change nothing when the window is closed, and get the focus back', async () => {
+  it('closes the phone menu and navigates to /account', async () => {
     const router = open('/products?page=2', tree);
-    await ready();
-    await userEvent.click(await icon());
-    await within(await dialog()).findByLabelText('Mobile number');
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(document.activeElement).toBe(await icon());
-    expect(where(router)).toBe('/products?page=2');
-  });
-
-  it('sign in from the phone menu, which closes and whose button gets the focus back', async () => {
-    const router = open('/products?page=2', tree);
-    await ready();
     await userEvent.click(await openMenu());
-    await within(await dialog()).findByLabelText('Mobile number');
+    await waitFor(() => expect(where(router)).toBe('/account'));
     expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open menu' }));
-    expect(where(router)).toBe('/products?page=2');
   });
 
   it('lead to the account when signed in', async () => {
@@ -338,7 +318,7 @@ describe('account', () => {
     replies['GET /auth/session'] = signedOut;
     replies['GET /account/addresses'] = refuse(401, 'SIGNED_OUT', 'Please sign in');
     await userEvent.click(screen.getByRole('link', { name: 'Addresses' }));
-    expect(await dialog()).toBeTruthy();
+    expect(await signInRoot()).toBeTruthy();
   });
 
   it('deletes the account after a code', async () => {

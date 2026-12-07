@@ -124,7 +124,7 @@ describe('checkout', () => {
   it('asks guests to sign in over the page', async () => {
     replies['GET /auth/session'] = ok({ customer: null, csrfToken: null });
     const router = open();
-    expect(await screen.findByRole('dialog', { name: 'Sign in' })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: 'Login' })).toBeTruthy();
     expect(router.state.location.pathname).toBe('/checkout');
     expect(called('GET /checkout/options')).toEqual([]);
   });

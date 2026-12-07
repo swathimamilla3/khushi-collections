@@ -266,6 +266,7 @@ describe('coupons', () => {
       { code: 'SAVE', description: 'For you', kind: 'percentage', value: 1_050, minOrder: 500_000 },
     ] });
     open();
+    await userEvent.click(await screen.findByRole('button', { name: /View coupons/i }));
     expect(await screen.findByText('10.5% off from ₹5,000')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Use SAVE' }));
     expect(await screen.findByText(/is applied/)).toBeTruthy();

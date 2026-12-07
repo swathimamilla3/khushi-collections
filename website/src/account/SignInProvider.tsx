@@ -19,7 +19,7 @@ export function SignInProvider({ children }: { children: ReactNode }) {
       opener.current ??= document.activeElement;
       setCurrent({ title, content });
     };
-    return { show, close, signIn: () => show('Account', <SignInFlow onDone={close} />) };
+    return { show, close, signIn: () => show('Sign in', <SignInFlow onDone={close} />) };
   }, []);
   return (
     <WindowContext value={windows}>
