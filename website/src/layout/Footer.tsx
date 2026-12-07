@@ -1,14 +1,15 @@
 import { StoreName } from '@shared/ui/StoreName';
-import { CreditCard, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { CreditCard, Mail, MapPin, Phone, ShieldCheck, TrendingUp } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { paths } from '../route-map';
+import { categoryPath, paths, searchPath } from '../route-map';
+import { STORE_EMAIL, STORE_PHONES } from '../store-contact';
 import type { StoreData } from '../store-data';
 import type { NavItem } from './PriorityNav';
 import { NewsletterForm } from './NewsletterForm';
 import { SocialLinks } from './social';
 
-const navigation: readonly NavItem[] = [
+const explore: readonly NavItem[] = [
   { label: 'All Products', href: paths.products },
   { label: 'New Arrivals', href: `${paths.products}?flag=new-arrival` },
   { label: 'Festive Deals', href: `${paths.products}?flag=festive` },
@@ -26,13 +27,183 @@ const service: readonly NavItem[] = [
   { label: 'Privacy & Terms', href: paths.privacy },
 ];
 
+/** Best-offer shortcuts, AJIO-style. */
+const offers: readonly NavItem[] = [
+  { label: 'Up to 90% Off', href: `${paths.products}?flag=festive` },
+  { label: 'Under ₹999', href: `${paths.products}?maxPrice=999` },
+  { label: 'Weekend Sale', href: `${paths.products}?flag=weekend-sale` },
+  { label: 'Bestsellers', href: paths.bestsellers },
+  { label: 'Trending Now', href: `${paths.products}?flag=trending` },
+];
+
+const DEFAULT_SEARCHES = [
+  'Kanjivaram Sarees',
+  'Pattu Sarees',
+  'Banarasi Silk',
+  'Half Sarees',
+  'Georgette Sarees',
+  'Cotton Dresses',
+  'Kids Wear',
+  'Co-ord Sets',
+  'Bridal Sarees',
+  'Party Wear',
+] as const;
+
 const PAYMENT_METHODS = ['UPI', 'Visa', 'Mastercard', 'RuPay', 'NetBanking'] as const;
 
+/** Keyword terms become internal search links; good for discovery and SEO. */
+const term = (label: string): NavItem => ({ label, href: searchPath(label) });
+
+/** AJIO-style SEO link sections — many crawlable internal links grouped by theme. */
+const SEO_SECTIONS: readonly { title: string; links: readonly NavItem[] }[] = [
+  {
+    title: 'Sarees by Fabric',
+    links: [
+      'Kanjivaram Silk Sarees',
+      'Banarasi Silk Sarees',
+      'Georgette Sarees',
+      'Pure Cotton Sarees',
+      'Soft Silk Sarees',
+      'Organza Sarees',
+      'Tissue Sarees',
+      'Dola Silk Sarees',
+    ].map(term),
+  },
+  {
+    title: 'Sarees by Occasion',
+    links: [
+      'Bridal Sarees',
+      'Wedding Sarees',
+      'Party Wear Sarees',
+      'Festive Sarees',
+      'Reception Sarees',
+      'Daily Wear Sarees',
+      'Office Wear Sarees',
+    ].map(term),
+  },
+  {
+    title: 'Sarees by Colour',
+    links: [
+      'Red Sarees',
+      'Maroon Sarees',
+      'Green Sarees',
+      'Royal Blue Sarees',
+      'Pink Sarees',
+      'Mustard Sarees',
+      'Black Sarees',
+      'Gold Sarees',
+    ].map(term),
+  },
+  {
+    title: 'Shop Ethnic Wear',
+    links: [
+      'Half Sarees',
+      'Pattu Sarees',
+      'Lehengas',
+      'Co-ord Sets',
+      'Cotton Dresses',
+      'Party Gowns',
+      'Frocks',
+    ].map(term),
+  },
+  {
+    title: 'Kids Wear',
+    links: [
+      'Kids Pattu Sarees',
+      'Kids Half Sarees',
+      'Kids Frocks',
+      'Kids Lehenga',
+      'Kids Co-ord Sets',
+      'Festive Kids Wear',
+    ].map(term),
+  },
+  {
+    title: 'Silk Weaves',
+    links: [
+      'Kanchipuram Sarees',
+      'Dharmavaram Sarees',
+      'Gadwal Sarees',
+      'Pochampally Sarees',
+      'Mysore Silk Sarees',
+      'Uppada Sarees',
+      'Mangalagiri Sarees',
+    ].map(term),
+  },
+  {
+    title: 'Shop by Price',
+    links: [
+      { label: 'Sarees Under ₹999', href: `${paths.products}?maxPrice=999` },
+      { label: '₹1,000 – ₹2,999', href: `${paths.products}?minPrice=1000&maxPrice=2999` },
+      { label: '₹3,000 – ₹4,999', href: `${paths.products}?minPrice=3000&maxPrice=4999` },
+      { label: '₹5,000 & Above', href: `${paths.products}?minPrice=5000` },
+      { label: 'Budget Sarees', href: `${paths.products}?maxPrice=1999` },
+      { label: 'Premium Silks', href: `${paths.products}?minPrice=5000` },
+    ],
+  },
+  {
+    title: 'Trending Collections',
+    links: [
+      { label: 'New Arrivals', href: `${paths.products}?flag=new-arrival` },
+      { label: 'Bestsellers', href: paths.bestsellers },
+      { label: 'Festive Collection', href: `${paths.products}?flag=festive` },
+      { label: 'Weekend Sale', href: `${paths.products}?flag=weekend-sale` },
+      { label: 'Trending Now', href: `${paths.products}?flag=trending` },
+      { label: 'Christmas Sale', href: `${paths.products}?flag=festive` },
+    ],
+  },
+];
+
 export function Footer({ data }: { data: StoreData }) {
+  const categories = data.categories.slice(0, 8);
+  const searches = data.searchHints.length > 0 ? data.searchHints.slice(0, 12) : DEFAULT_SEARCHES;
   return (
     <footer className="print:hidden on-dark bg-footer text-line">
-      <div className="page-container grid grid-cols-1 gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
+      {/* Popular searches — the wrapped keyword cloud AJIO shows at the top of its footer. */}
+      <div className="border-b border-white/15">
+        <div className="page-container py-6">
+          <h2 className="eyebrow mb-3 flex items-center gap-1.5 text-gold">
+            <TrendingUp aria-hidden className="size-3.5" />
+            Popular Searches
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {searches.map((term) => (
+              <Link
+                key={term}
+                to={searchPath(term)}
+                className="rounded-full border border-white/20 bg-white/5 px-3 py-1 text-xs text-line/90 transition hover:border-gold hover:text-gold"
+              >
+                {term}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* SEO link sections — many crawlable internal links as rounded chips, AJIO-style. */}
+      <div className="border-b border-white/15">
+        <div className="page-container space-y-6 py-10">
+          {SEO_SECTIONS.map((section) => (
+            <section key={section.title}>
+              <h3 className="eyebrow mb-3 text-gold/90">{section.title}</h3>
+              <div className="flex flex-wrap gap-2">
+                {section.links.map((link) => (
+                  <Link
+                    key={link.label}
+                    to={link.href}
+                    className="rounded-full border border-white/20 bg-white/5 px-3 py-1 text-xs text-line/90 transition hover:border-gold hover:text-gold"
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+
+      <div className="page-container grid grid-cols-2 gap-x-6 gap-y-10 py-12 md:grid-cols-3 lg:grid-cols-6">
+        {/* Brand + contact spans two columns on wide screens. */}
+        <div className="col-span-2 md:col-span-3 lg:col-span-2">
           <div className="flex items-center gap-3">
             <img
               src={data.footerLogo}
@@ -46,18 +217,20 @@ export function Footer({ data }: { data: StoreData }) {
             </p>
           </div>
           {data.tagline && <p className="eyebrow mt-2">{data.tagline}</p>}
-          {data.description && <p className="mt-4 text-sm text-line/90">{data.description}</p>}
+          {data.description && <p className="mt-4 max-w-sm text-sm text-line/90">{data.description}</p>}
           <ul className="mt-4 space-y-1.5 text-sm text-line/90">
-            <li className="flex items-center gap-2">
-              <Phone aria-hidden className="size-3.5 shrink-0 text-gold" />
-              <a href="tel:+914023456789" className="hover:text-gold hover:underline">
-                +91 40 2345 6789
-              </a>
-            </li>
+            {STORE_PHONES.map((p) => (
+              <li key={p.tel} className="flex items-center gap-2">
+                <Phone aria-hidden className="size-3.5 shrink-0 text-gold" />
+                <a href={`tel:${p.tel}`} className="hover:text-gold hover:underline">
+                  {p.display}
+                </a>
+              </li>
+            ))}
             <li className="flex items-center gap-2">
               <Mail aria-hidden className="size-3.5 shrink-0 text-gold" />
-              <a href="mailto:support@kushicollections.com" className="hover:text-gold hover:underline">
-                support@kushicollections.com
+              <a href={`mailto:${STORE_EMAIL}`} className="hover:text-gold hover:underline">
+                {STORE_EMAIL}
               </a>
             </li>
             <li className="flex items-center gap-2">
@@ -69,14 +242,40 @@ export function Footer({ data }: { data: StoreData }) {
             <SocialLinks social={data.social} />
           </div>
         </div>
-        <LinkColumn title="Explore" links={navigation} />
-        <LinkColumn title="Customer Service" links={service} />
-        {data.subscribe && (
-          <Column title="Newsletter">
-            <NewsletterForm subscribe={data.subscribe} />
+
+        {categories.length > 0 && (
+          <Column title="Shop Categories">
+            <LinkList
+              links={categories.map((category) => ({ label: category.name, href: categoryPath(category.slug) }))}
+            />
           </Column>
         )}
+        <Column title="Explore">
+          <LinkList links={explore} />
+        </Column>
+        <Column title="Customer Service">
+          <LinkList links={service} />
+        </Column>
+        <Column title="Best Offers">
+          <LinkList links={offers} />
+        </Column>
       </div>
+
+      {/* Newsletter band. */}
+      {data.subscribe && (
+        <div className="border-t border-white/15">
+          <div className="page-container flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="font-heading text-lg font-semibold text-gold">Stay in Touch</h2>
+              <p className="mt-1 text-sm text-line/90">Festive drops, new arrivals and members-only offers.</p>
+            </div>
+            <div className="w-full sm:max-w-sm">
+              <NewsletterForm subscribe={data.subscribe} />
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="border-t border-white/15">
         <div className="page-container flex flex-col items-start justify-between gap-4 py-5 text-sm sm:flex-row sm:items-center">
           <p>
@@ -112,18 +311,16 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function LinkColumn({ title, links }: { title: string; links: readonly NavItem[] }) {
+function LinkList({ links }: { links: readonly NavItem[] }) {
   return (
-    <Column title={title}>
-      <ul>
-        {links.map((link) => (
-          <li key={link.href}>
-            <Link to={link.href} className="inline-block py-1.5 hover:underline">
-              {link.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Column>
+    <ul>
+      {links.map((link) => (
+        <li key={link.href}>
+          <Link to={link.href} className="inline-block py-1.5 text-sm text-line/90 hover:text-gold hover:underline">
+            {link.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

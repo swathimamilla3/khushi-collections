@@ -10,6 +10,7 @@ import { type HomeData, homeQuery } from '../api/home';
 import { ProductRow } from '../catalogue/ProductRow';
 import { HeroSlider } from '../home/HeroSlider';
 import { SectionBoundary } from '../home/SectionBoundary';
+import { CategoryTicker, OfferTicker } from '../home/Tickers';
 import { Categories, PriceStrip, Row, SocialFeed, StorySection, Values } from '../home/sections';
 import { usePageTitle } from '../page-title';
 
@@ -62,6 +63,7 @@ export function HomePage() {
       {/* The one main heading: shown only when no slide introduces the store. */}
       <Welcome hidden={data.slides.length > 0} />
       {hasGoods && <ChristmasBanner />}
+      {hasGoods && <OfferTicker />}
       {data.prices && hasGoods && (
         <SectionBoundary>
           <PriceStrip data={data.prices} />
@@ -70,6 +72,11 @@ export function HomePage() {
       {data.slides.length > 0 && (
         <SectionBoundary>
           <HeroSlider slides={data.slides} />
+        </SectionBoundary>
+      )}
+      {data.categories && data.categories.items.length > 0 && (
+        <SectionBoundary>
+          <CategoryTicker items={data.categories.items} />
         </SectionBoundary>
       )}
       {data.categories && (

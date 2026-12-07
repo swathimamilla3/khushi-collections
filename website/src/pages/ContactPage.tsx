@@ -7,6 +7,7 @@ import { type FormEvent, useState } from 'react';
 import { submitSupportTicket } from '../api/content';
 import { usePageTitle } from '../page-title';
 import { paths } from '../route-map';
+import { STORE_EMAIL, STORE_PHONES } from '../store-contact';
 import { useStoreSettings } from '../store-data';
 
 interface FieldErrors {
@@ -196,10 +197,8 @@ export function ContactPage() {
 /** Shows store contact details, falling back to default phone/city when omitted. */
 function ContactDetails() {
   const contact = useStoreSettings().data?.contact;
-  const email = contact?.email || 'support@kushicollections.com';
-  const phone = contact?.phone || '+91 40 2345 6789';
+  const email = contact?.email || STORE_EMAIL;
   const address = contact?.address || 'Hyderabad, Telangana, India';
-  const callable = phone.replace(/[^+0-9]/g, '');
   return (
     <dl className="grid gap-4 rounded-card border border-line bg-white p-6 sm:grid-cols-2">
       <div>
@@ -212,10 +211,12 @@ function ContactDetails() {
       </div>
       <div>
         <dt className="text-sm text-muted">Phone</dt>
-        <dd className="wrap-anywhere">
-          <a href={`tel:${callable}`} className="inline-block py-1 font-medium underline">
-            {phone}
-          </a>
+        <dd className="flex flex-col wrap-anywhere">
+          {STORE_PHONES.map((p) => (
+            <a key={p.tel} href={`tel:${p.tel}`} className="inline-block py-1 font-medium underline">
+              {p.display}
+            </a>
+          ))}
         </dd>
       </div>
       <div className="sm:col-span-2">
