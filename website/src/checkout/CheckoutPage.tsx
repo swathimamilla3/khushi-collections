@@ -287,9 +287,8 @@ const loadResultPages = orReload(() => import('../pages/PaymentPages'));
 
 function Pay({ quote, body, options, currency, fresh, reload }: PayProps) {
   const pay = usePayment();
-  const [paymentMethod, setPaymentMethod] = useState<'online' | 'cod'>(() =>
-    options.paymentAvailable ? 'online' : 'cod',
-  );
+  // Cash on Delivery is currently disabled: online is the only payment method.
+  const [paymentMethod, setPaymentMethod] = useState<'online' | 'cod'>('online');
   const [busy, setBusy] = useState(false);
   // State changes only with the next render, and a second press can come before it.
   const running = useRef(false);
@@ -363,15 +362,6 @@ function Pay({ quote, body, options, currency, fresh, reload }: PayProps) {
         <legend className="text-sm font-semibold text-dark">Payment method</legend>
         <Choice
           name="paymentMethod"
-          checked={paymentMethod === 'cod'}
-          onChange={() => setPaymentMethod('cod')}
-          title="Cash on Delivery (COD)"
-          after={<span className="text-xs font-semibold text-button">COD</span>}
-        >
-          Pay with cash or UPI when your order arrives.
-        </Choice>
-        <Choice
-          name="paymentMethod"
           checked={paymentMethod === 'online'}
           disabled={!options.paymentAvailable}
           onChange={() => setPaymentMethod('online')}
@@ -384,7 +374,7 @@ function Pay({ quote, body, options, currency, fresh, reload }: PayProps) {
         >
           {options.paymentAvailable
             ? 'UPI, Credit/Debit Cards & NetBanking.'
-            : 'Payment is unavailable at the moment — choose COD.'}
+            : 'Online payment is temporarily disabled. Please try again later.'}
         </Choice>
       </fieldset>
       {blocked ? (
