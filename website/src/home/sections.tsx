@@ -159,7 +159,7 @@ export function PriceStrip({ data }: { data: Present<'prices'> }) {
               <Link
                 to={pill.to}
                 className={cx(
-                  'inline-flex min-h-11 items-center gap-2 rounded-full border bg-white px-5 text-sm font-semibold whitespace-nowrap transition',
+                  'inline-flex min-h-9 items-center gap-2 rounded-full border bg-white px-4 text-[13px] font-semibold whitespace-nowrap transition sm:min-h-11 sm:px-5 sm:text-sm',
                   i === 0 ? 'border-button text-button shadow-sm' : 'border-line text-dark hover:border-gold hover:text-button',
                 )}
               >
