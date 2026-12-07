@@ -17,9 +17,15 @@ export interface ProductCardData {
 
 export function ProductCard({ product, priority = false }: { product: ProductCardData; priority?: boolean }) {
   return (
-    <article className="reveal relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-white shadow-soft">
-      <div className="relative aspect-3/4 bg-line">
-        <SafeImage src={product.imageUrl} alt="" priority={priority} sizes="(min-width: 64rem) 25vw, (min-width: 40rem) 50vw, 100vw" className="size-full object-cover object-top" />
+    <article className="group reveal relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-gold/70 hover:shadow-xl">
+      <div className="relative aspect-3/4 overflow-hidden bg-line">
+        <SafeImage
+          src={product.imageUrl}
+          alt=""
+          priority={priority}
+          sizes="(min-width: 64rem) 25vw, (min-width: 40rem) 50vw, 100vw"
+          className="size-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+        />
         <div className="absolute inset-x-3 bottom-3 flex flex-wrap gap-1">
           {!product.inStock && <Badge tone="dark">Out of stock</Badge>}
           {product.badges?.map((badge) => <Badge key={badge}>{badge}</Badge>)}
