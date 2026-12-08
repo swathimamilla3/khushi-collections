@@ -274,7 +274,7 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
                       {item.parentName ? ` · Parent: ${item.parentName}` : ''}
                     </p>
                     <p className="text-xs text-muted">
-                      Order: {item.order} · {item.childCount} sub · {item.productCount} products
+                      Sort: {item.order} · {item.childCount} sub · {item.productCount} products
                     </p>
                   </div>
                 </div>
@@ -302,7 +302,7 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
                 <tr>
                   <th className="px-4 py-3">Category</th>
                   {info.parentLevel && <th className="px-4 py-3">{info.parentLabel}</th>}
-                  <th className="px-4 py-3">Order</th>
+                  <th className="px-4 py-3">Sort</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">In use</th>
                   <th className="px-4 py-3 text-right">Actions</th>
