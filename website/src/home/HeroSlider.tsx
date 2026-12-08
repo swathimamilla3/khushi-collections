@@ -162,10 +162,10 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
             ) : (
               <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-[#f6ecd9] via-[#efdfc6] to-[#e7d4b6]" />
             )}
-            {/* Warm ivory scrim on the left so the burgundy headline stays readable; model shows through on the right. */}
+            {/* Warm ivory scrim on the left so the burgundy headline stays readable; it clears well before the model on the right. */}
             <div
               aria-hidden
-              className="absolute inset-0 bg-gradient-to-r from-[#f4e7d2] from-50% via-[#f4e7d2]/85 via-70% to-transparent sm:from-45% sm:via-[#f4e7d2]/75 sm:via-62%"
+              className="absolute inset-0 bg-gradient-to-r from-[#f4e7d2] from-50% via-[#f4e7d2]/85 via-70% to-transparent sm:from-42% sm:via-[#f4e7d2]/50 sm:via-54% sm:to-[66%]"
             />
             {/* Text overlay, aligned to the site's content width. */}
             <div className="page-container relative flex h-full flex-col justify-center pb-10 sm:pb-0">
