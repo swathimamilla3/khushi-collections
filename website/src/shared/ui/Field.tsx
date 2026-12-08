@@ -10,6 +10,9 @@ interface FieldProps {
   error?: string;
   leading?: ReactNode;
   leadingPadding?: string;
+  /** An interactive adornment at the right edge (e.g. a show/hide password button). Input only. */
+  trailing?: ReactNode;
+  trailingPadding?: string;
 }
 
 function FieldFrame({ id, label, hint, error, children }: FieldProps & { id: string; children: ReactNode }) {
@@ -42,6 +45,8 @@ export function Input({
   error,
   leading,
   leadingPadding = 'pl-11',
+  trailing,
+  trailingPadding = 'pr-12',
   className,
   ...rest
 }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
@@ -52,17 +57,20 @@ export function Input({
       id={id}
       aria-invalid={error ? true : undefined}
       aria-describedby={describedBy(id, { hint, error })}
-      className={cx(control, 'rounded-full', leading ? leadingPadding : undefined, className)}
+      className={cx(control, 'rounded-full', leading ? leadingPadding : undefined, trailing ? trailingPadding : undefined, className)}
     />
   );
   return (
     <FieldFrame id={id} label={label} hint={hint} error={error}>
-      {leading ? (
+      {leading || trailing ? (
         <div className="relative flex items-center">
-          <span aria-hidden className="pointer-events-none absolute left-4 flex items-center gap-1.5 text-muted">
-            {leading}
-          </span>
+          {leading && (
+            <span aria-hidden className="pointer-events-none absolute left-4 flex items-center gap-1.5 text-muted">
+              {leading}
+            </span>
+          )}
           {field}
+          {trailing && <span className="absolute right-2 flex items-center">{trailing}</span>}
         </div>
       ) : (
         field
