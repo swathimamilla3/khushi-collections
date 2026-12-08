@@ -319,6 +319,7 @@ export function BlogsContentPage() {
         <table className="min-w-full divide-y divide-admin-line text-left text-sm">
           <thead className="bg-admin-page text-xs uppercase text-muted">
             <tr>
+              <th className="px-4 py-3 text-right font-medium">#</th>
               <th className="px-4 py-3 font-medium">Title</th>
               <th className="px-4 py-3 font-medium">Author</th>
               <th className="px-4 py-3 font-medium">Status</th>
@@ -329,19 +330,20 @@ export function BlogsContentPage() {
           <tbody className="divide-y divide-admin-line">
             {loading ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-muted">
+                <td colSpan={6} className="px-4 py-8 text-center text-muted">
                   Loading blog posts…
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-muted">
+                <td colSpan={6} className="px-4 py-8 text-center text-muted">
                   No blog posts found. Click &ldquo;New Post&rdquo; to publish your first article.
                 </td>
               </tr>
             ) : (
-              items.map((post) => (
+              items.map((post, i) => (
                 <tr key={post.id} className="hover:bg-admin-page/50">
+                  <td className="px-4 py-3 text-right text-muted tabular-nums">{(page - 1) * 20 + i + 1}</td>
                   <td className="px-4 py-3">
                     <div className="font-medium text-dark">{post.title}</div>
                     <div className="font-mono text-xs text-muted">/{post.slug}</div>

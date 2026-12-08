@@ -308,9 +308,12 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
         <>
           <PageSummary page={safePage} pageCount={pageCount} shown={pageItems.length} total={filtered.length} unit="categories" />
           <div className="space-y-3 lg:hidden">
-            {pageItems.map((item) => (
+            {pageItems.map((item, i) => (
               <article key={item.id} className="space-y-3 rounded-2xl border border-admin-line bg-white p-4">
                 <div className="flex items-start gap-3">
+                  <span className="shrink-0 pt-1 text-xs font-semibold text-muted tabular-nums">
+                    {(safePage - 1) * PER_PAGE + i + 1}.
+                  </span>
                   <SafeImage
                     src={item.image}
                     alt={item.name}
@@ -352,6 +355,7 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
             <table className="w-full border-collapse text-left text-sm">
               <thead className="border-b border-admin-line bg-admin-page/60 text-xs uppercase tracking-wider text-muted">
                 <tr>
+                  <th className="px-4 py-3 text-right">#</th>
                   <th className="px-4 py-3">Category</th>
                   {info.parentLevel && <th className="px-4 py-3">{info.parentLabel}</th>}
                   <th className="px-4 py-3">Sort</th>
@@ -361,8 +365,9 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-admin-line">
-                {pageItems.map((item) => (
+                {pageItems.map((item, i) => (
                   <tr key={item.id}>
+                    <td className="px-4 py-3 text-right text-muted tabular-nums">{(safePage - 1) * PER_PAGE + i + 1}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <SafeImage

@@ -259,6 +259,7 @@ export function FaqsContentPage() {
         <table className="min-w-full divide-y divide-admin-line text-left text-sm">
           <thead className="bg-admin-page text-xs uppercase text-muted">
             <tr>
+              <th className="px-4 py-3 text-right font-medium">#</th>
               <th className="px-4 py-3 font-medium">Category</th>
               <th className="px-4 py-3 font-medium">Question</th>
               <th className="px-4 py-3 font-medium">Order</th>
@@ -269,19 +270,20 @@ export function FaqsContentPage() {
           <tbody className="divide-y divide-admin-line">
             {loading ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-muted">
+                <td colSpan={6} className="px-4 py-8 text-center text-muted">
                   Loading FAQs…
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-muted">
+                <td colSpan={6} className="px-4 py-8 text-center text-muted">
                   No FAQs found. Click &ldquo;New FAQ&rdquo; to add one.
                 </td>
               </tr>
             ) : (
-              items.map((faq) => (
+              items.map((faq, i) => (
                 <tr key={faq.id} className="hover:bg-admin-page/50">
+                  <td className="px-4 py-3 text-right text-muted tabular-nums">{i + 1}</td>
                   <td className="px-4 py-3 text-muted">{faq.category}</td>
                   <td className="px-4 py-3 font-medium text-dark">{faq.question}</td>
                   <td className="px-4 py-3 text-muted">{faq.order}</td>

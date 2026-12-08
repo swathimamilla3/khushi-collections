@@ -238,10 +238,13 @@ export function AttributesPage() {
         <div className="space-y-4">
           <PageSummary page={safePage} pageCount={pageCount} shown={pageItems.length} total={sorted.length} unit="attributes" />
           <div className="grid gap-4 md:grid-cols-2">
-          {pageItems.map((item) => (
+          {pageItems.map((item, i) => (
             <article key={item.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-admin-line bg-white p-4">
               <div className="space-y-2">
-                <h2 className="text-lg font-semibold">{item.name}</h2>
+                <h2 className="text-lg font-semibold">
+                  <span className="mr-1.5 text-sm font-semibold text-muted tabular-nums">{(safePage - 1) * PER_PAGE + i + 1}.</span>
+                  {item.name}
+                </h2>
                 {item.values.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
                     {item.values.map((val) => (

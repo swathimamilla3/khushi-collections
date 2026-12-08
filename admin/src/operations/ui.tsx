@@ -15,6 +15,9 @@ import { METHOD_LABELS, type Page, parsePage, PAYMENT_LABELS, type PaymentMethod
 
 export const useIsSuperAdmin = () => useAdminSession().data?.admin?.role === 'super-admin';
 
+/** The server's page size for admin lists, used to number rows across pages. */
+export const LIST_PAGE_SIZE = 20;
+
 export const Card = ({ className, children }: { className?: string; children: ReactNode }) => (
   <div className={cx('rounded-3xl border border-admin-line bg-white p-5', className)}>{children}</div>
 );
@@ -72,7 +75,21 @@ export interface Column<T> {
   right?: boolean;
 }
 
-export function Table<T>({ label, columns, rows, keyOf }: { label: string; columns: readonly Column<T>[]; rows: readonly T[]; keyOf: (row: T) => string }) {
+export function Table<T>({
+  label,
+  columns,
+  rows,
+  keyOf,
+  startIndex,
+}: {
+  label: string;
+  columns: readonly Column<T>[];
+  rows: readonly T[];
+  keyOf: (row: T) => string;
+  /** When given, a leading serial-number column counts from startIndex + 1 (so paging continues the count). */
+  startIndex?: number;
+}) {
+  const numbered = startIndex !== undefined;
   return (
     // Wide tables scroll by themselves, never the page. Relative keeps what is hidden visually inside.
     // Focusable, so that the keyboard can scroll it.
@@ -81,6 +98,7 @@ export function Table<T>({ label, columns, rows, keyOf }: { label: string; colum
       <table aria-label={label} className="w-full min-w-max text-left text-sm">
         <thead className="border-b border-admin-line bg-admin-page">
           <tr>
+            {numbered && <th scope="col" className="px-4 py-3 font-semibold text-right">#</th>}
             {columns.map((c) => (
               <th key={c.head} scope="col" className={cx('px-4 py-3 font-semibold', c.right && 'text-right')}>
                 {c.head}
@@ -89,8 +107,9 @@ export function Table<T>({ label, columns, rows, keyOf }: { label: string; colum
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {rows.map((row, i) => (
             <tr key={keyOf(row)} className="border-b border-admin-line last:border-0">
+              {numbered && <td className="px-4 py-2 text-right text-muted tabular-nums">{startIndex + i + 1}</td>}
               {columns.map((c) => (
                 <td key={c.head} className={cx('max-w-72 px-4 py-2 wrap-anywhere', c.right && 'text-right whitespace-nowrap')}>
                   {c.cell(row)}
@@ -219,7 +238,7 @@ export function ListPage<T>({ title, what, path, fixed = NO_FILTERS, parse, colu
             {data.total === 1 ? '1 entry' : `${data.total.toLocaleString('en-IN')} entries`}
           </p>
           {data.items.length > 0 ? (
-            <Table label={title} columns={columns} rows={data.items} keyOf={keyOf} />
+            <Table label={title} columns={columns} rows={data.items} keyOf={keyOf} startIndex={(data.page - 1) * LIST_PAGE_SIZE} />
           ) : (
             <EmptyState title={`No ${what}`} message="Nothing matches what you chose." />
           )}

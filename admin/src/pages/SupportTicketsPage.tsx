@@ -145,10 +145,11 @@ export function SupportTicketsPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {query.data.items.map((ticket) => (
+          {query.data.items.map((ticket, i) => (
             <article key={ticket.id} className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-admin-line bg-white p-4">
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-muted tabular-nums">{(query.data.page - 1) * 20 + i + 1}.</span>
                   <span className="text-xs font-semibold text-muted">{ticket.ticketNumber}</span>
                   <Badge tone={STATUS_TONE[ticket.status]}>{ticket.status}</Badge>
                 </div>

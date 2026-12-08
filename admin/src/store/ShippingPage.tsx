@@ -128,7 +128,7 @@ function Methods() {
           list.data.length === 0 ? (
             <EmptyState title="No shipping methods" message="Without one, customers can only order with Delivery By Rapido." />
           ) : shown.length > 0 ? (
-            <Table label="Shipping methods" columns={columns} rows={shown} keyOf={(m) => m.id} />
+            <Table label="Shipping methods" columns={columns} rows={shown} keyOf={(m) => m.id} startIndex={0} />
           ) : (
             <EmptyState title="No shipping methods" message="None match this status filter." />
           )

@@ -348,9 +348,12 @@ export function ProductsPage() {
 
           {/* Mobile card list (360px & 768px) */}
           <div className="space-y-3 lg:hidden">
-            {productsQuery.data.items.map((item) => (
+            {productsQuery.data.items.map((item, i) => (
               <article key={item.id} className="space-y-3 rounded-2xl border border-admin-line bg-white p-4">
                 <div className="flex items-start gap-3">
+                  <span className="shrink-0 pt-1 text-xs font-semibold text-muted tabular-nums">
+                    {(productsQuery.data.page - 1) * 20 + i + 1}.
+                  </span>
                   <SafeImage
                     src={item.image?.url}
                     alt={item.image?.alt || item.name}
@@ -411,6 +414,7 @@ export function ProductsPage() {
             <table className="w-full border-collapse text-left text-sm">
               <thead className="border-b border-admin-line bg-admin-page/60 text-xs uppercase tracking-wider text-muted">
                 <tr>
+                  <th className="px-4 py-3 text-right">#</th>
                   <th className="px-4 py-3">Product</th>
                   <th className="px-4 py-3">Category</th>
                   <th className="px-4 py-3">Status</th>
@@ -420,8 +424,9 @@ export function ProductsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-admin-line">
-                {productsQuery.data.items.map((item) => (
+                {productsQuery.data.items.map((item, i) => (
                   <tr key={item.id} className="hover:bg-admin-page/30">
+                    <td className="px-4 py-3 text-right text-muted tabular-nums">{(productsQuery.data.page - 1) * 20 + i + 1}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <SafeImage

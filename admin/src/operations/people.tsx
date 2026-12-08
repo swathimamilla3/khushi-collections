@@ -208,7 +208,7 @@ function Administrators() {
       <Invite />
       <div className="mt-5">
         {list.data ? (
-          <Table label="Administrators" columns={administratorColumns} rows={list.data} keyOf={(a) => a.id} />
+          <Table label="Administrators" columns={administratorColumns} rows={list.data} keyOf={(a) => a.id} startIndex={0} />
         ) : list.isError ? (
           <Failed error={list.error} retry={() => void list.refetch()} />
         ) : (

@@ -182,11 +182,14 @@ export function ReviewsPage() {
             total={query.data.total}
             unit="reviews"
           />
-          {query.data.items.map((item) => (
+          {query.data.items.map((item, i) => (
             <article key={item.id} className="space-y-3 rounded-2xl border border-admin-line bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="font-semibold">{item.productName}</p>
+                  <p className="font-semibold">
+                    <span className="mr-1.5 text-sm font-semibold text-muted tabular-nums">{(query.data.page - 1) * 20 + i + 1}.</span>
+                    {item.productName}
+                  </p>
                   <p className="text-xs text-muted">
                     {item.authorName} · {item.rating}/5 · {new Date(item.createdAt).toLocaleDateString('en-IN')}
                   </p>

@@ -106,7 +106,7 @@ describe('lists', () => {
     replies['GET /admin/orders?q=Asha+Rao&status=packed'] = ok(page([row], { total: 45, pageCount: 3 }));
     const router = open('/orders');
     const table = await screen.findByRole('table', { name: 'Orders' });
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Order', 'Customer', 'Phone', 'Date', 'Total', 'Paid', 'Payment', 'Method', 'Status']);
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['#', 'Order', 'Customer', 'Phone', 'Date', 'Total', 'Paid', 'Payment', 'Method', 'Status']);
     expect(within(table).getByText(/3 Dec 2026, 12:30/)).toBeTruthy();
     expect(within(table).getByText('₹1,050')).toBeTruthy();
     await userEvent.type(screen.getByLabelText('Order number, phone or name'), ' Asha Rao ');
