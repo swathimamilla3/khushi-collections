@@ -401,7 +401,7 @@ export function StorySection({ data }: { data: Story }) {
 const FOUNDER = {
   eyebrow: 'Meet the Founder',
   heading: 'The Heart Behind Khushi Collections',
-  image: '' as string,
+  image: '/images/founder.jpeg' as string,
   paragraphs: [
     'Khushi Collections grew from a lifelong love for the handwoven sarees of South India — the quiet rhythm of the pit-loom, the shimmer of real zari, and the stories each drape carries from one generation to the next.',
     'What began as a personal pursuit of the perfect saree is now a promise: to bring you authentic weaves, fair prices and festive-ready style, while supporting the artisan families who make every piece possible.',
