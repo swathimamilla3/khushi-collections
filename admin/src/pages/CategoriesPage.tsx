@@ -202,7 +202,6 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">{info.title}</h1>
-          <p className="text-sm text-muted">Create, organise and manage {info.title.toLowerCase()}.</p>
         </div>
         <Button onClick={openCreate}>Add category</Button>
       </div>

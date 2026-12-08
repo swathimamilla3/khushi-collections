@@ -151,7 +151,6 @@ export function AttributesPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Attributes</h1>
-          <p className="text-sm text-muted">Reusable colours, sizes and other option sets for variants.</p>
         </div>
         <Button onClick={openCreate}>Add attribute</Button>
       </div>

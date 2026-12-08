@@ -189,7 +189,6 @@ export function ProductsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Products</h1>
-          <p className="text-sm text-muted">Manage store products, variants, pricing and stock.</p>
         </div>
         <Link to="/products/new" className={buttonClass('primary')}>
           Add product

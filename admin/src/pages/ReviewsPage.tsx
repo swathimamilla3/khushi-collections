@@ -102,7 +102,6 @@ export function ReviewsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Reviews Moderation</h1>
-        <p className="text-sm text-muted">Approve, reject, or remove verified-purchase customer reviews.</p>
       </div>
 
       <form onSubmit={applySearch} className="flex flex-wrap items-end gap-4 rounded-2xl border border-admin-line bg-white p-4">
