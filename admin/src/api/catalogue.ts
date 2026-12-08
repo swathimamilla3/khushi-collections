@@ -341,6 +341,7 @@ export interface ProductListParams {
   flag?: string;
   tag?: string;
   stock?: string;
+  image?: string;
   minPrice?: string;
   maxPrice?: string;
   sort?: string;
@@ -355,6 +356,7 @@ export function fetchAdminProducts(params: ProductListParams, signal?: AbortSign
   if (params.flag) sp.set('flag', params.flag);
   if (params.tag) sp.set('tag', params.tag);
   if (params.stock) sp.set('stock', params.stock);
+  if (params.image) sp.set('image', params.image);
   if (params.minPrice) sp.set('minPrice', params.minPrice);
   if (params.maxPrice) sp.set('maxPrice', params.maxPrice);
   if (params.sort) sp.set('sort', params.sort);

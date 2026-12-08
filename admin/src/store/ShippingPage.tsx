@@ -3,7 +3,7 @@ import { formatMoney } from '@shared/money';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { EmptyState } from '@shared/ui/EmptyState';
-import { Checkbox, Input } from '@shared/ui/Field';
+import { Checkbox, Input, Select } from '@shared/ui/Field';
 import { IconButton } from '@shared/ui/IconButton';
 import { useToast } from '@shared/ui/toast-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -28,9 +28,11 @@ function Methods() {
   const client = useQueryClient();
   const toast = useToast();
   const [editing, setEditing] = useState<ShippingMethod | 'new' | null>(null);
+  const [stateFilter, setStateFilter] = useState('');
   const moving = useRef(false);
   const list = useQuery({ queryKey: KEY, queryFn: ({ signal }) => apiRequest('/admin/shipping-methods', parseMethods, { signal }) });
   const methods = list.data ?? [];
+  const shown = methods.filter((m) => (stateFilter === 'active' ? m.active : stateFilter === 'disabled' ? !m.active : true));
 
   const move = async (index: number, by: -1 | 1) => {
     if (moving.current || !methods[index + by]) return;
@@ -107,12 +109,28 @@ function Methods() {
         <Button onClick={() => setEditing('new')}>Add method</Button>
       </div>
       <p className="mt-2 text-sm text-muted">Customers see the active ones in this order. Delivery By Rapido is set under Service Cities.</p>
+      {list.data && list.data.length > 0 && (
+        <div className="mt-5 w-full sm:w-52">
+          <Select
+            label="Status"
+            value={stateFilter}
+            onChange={(e) => setStateFilter(e.target.value)}
+            options={[
+              { value: '', label: 'All' },
+              { value: 'active', label: 'Active' },
+              { value: 'disabled', label: 'Disabled' },
+            ]}
+          />
+        </div>
+      )}
       <div className="mt-5">
         {list.data ? (
-          list.data.length > 0 ? (
-            <Table label="Shipping methods" columns={columns} rows={list.data} keyOf={(m) => m.id} />
-          ) : (
+          list.data.length === 0 ? (
             <EmptyState title="No shipping methods" message="Without one, customers can only order with Delivery By Rapido." />
+          ) : shown.length > 0 ? (
+            <Table label="Shipping methods" columns={columns} rows={shown} keyOf={(m) => m.id} />
+          ) : (
+            <EmptyState title="No shipping methods" message="None match this status filter." />
           )
         ) : list.isError ? (
           <Failed error={list.error} retry={() => void list.refetch()} />

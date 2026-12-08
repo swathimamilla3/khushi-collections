@@ -10,6 +10,28 @@ interface Props {
 
 const item = 'inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border px-3';
 
+interface SummaryProps {
+  page: number;
+  pageCount: number;
+  /** How many rows are on this page. */
+  shown: number;
+  /** How many rows match in all. */
+  total: number;
+  /** Plural noun, e.g. "products". Omitted for a bare count. */
+  unit?: string;
+}
+
+/** "Page X of Y · Showing N of M products", shown under a list even when there is only one page. */
+export function PageSummary({ page, pageCount, shown, total, unit }: SummaryProps) {
+  const suffix = unit ? ` ${unit}` : '';
+  return (
+    <p role="status" className="text-sm text-muted">
+      Page {page} of {Math.max(1, pageCount)} · Showing {shown.toLocaleString('en-IN')} of {total.toLocaleString('en-IN')}
+      {suffix}
+    </p>
+  );
+}
+
 export function Pagination({ page, pageCount, hrefFor }: Props) {
   if (pageCount <= 1) return null;
   return (

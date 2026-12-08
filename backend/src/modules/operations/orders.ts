@@ -9,6 +9,7 @@ import { between, choice, contains, dayOf, listInput, orderNumberIn, PAGE_SIZE, 
 const ordersInput = listInput.extend({
   status: choice(STATUSES),
   payment: choice(PAYMENT_STATUSES),
+  method: choice(['online', 'cod']),
   type: choice(['delivery', 'rapido']),
 });
 
@@ -23,21 +24,22 @@ function search(q: string): QueryFilter<Order> {
 }
 
 function filterOf(input: z.infer<typeof ordersInput>): QueryFilter<Order> {
-  const { q, status, payment, type } = input;
+  const { q, status, payment, method, type } = input;
   return {
     placedAt: between(input) ?? { $type: 'date' },
     ...(status ? { status } : {}),
     ...(payment ? { paymentStatus: payment } : {}),
+    ...(method ? { paymentMethod: method } : {}),
     ...(type ? { 'fulfilment.type': type } : {}),
     ...search(q),
   };
 }
 
 const COLUMNS =
-  'number contact.name contact.phone placedAt summary.total currency paymentStatus status quantity fulfilment charge';
+  'number contact.name contact.phone placedAt summary.total currency paymentStatus paymentMethod status quantity fulfilment charge';
 type Row = Pick<
   Order,
-  'number' | 'contact' | 'placedAt' | 'summary' | 'currency' | 'paymentStatus' | 'status' | 'quantity' | 'fulfilment' | 'charge'
+  'number' | 'contact' | 'placedAt' | 'summary' | 'currency' | 'paymentStatus' | 'paymentMethod' | 'status' | 'quantity' | 'fulfilment' | 'charge'
 >;
 
 async function rowsOf(orders: readonly Row[]) {
@@ -54,6 +56,7 @@ async function rowsOf(orders: readonly Row[]) {
     paid: (o.charge && paid.get(o.charge)) || 0,
     currency: o.currency,
     paymentStatus: o.paymentStatus,
+    paymentMethod: o.paymentMethod,
     status: o.status,
     quantity: o.quantity,
     fulfilment: { type: o.fulfilment.type, name: o.fulfilment.name },
@@ -78,18 +81,20 @@ export async function recentOrders() {
 
 /** Which filters an export used. What was searched for can be a person, so only whether something was. */
 export function exportDetails(query: unknown) {
-  const { q, status = null, payment = null, type = null, from = null, to = null } = validate(ordersInput, query);
-  return { searched: q !== '', status, payment, type, from, to };
+  const { q, status = null, payment = null, method = null, type = null, from = null, to = null } = validate(ordersInput, query);
+  return { searched: q !== '', status, payment, method, type, from, to };
 }
 
-export const ORDER_HEAD = ['Order', 'Customer', 'Phone', 'Date (India)', 'Total', 'Paid', 'Payment', 'Status'];
+export const ORDER_HEAD = ['Order', 'Customer', 'Phone', 'Date (India)', 'Total', 'Paid', 'Payment', 'Method', 'Status'];
+
+const METHOD_LABEL = { online: 'Online', cod: 'COD' } as const;
 
 const BATCH = 500;
 
 async function* orderCells(orders: readonly Row[]): AsyncGenerator<Cell[]> {
   for (const o of await rowsOf(orders)) {
     const date = o.placedAt ? dayOf(new Date(o.placedAt)) : '';
-    yield [o.number, o.customer, o.phone, date, rupees(o.total), rupees(o.paid), o.paymentStatus, o.status];
+    yield [o.number, o.customer, o.phone, date, rupees(o.total), rupees(o.paid), o.paymentStatus, METHOD_LABEL[o.paymentMethod], o.status];
   }
 }
 

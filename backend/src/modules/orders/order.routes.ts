@@ -8,7 +8,7 @@ import type { PaymentGateway } from '../payments/gateway.js';
 import type { MockGateway } from '../payments/mock.js';
 import { clientKey, enforce, HOUR } from '../rate-limit/rate-limit.js';
 import { checkoutOptions, placeOrder, quote, retryPayment } from './checkout.service.js';
-import { adminOrder, changeStatus, confirmOrder, listOrders, readOrder, refreshOrder, refundsDue, trackOrder } from './order.service.js';
+import { adminOrder, changeStatus, confirmOrder, listOrders, markCodPaid, readOrder, refreshOrder, refundsDue, trackOrder } from './order.service.js';
 import { refundPayment } from './refunds.js';
 
 const buyer = (res: Response) => signedInCustomer(res).customer;
@@ -79,6 +79,9 @@ export function adminOrderRoutes(config: Config, gateway: PaymentGateway): Route
   });
   router.put('/orders/:number/status', async (req, res) => {
     res.json(await changeStatus(req.params.number, req.body, admin(res)));
+  });
+  router.post('/orders/:number/cod-paid', async (req, res) => {
+    res.json(await markCodPaid(req.params.number, req.body, admin(res)));
   });
   router.get('/refunds/due', requireRole('super-admin'), async (_req, res) => {
     res.json({ items: await refundsDue() });

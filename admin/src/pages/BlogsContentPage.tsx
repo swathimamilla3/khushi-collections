@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { ApiError } from '@shared/api/client';
 import { Button } from '@shared/ui/Button';
 import { Input, Select, Textarea } from '@shared/ui/Field';
+import { PageSummary } from '@shared/ui/Pagination';
 import { HtmlField } from '../components/HtmlField';
 import {
   createAdminBlog,
@@ -45,10 +47,22 @@ const EMPTY_BLOG: BlogFormState = {
 };
 
 export function BlogsContentPage() {
+  const [params, setParams] = useSearchParams();
+  const statusFilter = (params.get('status') ?? '') as '' | BlogStatus;
+  const search = params.get('search') ?? '';
+  const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+  const updateParams = (updates: Record<string, string>, opts?: { replace?: boolean }) => {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(updates)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    if (!('page' in updates)) next.delete('page');
+    setParams(next, opts);
+  };
+
   const [items, setItems] = useState<AdminBlogPost[]>([]);
-  const [statusFilter, setStatusFilter] = useState<'' | BlogStatus>('');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [pageCount, setPageCount] = useState(1);
   const [form, setForm] = useState<BlogFormState | null>(null);
   const [initialFormSnapshot, setInitialFormSnapshot] = useState('');
@@ -70,6 +84,7 @@ export function BlogsContentPage() {
         pageSize: 20,
       });
       setItems(res.items);
+      setTotal(res.total);
       setPageCount(Math.max(1, res.pageCount));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load blog posts');
@@ -203,15 +218,9 @@ export function BlogsContentPage() {
         <Input label="Search" type="search"
             value={search}
             placeholder="Title, slug, author, or tag…"
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }} />
+            onChange={(e) => updateParams({ search: e.target.value }, { replace: true })} />
         <Select label="Status" value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as '' | BlogStatus);
-              setPage(1);
-            }} options={[{ value: '', label: 'All statuses' }, { value: 'published', label: 'Published' }, { value: 'draft', label: 'Draft' }]} />
+            onChange={(e) => updateParams({ status: e.target.value })} options={[{ value: '', label: 'All statuses' }, { value: 'published', label: 'Published' }, { value: 'draft', label: 'Draft' }]} />
       </div>
 
       {error && <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">{error}</p>}
@@ -370,23 +379,23 @@ export function BlogsContentPage() {
         </table>
       </div>
 
-      {pageCount > 1 && (
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted">
-            Page {page} of {pageCount}
-          </span>
-          <div className="flex gap-2">
-            <Button variant="secondary" disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              Previous
-            </Button>
-            <Button variant="secondary" disabled={page >= pageCount}
-              onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-            >
-              Next
-            </Button>
-          </div>
+      {!loading && items.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <PageSummary page={page} pageCount={pageCount} shown={items.length} total={total} unit="posts" />
+          {pageCount > 1 && (
+            <div className="flex gap-2">
+              <Button variant="secondary" disabled={page <= 1}
+                onClick={() => updateParams({ page: String(page - 1) })}
+              >
+                Previous
+              </Button>
+              <Button variant="secondary" disabled={page >= pageCount}
+                onClick={() => updateParams({ page: String(page + 1) })}
+              >
+                Next
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

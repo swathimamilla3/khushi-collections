@@ -4,7 +4,7 @@ import { Button } from '@shared/ui/Button';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { Input, Select } from '@shared/ui/Field';
-import { Pagination } from '@shared/ui/Pagination';
+import { PageSummary, Pagination } from '@shared/ui/Pagination';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -32,6 +32,7 @@ export function ReviewsPage() {
   const client = useQueryClient();
 
   const status = params.get('status') ?? 'pending';
+  const rating = params.get('rating') ?? '';
   const search = params.get('search') ?? '';
   const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
 
@@ -40,11 +41,12 @@ export function ReviewsPage() {
   const [deleteError, setDeleteError] = useState('');
 
   const query = useQuery({
-    queryKey: ['admin-reviews', { status: status === 'all' ? '' : status, search, page }],
+    queryKey: ['admin-reviews', { status: status === 'all' ? '' : status, rating, search, page }],
     queryFn: ({ signal }) =>
       fetchAdminReviews(
         {
           ...(status && status !== 'all' ? { status } : {}),
+          ...(rating ? { rating } : {}),
           ...(search ? { search } : {}),
           page,
         },
@@ -123,6 +125,27 @@ export function ReviewsPage() {
             ]}
           />
         </div>
+        <div className="w-full sm:w-44">
+          <Select
+            label="Rating"
+            value={rating}
+            onChange={(e) => {
+              const next = new URLSearchParams(params);
+              if (e.target.value) next.set('rating', e.target.value);
+              else next.delete('rating');
+              next.delete('page');
+              setParams(next);
+            }}
+            options={[
+              { value: '', label: 'All ratings' },
+              { value: '5', label: '5 ★' },
+              { value: '4', label: '4 ★' },
+              { value: '3', label: '3 ★' },
+              { value: '2', label: '2 ★' },
+              { value: '1', label: '1 ★' },
+            ]}
+          />
+        </div>
         <div className="min-w-0 flex-1">
           <Input
             label="Search"
@@ -152,6 +175,13 @@ export function ReviewsPage() {
         </div>
       ) : (
         <div className="space-y-4">
+          <PageSummary
+            page={query.data.page}
+            pageCount={query.data.pageCount}
+            shown={query.data.items.length}
+            total={query.data.total}
+            unit="reviews"
+          />
           {query.data.items.map((item) => (
             <article key={item.id} className="space-y-3 rounded-2xl border border-admin-line bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">

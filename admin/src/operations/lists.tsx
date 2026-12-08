@@ -2,11 +2,11 @@ import { formatMoney } from '@shared/money';
 import { Badge } from '@shared/ui/Badge';
 import { Link } from 'react-router';
 import {
-  ACTION_LABELS, type AuditRow, DUE_LABELS, MISSED_LABELS, type MissedRow, MONEY_LABELS, type OrderRow, parseAudit, parseMissed, parseOrderRow,
+  ACTION_LABELS, type AuditRow, DUE_LABELS, METHOD_LABELS, MISSED_LABELS, type MissedRow, MONEY_LABELS, type OrderRow, parseAudit, parseMissed, parseOrderRow,
   parseTransaction, PAYMENT_LABELS, REFUND_LABELS, showTime, STATUS_LABELS, type Transaction,
 } from './api';
 import { RefundButton } from './RefundButton';
-import { type Column, ListPage, PaymentBadge, StatusBadge, SuperAdminOnly, useIsSuperAdmin } from './ui';
+import { type Column, ListPage, MethodBadge, PaymentBadge, StatusBadge, SuperAdminOnly, useIsSuperAdmin } from './ui';
 
 export const OrderLink = ({ number }: { number: string }) => (
   <Link to={`/orders/${number}`} className="inline-block py-2 font-semibold whitespace-nowrap underline">
@@ -22,15 +22,18 @@ export const orderColumns: readonly Column<OrderRow>[] = [
   { head: 'Total', right: true, cell: (o) => formatMoney(o.total, o.currency) },
   { head: 'Paid', right: true, cell: (o) => formatMoney(o.paid, o.currency) },
   { head: 'Payment', cell: (o) => <PaymentBadge status={o.paymentStatus} /> },
+  { head: 'Method', cell: (o) => <MethodBadge method={o.paymentMethod} /> },
   { head: 'Status', cell: (o) => <StatusBadge status={o.status} /> },
 ];
 
 const RAPIDO = { type: 'rapido' };
 const PLACED_PAYMENTS = {
+  pending: 'Payment pending (COD)',
   paid: PAYMENT_LABELS.paid,
   'refund-pending': PAYMENT_LABELS['refund-pending'],
   refunded: PAYMENT_LABELS.refunded,
 };
+const METHOD_FILTER = { cod: METHOD_LABELS.cod, online: METHOD_LABELS.online };
 
 export function OrdersPage({ rapido = false }: { rapido?: boolean }) {
   const superAdmin = useIsSuperAdmin();
@@ -47,6 +50,7 @@ export function OrdersPage({ rapido = false }: { rapido?: boolean }) {
       choices={[
         { name: 'status', label: 'Status', all: 'All statuses', options: STATUS_LABELS },
         { name: 'payment', label: 'Payment', all: 'All payments', options: PLACED_PAYMENTS },
+        { name: 'method', label: 'Payment Method', all: 'All', options: METHOD_FILTER },
       ]}
       exportPath={superAdmin ? '/admin/exports/orders' : undefined}
     />

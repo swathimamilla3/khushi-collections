@@ -37,6 +37,7 @@ function orderView(order: Order) {
     placedAt: order.placedAt?.toISOString() ?? null,
     status: order.status,
     paymentStatus: order.paymentStatus,
+    paymentMethod: order.paymentMethod,
     closed: order.closed,
     canPay: order.paymentStatus === 'pending' && order.expiresAt.getTime() > Date.now(),
     lines: order.lines.map(lineView),
@@ -223,6 +224,34 @@ async function undo(session: ClientSession, order: Order): Promise<void> {
   // Unless it was already refunded or is about to be, its money is due.
   if (order.paymentStatus !== 'paid' || !order.charge) return;
   await PaymentModel.updateOne({ _id: order.charge }, { $set: { refundDue: 'cancelled' } }, { session });
+}
+
+const codPaidInput = z.object({ version: z.string().max(40) });
+
+/** Records that a cash-on-delivery order's money has been collected. Safe to repeat. */
+export async function markCodPaid(number: string, input: unknown, admin: Types.ObjectId) {
+  const { version } = validate(codPaidInput, input);
+  await mongoose.connection.transaction(async (session) => {
+    const order = await OrderModel.findOne({ number }).session(session).lean();
+    if (!order?.placedAt) throw missing();
+    if (order.paymentMethod !== 'cod') {
+      throw new AppError(409, 'NOT_COD', 'Only a cash-on-delivery order can be marked paid here');
+    }
+    if (order.paymentStatus === 'paid') return;
+    if (order.paymentStatus !== 'pending') {
+      throw new AppError(409, 'NOT_PENDING', 'This order is not awaiting a cash payment');
+    }
+    if (version !== versionOf(order)) {
+      throw new AppError(409, 'ORDER_CHANGED', 'This order changed meanwhile. Please check it and try again');
+    }
+    await OrderModel.updateOne(
+      { _id: order._id },
+      { $set: { paymentStatus: 'paid' }, $inc: { revision: 1 }, $push: { history: entry(order.status, 'paid', admin) } },
+      { session },
+    );
+    await audit(session, admin, 'order.status', number, { from: 'cod-pending', to: 'cod-paid' });
+  });
+  return adminOrder(number);
 }
 
 export async function adminOrder(number: string) {

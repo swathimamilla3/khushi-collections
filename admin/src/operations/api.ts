@@ -21,6 +21,11 @@ export const PAYMENT_LABELS = {
 } as const;
 export type PaymentStatus = keyof typeof PAYMENT_LABELS;
 
+export const METHOD_LABELS = { online: 'Online', cod: 'COD' } as const;
+export type PaymentMethod = keyof typeof METHOD_LABELS;
+/** Missing or unknown reads as online, the default for every order. */
+const asMethod = (value: string | null): PaymentMethod => (value === 'cod' ? 'cod' : 'online');
+
 export const MONEY_LABELS = {
   created: 'Started',
   authorized: 'Not collected',
@@ -153,6 +158,7 @@ export interface OrderRow {
   paid: number;
   currency: string;
   paymentStatus: PaymentStatus;
+  paymentMethod: PaymentMethod;
   status: Status;
 }
 
@@ -160,7 +166,8 @@ export function parseOrderRow(value: unknown): OrderRow {
   const r = new Reader(value);
   return {
     number: r.string('number'), customer: r.string('customer'), phone: r.string('phone'), placedAt: r.string('placedAt'), total: r.number('total'),
-    paid: r.number('paid'), currency: r.string('currency'), paymentStatus: asPayment(r.string('paymentStatus')), status: asStatus(r.string('status')),
+    paid: r.number('paid'), currency: r.string('currency'), paymentStatus: asPayment(r.string('paymentStatus')),
+    paymentMethod: asMethod(r.nullable('paymentMethod', asString)), status: asStatus(r.string('status')),
   };
 }
 
@@ -294,6 +301,7 @@ export interface Order {
   placedAt: string | null;
   status: Status | null;
   paymentStatus: PaymentStatus;
+  paymentMethod: PaymentMethod;
   lines: {
     name: string; sku: string; colour: string; size: string; price: number; addOns: { label: string; fee: number }[]; quantity: number; lineTotal: number;
   }[];
@@ -314,6 +322,7 @@ export function parseOrder(value: unknown): Order {
   return {
     number: r.string('number'), version: r.string('version'), createdAt: r.string('createdAt'), placedAt: r.nullable('placedAt', asString),
     status: r.nullable('status', asStatus), paymentStatus: asPayment(r.string('paymentStatus')),
+    paymentMethod: asMethod(r.nullable('paymentMethod', asString)),
     lines: r.list('lines', (line) => {
       const l = new Reader(line);
       return {

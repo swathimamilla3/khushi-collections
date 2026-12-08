@@ -37,7 +37,7 @@ export function SafeImage({ src, alt, className, sizes = '100vw', eager = false,
         )}
       >
         <img
-          src="/images/brand-logo.webp"
+          src={`${import.meta.env.BASE_URL}images/brand-logo.webp`}
           alt=""
           aria-hidden
           className="size-14 max-h-1/2 max-w-1/2 rounded-full border border-gold/45 object-cover opacity-80 shadow-xs"

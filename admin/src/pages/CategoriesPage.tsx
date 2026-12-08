@@ -6,6 +6,7 @@ import { EmptyState } from '@shared/ui/EmptyState';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { Checkbox, Input, Select } from '@shared/ui/Field';
 import { SafeImage } from '@shared/ui/SafeImage';
+import { PageSummary } from '@shared/ui/Pagination';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -89,6 +90,9 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
 
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [parentFilter, setParentFilter] = useState('');
+  const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<AdminCategory | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<CategoryFormState>(emptyForm());
@@ -197,6 +201,29 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
   const parentOptions = (parentQuery.data ?? []).map((p) => ({ value: p.id, label: p.name }));
   const inUseCount = confirmDelete ? confirmDelete.childCount + confirmDelete.productCount : 0;
 
+  const PER_PAGE = 20;
+  const filtered = useMemo(
+    () =>
+      (listQuery.data ?? []).filter((c) => {
+        if (statusFilter === 'active' && !c.active) return false;
+        if (statusFilter === 'inactive' && c.active) return false;
+        if (info.parentLevel && parentFilter && c.parent !== parentFilter) return false;
+        return true;
+      }),
+    [listQuery.data, statusFilter, parentFilter, info.parentLevel],
+  );
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+
+  // Any filter change starts the list again from the first page.
+  const filterKey = `${search}|${statusFilter}|${parentFilter}`;
+  const [syncedKey, setSyncedKey] = useState(filterKey);
+  if (syncedKey !== filterKey) {
+    setSyncedKey(filterKey);
+    setPage(1);
+  }
+  const safePage = Math.min(page, pageCount);
+  const pageItems = filtered.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -207,7 +234,7 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
       </div>
 
       <form onSubmit={handleSearch} className="flex flex-wrap items-end gap-3 rounded-2xl border border-admin-line bg-white p-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-56">
           <Input
             label="Search categories"
             placeholder="Name or slug"
@@ -215,12 +242,36 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
             onChange={(e) => setSearchInput(e.target.value)}
           />
         </div>
-        {search && (
+        <div className="w-full sm:w-44">
+          <Select
+            label="Status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            options={[
+              { value: '', label: 'All' },
+              { value: 'active', label: 'Active' },
+              { value: 'inactive', label: 'Inactive' },
+            ]}
+          />
+        </div>
+        {info.parentLevel && (
+          <div className="w-full sm:w-56">
+            <Select
+              label={info.parentLabel}
+              value={parentFilter}
+              onChange={(e) => setParentFilter(e.target.value)}
+              options={[{ value: '', label: `All ${info.parentLabel.toLowerCase()}s` }, ...parentOptions]}
+            />
+          </div>
+        )}
+        {(search || statusFilter || parentFilter) && (
           <Button
             variant="secondary"
             onClick={() => {
               setSearchInput('');
               setSearch('');
+              setStatusFilter('');
+              setParentFilter('');
             }}
           >
             Clear
@@ -241,13 +292,13 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
           actionLabel="Try again"
           onAction={() => void listQuery.refetch()}
         />
-      ) : listQuery.data.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-admin-line bg-white p-6">
           <EmptyState
-            title={search ? 'No matching categories' : `No ${info.title.toLowerCase()} yet`}
+            title={search || statusFilter || parentFilter ? 'No matching categories' : `No ${info.title.toLowerCase()} yet`}
             message={
-              search
-                ? 'Try a different search term.'
+              search || statusFilter || parentFilter
+                ? 'Try different search terms or filters.'
                 : `Create your first ${info.singular.toLowerCase()} to organise products.`
             }
             action={<Button onClick={openCreate}>Add category</Button>}
@@ -255,8 +306,9 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
         </div>
       ) : (
         <>
+          <PageSummary page={safePage} pageCount={pageCount} shown={pageItems.length} total={filtered.length} unit="categories" />
           <div className="space-y-3 lg:hidden">
-            {listQuery.data.map((item) => (
+            {pageItems.map((item) => (
               <article key={item.id} className="space-y-3 rounded-2xl border border-admin-line bg-white p-4">
                 <div className="flex items-start gap-3">
                   <SafeImage
@@ -309,7 +361,7 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-admin-line">
-                {listQuery.data.map((item) => (
+                {pageItems.map((item) => (
                   <tr key={item.id}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
@@ -358,6 +410,20 @@ function CategoryManager({ level }: { level: CategoryLevel }) {
               </tbody>
             </table>
           </div>
+
+          {pageCount > 1 && (
+            <div className="flex items-center justify-between gap-3">
+              <PageSummary page={safePage} pageCount={pageCount} shown={pageItems.length} total={filtered.length} unit="categories" />
+              <div className="flex gap-2">
+                <Button variant="secondary" disabled={safePage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                  Previous
+                </Button>
+                <Button variant="secondary" disabled={safePage >= pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))}>
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </>
       )}
 

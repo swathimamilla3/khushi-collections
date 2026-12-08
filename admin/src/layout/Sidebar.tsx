@@ -37,7 +37,7 @@ export function Sidebar({
       <div>
         <div className="mb-3 flex items-center gap-2.5 rounded-xl border border-gold/30 bg-white/5 px-3 py-2.5">
           <img
-            src="/images/brand-logo.webp"
+            src={`${import.meta.env.BASE_URL}images/brand-logo.webp`}
             alt=""
             className="size-9 shrink-0 rounded-full border border-gold/60 object-cover"
           />

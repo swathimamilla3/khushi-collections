@@ -5,7 +5,7 @@ import { Button, buttonClass } from '@shared/ui/Button';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { Input, Select } from '@shared/ui/Field';
-import { Pagination } from '@shared/ui/Pagination';
+import { PageSummary, Pagination } from '@shared/ui/Pagination';
 import { SafeImage } from '@shared/ui/SafeImage';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
@@ -50,6 +50,12 @@ const STOCK_OPTIONS = [
   { value: 'out-of-stock', label: 'Out of stock' },
 ] as const;
 
+const IMAGE_OPTIONS = [
+  { value: '', label: 'All' },
+  { value: 'with', label: 'With image' },
+  { value: 'missing', label: 'Missing image' },
+] as const;
+
 export function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -62,6 +68,7 @@ export function ProductsPage() {
   const flag = searchParams.get('flag') ?? '';
   const tag = searchParams.get('tag') ?? '';
   const stock = searchParams.get('stock') ?? '';
+  const image = searchParams.get('image') ?? '';
   const minPrice = searchParams.get('minPrice') ?? '';
   const maxPrice = searchParams.get('maxPrice') ?? '';
   const sort = searchParams.get('sort') ?? 'newest';
@@ -71,6 +78,17 @@ export function ProductsPage() {
   const [draftTag, setDraftTag] = useState(tag);
   const [draftMinPrice, setDraftMinPrice] = useState(minPrice);
   const [draftMaxPrice, setDraftMaxPrice] = useState(maxPrice);
+
+  // Keep the free-text inputs in step with the address, e.g. after Reset or browser back/forward.
+  const urlKey = `${search}|${tag}|${minPrice}|${maxPrice}`;
+  const [syncedKey, setSyncedKey] = useState(urlKey);
+  if (syncedKey !== urlKey) {
+    setSyncedKey(urlKey);
+    setDraftSearch(search);
+    setDraftTag(tag);
+    setDraftMinPrice(minPrice);
+    setDraftMaxPrice(maxPrice);
+  }
   const [confirmDelete, setConfirmDelete] = useState<AdminProductListItem | null>(null);
   const [deleteError, setDeleteError] = useState('');
 
@@ -90,12 +108,13 @@ export function ProductsPage() {
       ...(flag ? { flag } : {}),
       ...(tag ? { tag } : {}),
       ...(stock ? { stock } : {}),
+      ...(image ? { image } : {}),
       ...(minPaise !== null ? { minPrice: String(minPaise) } : {}),
       ...(maxPaise !== null ? { maxPrice: String(maxPaise) } : {}),
       ...(sort !== 'newest' ? { sort } : {}),
       page,
     }),
-    [search, category, status, flag, tag, stock, minPaise, maxPaise, sort, page],
+    [search, category, status, flag, tag, stock, image, minPaise, maxPaise, sort, page],
   );
 
   const productsQuery = useQuery({
@@ -182,7 +201,7 @@ export function ProductsPage() {
     })),
   ];
 
-  const hasFilters = Boolean(search || category || status || flag || tag || stock || minPrice || maxPrice);
+  const hasFilters = Boolean(search || category || status || flag || tag || stock || image || minPrice || maxPrice);
 
   return (
     <div className="space-y-6">
@@ -230,6 +249,12 @@ export function ProductsPage() {
             value={stock}
             onChange={(e) => updateParam({ stock: e.target.value })}
             options={STOCK_OPTIONS}
+          />
+          <Select
+            label="Image"
+            value={image}
+            onChange={(e) => updateParam({ image: e.target.value })}
+            options={IMAGE_OPTIONS}
           />
           <Input
             label="Tag"
@@ -313,9 +338,13 @@ export function ProductsPage() {
         </div>
       ) : (
         <>
-          <p className="text-sm text-muted">
-            Showing {productsQuery.data.items.length} of {productsQuery.data.total} products
-          </p>
+          <PageSummary
+            page={productsQuery.data.page}
+            pageCount={productsQuery.data.pageCount}
+            shown={productsQuery.data.items.length}
+            total={productsQuery.data.total}
+            unit="products"
+          />
 
           {/* Mobile card list (360px & 768px) */}
           <div className="space-y-3 lg:hidden">

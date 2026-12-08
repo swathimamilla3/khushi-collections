@@ -110,9 +110,13 @@ function parseTicketList(data: unknown): AdminTicketListResponse {
   };
 }
 
-export function fetchAdminReviews(params: { status?: string; search?: string; page?: number }, signal?: AbortSignal) {
+export function fetchAdminReviews(
+  params: { status?: string; rating?: string; search?: string; page?: number },
+  signal?: AbortSignal,
+) {
   const sp = new URLSearchParams();
   if (params.status) sp.set('status', params.status);
+  if (params.rating) sp.set('rating', params.rating);
   if (params.search) sp.set('search', params.search);
   if (params.page && params.page > 1) sp.set('page', String(params.page));
   const qs = sp.toString();

@@ -68,6 +68,7 @@ const publicListQuery = z.object({
 
 const adminListQuery = z.object({
   status: z.enum(REVIEW_STATUSES).optional(),
+  rating: z.coerce.number().int().min(1).max(5).optional(),
   search: text(100).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
@@ -192,6 +193,7 @@ export async function listAdminReviews(query: unknown = {}) {
   const q = validate(adminListQuery, query);
   const filter: Record<string, unknown> = {};
   if (q.status) filter.status = q.status;
+  if (q.rating) filter.rating = q.rating;
   if (q.search) {
     const escaped = q.search.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
     filter.$or = [

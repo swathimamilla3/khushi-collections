@@ -472,7 +472,7 @@ describe('the audit log', () => {
       'order.tracking', 'order.status', 'payment.refund', 'export.orders', 'export.transactions', 'admin.create', 'admin.sign-in',
     ]);
     expect(log.map((e) => e.target).slice(0, 4)).toEqual([number, number, charge, null]);
-    expect(log[3]?.details).toEqual({ searched: true, status: 'packed', payment: null, type: null, from: null, to: null });
+    expect(log[3]?.details).toEqual({ searched: true, status: 'packed', payment: null, method: null, type: null, from: null, to: null });
     const all = JSON.stringify(log);
     for (const secret of ['Secret', '9812345678', 'TRACK', 'example.com', 'Person', 'password', 'Road']) expect(all).not.toContain(secret);
   });
@@ -546,8 +546,8 @@ describe('CSV (AC2)', () => {
     const { number } = await order({ at: '2026-11-01T18:30:00Z', name: '=HYPERLINK("http://x")', total: 123_456 });
     await order({ order: { status: 'packed' } });
     expect(await text(a, '/exports/orders?status=new')).toBe(
-      '"Order","Customer","Phone","Date (India)","Total","Paid","Payment","Status"\r\n' +
-        `"${number}","'=HYPERLINK(""http://x"")","'+919876543210","2026-11-02",1234.56,1234.56,"paid","new"\r\n`,
+      '"Order","Customer","Phone","Date (India)","Total","Paid","Payment","Method","Status"\r\n' +
+        `"${number}","'=HYPERLINK(""http://x"")","'+919876543210","2026-11-02",1234.56,1234.56,"paid","Online","new"\r\n`,
     );
   });
 

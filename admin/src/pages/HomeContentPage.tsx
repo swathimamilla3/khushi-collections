@@ -333,7 +333,7 @@ export function HomeContentPage() {
                         values: { ...sections.values, enabled: e.target.checked },
                       })
                     } />
-                <Button variant="secondary" disabled={sections.values.items.length >= 6}
+                <Button variant="secondary" className="whitespace-nowrap" disabled={sections.values.items.length >= 6}
                   onClick={() =>
                     setSections({
                       ...sections,

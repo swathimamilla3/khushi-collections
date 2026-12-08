@@ -4,7 +4,8 @@ import { Button } from '@shared/ui/Button';
 import { Modal } from '@shared/ui/Dialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { ErrorState } from '@shared/ui/ErrorState';
-import { Input } from '@shared/ui/Field';
+import { Input, Select } from '@shared/ui/Field';
+import { PageSummary } from '@shared/ui/Pagination';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -30,6 +31,8 @@ export function AttributesPage() {
 
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<'name' | 'values'>('name');
+  const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AdminAttribute | null>(null);
   const [form, setForm] = useState<AttributeFormState>({ name: '', values: [] });
@@ -44,6 +47,24 @@ export function AttributesPage() {
     queryKey: ['admin-attributes', search],
     queryFn: ({ signal }) => fetchAdminAttributes(search || undefined, signal),
   });
+
+  const PER_PAGE = 20;
+  const sorted = useMemo(() => {
+    const list = [...(listQuery.data ?? [])];
+    list.sort((a, b) =>
+      sort === 'values' ? b.values.length - a.values.length || a.name.localeCompare(b.name) : a.name.localeCompare(b.name),
+    );
+    return list;
+  }, [listQuery.data, sort]);
+  const pageCount = Math.max(1, Math.ceil(sorted.length / PER_PAGE));
+  const resetKey = `${search}|${sort}`;
+  const [syncedKey, setSyncedKey] = useState(resetKey);
+  if (syncedKey !== resetKey) {
+    setSyncedKey(resetKey);
+    setPage(1);
+  }
+  const safePage = Math.min(page, pageCount);
+  const pageItems = sorted.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
 
   const modalDirty = useMemo(() => modalOpen && JSON.stringify(form) !== baseline, [modalOpen, form, baseline]);
 
@@ -156,12 +177,23 @@ export function AttributesPage() {
       </div>
 
       <form onSubmit={handleSearch} className="flex flex-wrap items-end gap-3 rounded-2xl border border-admin-line bg-white p-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-56">
           <Input
             label="Search attributes"
             placeholder="e.g. Colour, Size"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
+          />
+        </div>
+        <div className="w-full sm:w-48">
+          <Select
+            label="Sort"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as 'name' | 'values')}
+            options={[
+              { value: 'name', label: 'Name A–Z' },
+              { value: 'values', label: 'Most values' },
+            ]}
           />
         </div>
         {search && (
@@ -203,8 +235,10 @@ export function AttributesPage() {
           />
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {listQuery.data.map((item) => (
+        <div className="space-y-4">
+          <PageSummary page={safePage} pageCount={pageCount} shown={pageItems.length} total={sorted.length} unit="attributes" />
+          <div className="grid gap-4 md:grid-cols-2">
+          {pageItems.map((item) => (
             <article key={item.id} className="flex flex-col justify-between gap-4 rounded-2xl border border-admin-line bg-white p-4">
               <div className="space-y-2">
                 <h2 className="text-lg font-semibold">{item.name}</h2>
@@ -236,6 +270,17 @@ export function AttributesPage() {
               </div>
             </article>
           ))}
+          </div>
+          {pageCount > 1 && (
+            <div className="flex items-center justify-end gap-2">
+              <Button variant="secondary" disabled={safePage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                Previous
+              </Button>
+              <Button variant="secondary" disabled={safePage >= pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))}>
+                Next
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

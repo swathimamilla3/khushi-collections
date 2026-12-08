@@ -4,14 +4,14 @@ import { Badge } from '@shared/ui/Badge';
 import { Button, buttonClass } from '@shared/ui/Button';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { Input, Select } from '@shared/ui/Field';
-import { Pagination } from '@shared/ui/Pagination';
+import { PageSummary, Pagination } from '@shared/ui/Pagination';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAdminSession } from '../session';
-import { type Page, parsePage, PAYMENT_LABELS, type PaymentStatus, STATUS_LABELS, type Status } from './api';
+import { METHOD_LABELS, type Page, parsePage, PAYMENT_LABELS, type PaymentMethod, type PaymentStatus, STATUS_LABELS, type Status } from './api';
 
 export const useIsSuperAdmin = () => useAdminSession().data?.admin?.role === 'super-admin';
 
@@ -59,6 +59,9 @@ export const StatusBadge = ({ status }: { status: Status }) => (
 );
 export const PaymentBadge = ({ status }: { status: PaymentStatus }) => (
   <Badge tone={status === 'paid' ? 'muted' : status === 'refund-pending' ? 'dark' : 'gold'}>{PAYMENT_LABELS[status]}</Badge>
+);
+export const MethodBadge = ({ method }: { method: PaymentMethod }) => (
+  <Badge tone={method === 'cod' ? 'dark' : 'muted'}>{METHOD_LABELS[method]}</Badge>
 );
 
 // --- Tables ---
@@ -220,7 +223,10 @@ export function ListPage<T>({ title, what, path, fixed = NO_FILTERS, parse, colu
           ) : (
             <EmptyState title={`No ${what}`} message="Nothing matches what you chose." />
           )}
-          <div className="mt-6">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            {data.items.length > 0 && (
+              <PageSummary page={data.page} pageCount={data.pageCount} shown={data.items.length} total={data.total} unit={what} />
+            )}
             <Pagination page={data.page} pageCount={data.pageCount} hrefFor={hrefFor} />
           </div>
         </div>

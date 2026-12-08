@@ -14,7 +14,7 @@ import {
 } from './api';
 import { ConfirmButton } from './people';
 import { RefundButton } from './RefundButton';
-import { Card, Failed, Heading, Loading, PaymentBadge, StatusBadge } from './ui';
+import { Card, Failed, Heading, Loading, MethodBadge, PaymentBadge, StatusBadge } from './ui';
 
 function OneOrder({ children }: { children: (order: Order) => ReactNode }) {
   const number = useParams().number ?? '';
@@ -68,6 +68,7 @@ export function OrderPage() {
             <div className="flex flex-wrap items-center gap-2">
               {order.status && <StatusBadge status={order.status} />}
               <PaymentBadge status={order.paymentStatus} />
+              <MethodBadge method={order.paymentMethod} />
               {order.placedAt && (
                 <Link to={`/orders/${order.number}/invoice`} className={buttonClass('secondary')}>
                   Invoice
@@ -170,16 +171,19 @@ function Payments({ order }: { order: Order }) {
 const save = (order: Order, body: { status: Status; tracking?: string }) =>
   apiRequest(`/admin/orders/${order.number}/status`, parseOrder, { method: 'PUT', body: { ...body, version: order.version } });
 
+const markCodPaid = (order: Order) =>
+  apiRequest(`/admin/orders/${order.number}/cod-paid`, parseOrder, { method: 'POST', body: { version: order.version } });
+
 function Actions({ order }: { order: Order }) {
   const client = useQueryClient();
   const toast = useToast();
   // The number as it was when typing began: what another administrator saved meanwhile is not typed over unseen.
   const [draft, setDraft] = useState<{ text: string; from: Order } | null>(null);
-  const [busy, setBusy] = useState<Status | 'tracking' | null>(null);
+  const [busy, setBusy] = useState<Status | 'tracking' | 'cod-paid' | null>(null);
   const [problem, setProblem] = useState('');
   const running = useRef(false);
 
-  const run = async (what: Status | 'tracking', work: () => Promise<Order>, done: string) => {
+  const run = async (what: Status | 'tracking' | 'cod-paid', work: () => Promise<Order>, done: string) => {
     if (running.current) return;
     running.current = true;
     setBusy(what);
@@ -231,6 +235,20 @@ function Actions({ order }: { order: Order }) {
               {STATUS_LABELS[status]}
             </Button>
           ),
+        )}
+        {order.paymentMethod === 'cod' && order.paymentStatus === 'pending' && (
+          <ConfirmButton
+            label="Mark COD Paid"
+            title="Mark cash as collected"
+            confirm="Mark paid"
+            done="Marked as paid."
+            work={() => markCodPaid(order)}
+          >
+            <p>
+              Confirm the cash for <strong className="wrap-anywhere">{order.number}</strong> has been collected? This marks the
+              order as paid.
+            </p>
+          </ConfirmButton>
         )}
         {order.next.length === 0 && <p className="text-muted">This order is finished.</p>}
       </div>

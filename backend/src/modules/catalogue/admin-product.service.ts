@@ -157,6 +157,7 @@ const adminListQuery = z
       .pipe(z.array(z.enum(FLAGS)).min(1).max(FLAGS.length))
       .optional(),
     tag: text(40).optional(),
+    image: z.enum(['with', 'missing']).optional(),
     minPrice: wholeNumber.optional(),
     maxPrice: wholeNumber.optional(),
     stock: z.enum(['in-stock', 'low-stock', 'out-of-stock']).optional(),
@@ -210,6 +211,8 @@ export async function listAdminProducts(query: unknown = {}) {
     };
   }
   if (q.flag) match.flags = { $in: q.flag };
+  if (q.image === 'with') match['images.0'] = { $exists: true };
+  else if (q.image === 'missing') match['images.0'] = { $exists: false };
   if (q.tag) {
     match.tags = { $regex: `^${escapeRegex(q.tag)}$`, $options: 'i' };
   }
