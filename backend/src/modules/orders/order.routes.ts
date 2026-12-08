@@ -42,18 +42,21 @@ export function orderRoutes(config: Config, gateway: PaymentGateway): Router {
     res.json(await listOrders(buyer(res)._id, req.query));
   });
   router.post('/', async (req, res) => {
-    res.status(201).json(await placeOrder(config, gateway, buyer(res), req.body));
+    res.status(201).json(await placeOrder(config, gateway, buyer(res), req.body, clientKey(req)));
   });
   router.get('/:number', async (req, res) => {
     res.json(await readOrder(buyer(res)._id, req.params.number));
   });
   router.post('/:number/pay', async (req, res) => {
+    await enforce({ key: `order-pay:${buyer(res)._id.toHexString()}`, max: 30, windowMs: HOUR });
     res.json(await retryPayment(gateway, buyer(res)._id, req.params.number));
   });
   router.post('/:number/confirm', async (req, res) => {
+    await enforce({ key: `order-confirm:${buyer(res)._id.toHexString()}`, max: 60, windowMs: HOUR });
     res.json(await confirmOrder(gateway, buyer(res)._id, req.params.number, req.body));
   });
   router.post('/:number/refresh', async (req, res) => {
+    await enforce({ key: `order-refresh:${buyer(res)._id.toHexString()}`, max: 60, windowMs: HOUR });
     res.json(await refreshOrder(gateway, buyer(res)._id, req.params.number));
   });
   return router;

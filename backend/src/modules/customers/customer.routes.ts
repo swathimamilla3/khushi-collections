@@ -6,7 +6,7 @@ import { bodySizeLimit } from '../../http/middleware.js';
 import { currentCustomer, noStore, requireCustomer, signedInCustomer } from '../auth/guards.js';
 import { clearSessionCookie, createSession, endAllSessions, endSession, setSessionCookie } from '../auth/session.js';
 import { phoneNumber, type PhoneProof } from '../phone/phone.js';
-import { clientKey, enforce, HOUR } from '../rate-limit/rate-limit.js';
+import { clientKey, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
 import { addAddress, listAddresses, removeAddress, updateAddress } from './address.js';
 import { customerForPhone, deleteCustomer, publicCustomer, updateProfile } from './customer.service.js';
 import { checkOtp, RESEND_SECONDS, sendOtp } from './otp.js';
@@ -67,6 +67,7 @@ export function authRoutes(config: Config, proof: PhoneProof): Router {
   });
 
   router.post('/firebase', async (req, res) => {
+    await enforce({ key: `firebase-auth-ip:${clientKey(req)}`, max: 30, windowMs: 15 * MINUTE });
     await signIn(req, res, await verifyFirebase(proof, req));
   });
 

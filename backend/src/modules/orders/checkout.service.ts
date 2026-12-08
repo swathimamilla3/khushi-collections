@@ -13,7 +13,7 @@ import { changeCustomerData } from '../customers/change.js';
 import type { Customer } from '../customers/customer.model.js';
 import { GatewayError, type GatewayOrder, type PaymentGateway } from '../payments/gateway.js';
 import type { Fulfilment } from '../pricing/rules.js';
-import { countHit, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
+import { countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
 import { serviceCities } from '../settings/settings.js';
 import { activeMethod, activeMethods } from '../shipping/shipping.js';
 import { heldBy } from './held.js';
@@ -112,7 +112,15 @@ const busy = () => new AppError(503, 'PAYMENT_BUSY', 'The payment could not be s
  * Creates the order, or finds the one this checkout already created, and prepares its payment. Safe to repeat.
  * What is ordered comes from the customer's cart on the server; the quote only proves which total was agreed to.
  */
-export async function placeOrder(config: Config, gateway: PaymentGateway, customer: Customer, input: unknown) {
+const MAX_ACTIVE_COD_ORDERS = 3;
+
+export async function placeOrder(
+  config: Config,
+  gateway: PaymentGateway,
+  customer: Customer,
+  input: unknown,
+  client = '',
+) {
   const data = validate(placeInput, input);
   if (data.paymentMethod === 'online' && gateway.kind === 'none') throw paymentUnavailable();
   const known = await OrderModel.findOne({ customer: customer._id, key: data.key }).lean();
@@ -124,6 +132,12 @@ export async function placeOrder(config: Config, gateway: PaymentGateway, custom
   if (!(await countHit({ key: `orders:${customer._id.toHexString()}`, max: 30, windowMs: HOUR }))) {
     throw new AppError(429, 'RATE_LIMITED', 'Too many attempts. Please try again later');
   }
+  if (data.paymentMethod === 'cod') {
+    await enforce(
+      { key: `cod-orders:${customer._id.toHexString()}`, max: 3, windowMs: HOUR },
+      ...(client ? [{ key: `cod-orders-ip:${client}`, max: 5, windowMs: HOUR }] : []),
+    );
+  }
 
   const order = await changeCustomerData(customer._id, async (session): Promise<Order> => {
     const repeated = await OrderModel.findOne({ customer: customer._id, key: data.key }).session(session).lean();
@@ -134,6 +148,21 @@ export async function placeOrder(config: Config, gateway: PaymentGateway, custom
     if (now.lines.some((l) => l.problem !== null)) throw cartChanged();
     if (data.paymentMethod === 'online' && now.summary.total < MIN_TOTAL) {
       throw new AppError(409, 'TOTAL_TOO_SMALL', 'The total is too small to be paid online');
+    }
+    if (data.paymentMethod === 'cod') {
+      const activeCod = await OrderModel.countDocuments({
+        customer: customer._id,
+        paymentMethod: 'cod',
+        paymentStatus: 'pending',
+        status: { $in: ['new', 'packed', 'shipped', 'out-for-delivery'] },
+      }).session(session);
+      if (activeCod >= MAX_ACTIVE_COD_ORDERS) {
+        throw new AppError(
+          409,
+          'COD_LIMIT_REACHED',
+          `You already have ${MAX_ACTIVE_COD_ORDERS} active Cash on Delivery orders awaiting delivery. Please pay online or wait for delivery.`,
+        );
+      }
     }
 
     const open = await OrderModel.find({ customer: customer._id, stock: 'reserved' }).session(session).lean();
