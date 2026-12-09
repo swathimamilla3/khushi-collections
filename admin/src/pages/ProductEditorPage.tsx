@@ -746,7 +746,6 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
             />
             <Select
               label="Status"
-              hint="New products go live on the website straight away."
               value={form.status}
               onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as ProductStatus }))}
               options={PRODUCT_STATUSES}
@@ -758,9 +757,6 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
               options={categoryOptions}
             />
           </div>
-          <p className="text-sm text-muted">
-            The product code (SKU) and web address are created automatically from the name — nothing to type.
-          </p>
           <Textarea
             label="Description"
             rows={4}
@@ -1390,13 +1386,6 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
               );
             })}
           </div>
-        </section>
-
-        <section className="space-y-2 rounded-2xl border border-admin-line bg-white p-5">
-          <h2 className="text-lg font-semibold">Search engine optimisation</h2>
-          <p className="text-sm text-muted">
-            Set automatically from the product name and description so the product is found on Google — nothing to fill in here.
-          </p>
         </section>
 
         {saveError && (
