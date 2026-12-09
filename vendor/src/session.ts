@@ -1,0 +1,50 @@
+import { apiRequest, setCsrfToken } from '@shared/api/client';
+import { SESSION_KEY } from '@shared/api/query-client';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  parseSession,
+  type RegistrationInput,
+  registerStore,
+  type SessionState,
+  signInStore,
+  signOutStore,
+} from './api/store';
+
+const sessionQuery = queryOptions({
+  queryKey: SESSION_KEY,
+  queryFn: async ({ signal }) => {
+    const session = await apiRequest('/vendor/auth/session', parseSession, { signal });
+    setCsrfToken(session.csrfToken);
+    return session;
+  },
+  staleTime: 60_000,
+});
+
+export const useVendorSession = () => useQuery(sessionQuery);
+
+export function useVendorAuth() {
+  const client = useQueryClient();
+  const set = async (session: SessionState) => {
+    await client.cancelQueries({ queryKey: SESSION_KEY });
+    setCsrfToken(session.csrfToken);
+    client.setQueryData<SessionState>(SESSION_KEY, session);
+  };
+  return {
+    signIn: async (email: string, password: string) => {
+      await set(await signInStore(email, password));
+    },
+    register: async (input: RegistrationInput) => {
+      await set(await registerStore(input));
+    },
+    signOut: async () => {
+      try {
+        await signOutStore();
+      } catch (error) {
+        void client.invalidateQueries({ queryKey: SESSION_KEY });
+        throw error;
+      }
+      client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== SESSION_KEY[0] });
+      await set({ store: null, csrfToken: null });
+    },
+  };
+}
