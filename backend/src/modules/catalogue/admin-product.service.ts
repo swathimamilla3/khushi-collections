@@ -150,6 +150,7 @@ const adminListQuery = z
   .object({
     search: text(100).optional(),
     category: objectId.optional(),
+    store: objectId.optional(),
     status: z.enum(STATUSES).optional(),
     flag: z
       .union([z.string(), z.array(z.string())])
@@ -207,6 +208,7 @@ export async function listAdminProducts(query: unknown = {}) {
   if (q.category) {
     match.category = { $in: await allDescendantCategoryIds(q.category) };
   }
+  if (q.store) match.store = new mongoose.Types.ObjectId(q.store);
   if (q.minPrice !== undefined || q.maxPrice !== undefined) {
     match.price = {
       ...(q.minPrice === undefined ? {} : { $gte: q.minPrice }),
@@ -428,7 +430,12 @@ function listingVariant<V extends { price: number; mrp: number }>(
   return match;
 }
 
-export async function createAdminProduct(input: unknown, storage?: StorageAdapter, note: Note = noNote) {
+export async function createAdminProduct(
+  input: unknown,
+  storage?: StorageAdapter,
+  note: Note = noNote,
+  store?: Types.ObjectId | string | null,
+) {
   const { variants: rawVariants, ...data } = validate(createProductInput, input);
   await verifyMediaRefs(storage, [
     ...data.images.map((image) => ({ url: image.url, publicId: image.publicId })),
@@ -463,6 +470,7 @@ export async function createAdminProduct(input: unknown, storage?: StorageAdapte
     }
     const product = new ProductModel({
       ...data,
+      store: store ?? null,
       slug: data.slug ?? slugFrom(data.name),
       price: cheapest.price,
       mrp: cheapest.mrp,

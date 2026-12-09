@@ -19,6 +19,7 @@ import { AboutPageModel, BlogModel, FaqModel, StaticPageModel } from '../modules
 import { MediaAssetModel } from '../modules/media/media.model.js';
 import { NewsletterKeyModel, NewsletterSubscriberModel } from '../modules/newsletter/newsletter.model.js';
 import { ReviewModel } from '../modules/reviews/review.model.js';
+import { StoreModel } from '../modules/stores/store.model.js';
 import { TicketModel } from '../modules/support/ticket.model.js';
 
 // Settings and the home page are found by their _id alone.
@@ -29,6 +30,7 @@ const MODELS = [
   OrderEmailModel, OrderModel, PaymentModel, RefundModel, ShippingMethodModel, WebhookEventModel,
   AdminModel, AttributeModel, CategoryModel, ProductModel, SkuModel, VariantModel, MediaAssetModel,
   StaticPageModel, AboutPageModel, BlogModel, FaqModel, NewsletterKeyModel, NewsletterSubscriberModel, TicketModel, ReviewModel,
+  StoreModel,
 ];
 
 /** Creates missing indexes. Uniqueness rules depend on them. */

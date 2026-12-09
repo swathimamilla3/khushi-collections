@@ -14,6 +14,7 @@ import { adminNewsletterRoutes } from '../newsletter/newsletter.routes.js';
 import { clearLimit, clientKey, countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
 import { adminReviewRoutes } from '../reviews/review.routes.js';
 import { adminStoreRoutes } from '../settings/admin-store.routes.js';
+import { adminStoresRoutes } from '../stores/admin-stores.routes.js';
 import { adminSupportRoutes } from '../support/ticket.routes.js';
 import { type Admin, adminEmail, AdminModel, adminPassword } from './admin.js';
 import { hashPassword, verifyPassword } from './password.js';
@@ -99,6 +100,7 @@ export function adminRoutes(
 
   router.use(adminCatalogueRoutes(storage, logger));
   router.use(adminStoreRoutes(config, storage, logger));
+  router.use(adminStoresRoutes());
   router.use('/reviews', adminReviewRoutes());
   router.use('/support', adminSupportRoutes());
   router.use('/content', adminContentRoutes(storage, logger));

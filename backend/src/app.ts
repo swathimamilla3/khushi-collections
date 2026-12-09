@@ -13,6 +13,7 @@ import {
 } from './http/middleware.js';
 import type { Logger } from './logger.js';
 import { adminRoutes } from './modules/admins/admin.routes.js';
+import { vendorRoutes } from './modules/stores/vendor.routes.js';
 import { cartRoutes, couponRoutes, wishlistRoutes } from './modules/cart/cart.routes.js';
 import { sameOriginOnly } from './modules/auth/guards.js';
 import { catalogueRoutes } from './modules/catalogue/catalogue.routes.js';
@@ -102,6 +103,7 @@ export function createApp({
   app.use('/api/v1/orders', orderRoutes(config, gateway));
   if (isMock(gateway)) app.use('/api/v1/mock-payments', mockPaymentRoutes(config, gateway));
   app.use('/api/v1/admin', adminRoutes(config, mailer, storage, logger), operationsRoutes(config, mailer), adminOrderRoutes(config, gateway));
+  app.use('/api/v1/vendor', vendorRoutes(config, storage, logger));
   app.use('/api/v1/home', homeRoutes());
   app.use('/api/v1/content', contentRoutes());
   app.use('/api/v1/newsletter', newsletterRoutes(config, mailer, logger));
