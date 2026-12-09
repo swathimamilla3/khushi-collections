@@ -114,7 +114,7 @@ function emptyProductForm(): ProductFormState {
     hasBlousePiece: false,
     mrp: '',
     price: '',
-    status: 'draft',
+    status: 'active',
     flags: [],
     addOns: [],
     tags: [],
@@ -177,6 +177,28 @@ function skuSegment(value: string): string {
     .toUpperCase()
     .replace(/[^A-Z0-9._-]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+/** A unique product SKU built from the name, used when staff leave the SKU blank. */
+function autoSku(name: string): string {
+  const base = skuSegment(name).slice(0, 20) || 'PROD';
+  return `${base}-${Date.now().toString(36).toUpperCase().slice(-5)}`;
+}
+
+// Curated dropdowns so staff choose a value instead of typing it (prevents spelling mistakes).
+const FABRIC_OPTIONS = [
+  'Art Silk', 'Banarasi Silk', 'Chiffon', 'Cotton', 'Cotton Silk', 'Crepe Silk', 'Dola Silk',
+  'Gadwal', 'Georgette', 'Jamdani', 'Kanjivaram Silk', 'Linen', 'Mysore Silk', 'Organza',
+  'Pure Silk', 'Semi Pattu', 'Tissue Silk', 'Tussar Silk', 'Viscose Georgette',
+] as const;
+const ZARI_OPTIONS = ['No zari', 'Gold zari', 'Silver zari', 'Copper zari', 'Half-fine zari', 'Pure zari', 'Tissue zari'] as const;
+const SAREE_LENGTH_OPTIONS = ['5.5 Meters', '6.2 Meters (with blouse)', '6.5 Meters', '9 Meters'] as const;
+const BLOUSE_LENGTH_OPTIONS = ['No blouse', '0.8 Meter', '1 Meter'] as const;
+
+/** Select options from a curated list, keeping the saved value even if it is not on the list. */
+function pickOptions(values: readonly string[], current: string, placeholder: string) {
+  const list = current.trim() && !values.includes(current) ? [current, ...values] : values;
+  return [{ value: '', label: placeholder }, ...list.map((v) => ({ value: v, label: v }))];
 }
 
 export function ProductEditorPage() {
@@ -334,7 +356,8 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
       const mrpPaise = rupeesToPaise(form.mrp);
       const pricePaise = rupeesToPaise(form.price);
       if (!form.name.trim()) throw new Error('Product name is required.');
-      if (!form.sku.trim()) throw new Error('Product SKU is required.');
+      // SKU is auto-generated from the name when staff leave it blank.
+      const productSku = form.sku.trim() ? form.sku.trim().toUpperCase() : autoSku(form.name);
       if (mrpPaise === null || pricePaise === null) {
         throw new Error('Enter valid MRP and selling price amounts in rupees.');
       }
@@ -345,15 +368,21 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
         throw new Error('At least one variant is required.');
       }
 
-      const mappedVariants = form.variants.map((v) => {
-        if (!v.sku.trim()) throw new Error('Every variant needs a SKU.');
+      const mappedVariants = form.variants.map((v, vIndex) => {
+        // Variant SKUs are auto-generated from the product SKU when left blank.
+        const variantSku = v.sku.trim()
+          ? v.sku.trim().toUpperCase()
+          : [skuSegment(productSku), skuSegment(v.colourName), skuSegment(v.size), String(vIndex + 1)]
+              .filter(Boolean)
+              .join('-')
+              .slice(0, 64);
         const vMrp = v.mrp.trim() ? rupeesToPaise(v.mrp) : mrpPaise;
         const vPrice = v.price.trim() ? rupeesToPaise(v.price) : pricePaise;
         if (vMrp === null || vPrice === null) {
-          throw new Error(`Enter valid prices for variant ${v.sku}.`);
+          throw new Error(`Enter valid prices for variant ${variantSku}.`);
         }
         if (vPrice > vMrp) {
-          throw new Error(`Selling price cannot exceed MRP on variant ${v.sku}.`);
+          throw new Error(`Selling price cannot exceed MRP on variant ${variantSku}.`);
         }
 
         const colour = v.colourName.trim()
@@ -363,7 +392,7 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
         const base = {
           ...(colour ? { colour } : {}),
           size: v.size.trim(),
-          sku: v.sku.trim().toUpperCase(),
+          sku: variantSku,
           mrp: vMrp,
           price: vPrice,
           ...(v.image ? { image: v.image } : {}),
@@ -373,20 +402,20 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
         if (isNew) {
           const stock = Number.parseInt(v.initialStock, 10);
           if (!Number.isInteger(stock) || stock < 0) {
-            throw new Error(`Initial stock on ${v.sku} must be 0 or more.`);
+            throw new Error(`Initial stock on ${variantSku} must be 0 or more.`);
           }
           return { ...base, stock };
         }
         if (v.id) {
           const stockDelta = Number.parseInt(v.stockDelta || '0', 10);
           if (!Number.isInteger(stockDelta)) {
-            throw new Error(`Stock adjustment on ${v.sku} must be a whole number.`);
+            throw new Error(`Stock adjustment on ${variantSku} must be a whole number.`);
           }
           return { id: v.id, ...base, stockDelta };
         }
         const initialStock = Number.parseInt(v.initialStock || '0', 10);
         if (!Number.isInteger(initialStock) || initialStock < 0) {
-          throw new Error(`Initial stock on ${v.sku} must be 0 or more.`);
+          throw new Error(`Initial stock on ${variantSku} must be 0 or more.`);
         }
         return { ...base, initialStock };
       });
@@ -396,7 +425,7 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
       const payload: Record<string, unknown> = {
         name: form.name.trim(),
         ...(form.slug.trim() ? { slug: form.slug.trim() } : {}),
-        sku: form.sku.trim().toUpperCase(),
+        sku: productSku,
         brand: form.brand.trim(),
         description: form.description,
         category: form.category || null,
@@ -416,7 +445,11 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
         flags: form.flags,
         addOns: form.addOns,
         tags: form.tags,
-        seo: { title: form.seoTitle.trim(), description: form.seoDescription.trim() },
+        // SEO is taken from the product name and description automatically when left blank.
+        seo: {
+          title: (form.seoTitle.trim() || form.name.trim()).slice(0, 120),
+          description: (form.seoDescription.trim() || form.description.trim()).slice(0, 320),
+        },
         status: form.status,
         variants: mappedVariants,
         ...(!isNew ? { revision } : {}),
@@ -570,7 +603,7 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
       setBulkError('Add at least one colour or one size to generate variants.');
       return;
     }
-    const baseSku = skuSegment(form.sku) || 'SKU';
+    const baseSku = skuSegment(form.sku) || skuSegment(form.name).slice(0, 20) || 'SKU';
     const existingKeys = new Set(
       form.variants.map((v) => JSON.stringify([v.colourName.trim().toLowerCase(), v.size.trim().toLowerCase()])),
     );
@@ -700,31 +733,20 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
               label="Product name"
               required
               maxLength={160}
+              placeholder="e.g. Red Kanjivaram Silk Saree"
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             />
             <Input
-              label="URL slug"
-              hint="Leave empty to generate from name."
-              maxLength={120}
-              value={form.slug}
-              onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-            />
-            <Input
-              label="Product SKU"
-              required
-              maxLength={64}
-              value={form.sku}
-              onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))}
-            />
-            <Input
               label="Brand"
               maxLength={80}
+              placeholder="e.g. Khushi Collections"
               value={form.brand}
               onChange={(e) => setForm((f) => ({ ...f, brand: e.target.value }))}
             />
             <Select
               label="Status"
+              hint="New products go live on the website straight away."
               value={form.status}
               onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as ProductStatus }))}
               options={PRODUCT_STATUSES}
@@ -736,10 +758,14 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
               options={categoryOptions}
             />
           </div>
+          <p className="text-sm text-muted">
+            The product code (SKU) and web address are created automatically from the name — nothing to type.
+          </p>
           <Textarea
             label="Description"
             rows={4}
             maxLength={10_000}
+            placeholder="Describe the saree: fabric, colour, border, occasion, blouse details…"
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
           />
@@ -765,6 +791,7 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
               type="number"
               min="1"
               step="0.01"
+              placeholder="e.g. 1999"
               value={form.mrp}
               onChange={(e) => setForm((f) => ({ ...f, mrp: e.target.value }))}
             />
@@ -774,32 +801,33 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
               type="number"
               min="1"
               step="0.01"
+              placeholder="e.g. 1499"
               value={form.price}
               onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
             />
-            <Input
+            <Select
               label="Fabric"
-              maxLength={80}
               value={form.fabric}
               onChange={(e) => setForm((f) => ({ ...f, fabric: e.target.value }))}
+              options={pickOptions(FABRIC_OPTIONS, form.fabric, 'Select fabric…')}
             />
-            <Input
+            <Select
               label="Zari type"
-              maxLength={80}
               value={form.zariType}
               onChange={(e) => setForm((f) => ({ ...f, zariType: e.target.value }))}
+              options={pickOptions(ZARI_OPTIONS, form.zariType, 'Select zari type…')}
             />
-            <Input
+            <Select
               label="Saree length"
-              maxLength={40}
               value={form.sareeLength}
               onChange={(e) => setForm((f) => ({ ...f, sareeLength: e.target.value }))}
+              options={pickOptions(SAREE_LENGTH_OPTIONS, form.sareeLength, 'Select length…')}
             />
-            <Input
+            <Select
               label="Blouse length"
-              maxLength={40}
               value={form.blouseLength}
               onChange={(e) => setForm((f) => ({ ...f, blouseLength: e.target.value }))}
+              options={pickOptions(BLOUSE_LENGTH_OPTIONS, form.blouseLength, 'Select blouse length…')}
             />
           </div>
           <Checkbox
@@ -1211,6 +1239,7 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <Input
                       label={`Variant ${idx + 1} colour`}
+                      placeholder="e.g. Red"
                       value={v.colourName}
                       onChange={(e) =>
                         setForm((f) => ({
@@ -1235,6 +1264,7 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
                     />
                     <Input
                       label={`Variant ${idx + 1} size`}
+                      placeholder="e.g. Free Size"
                       value={v.size}
                       onChange={(e) =>
                         setForm((f) => ({
@@ -1247,7 +1277,7 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
                     />
                     <Input
                       label={`Variant ${idx + 1} SKU`}
-                      required
+                      placeholder="Auto-filled if left blank"
                       value={v.sku}
                       onChange={(e) =>
                         setForm((f) => ({
@@ -1362,23 +1392,11 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
           </div>
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-admin-line bg-white p-5">
+        <section className="space-y-2 rounded-2xl border border-admin-line bg-white p-5">
           <h2 className="text-lg font-semibold">Search engine optimisation</h2>
-          <Input
-            label="SEO title"
-            maxLength={120}
-            hint={`${form.seoTitle.length}/120 characters`}
-            value={form.seoTitle}
-            onChange={(e) => setForm((f) => ({ ...f, seoTitle: e.target.value }))}
-          />
-          <Textarea
-            label="SEO description"
-            rows={3}
-            maxLength={320}
-            hint={`${form.seoDescription.length}/320 characters`}
-            value={form.seoDescription}
-            onChange={(e) => setForm((f) => ({ ...f, seoDescription: e.target.value }))}
-          />
+          <p className="text-sm text-muted">
+            Set automatically from the product name and description so the product is found on Google — nothing to fill in here.
+          </p>
         </section>
 
         {saveError && (

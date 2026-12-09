@@ -221,7 +221,7 @@ it('creates a product with bulk variant generation, image upload and reordering'
 
   open('/products/new');
   await userEvent.type(await screen.findByLabelText('Product name'), 'Chanderi Cotton Saree');
-  await userEvent.type(screen.getByLabelText('Product SKU'), 'CHN-01');
+  // SKU is auto-generated from the name; variant SKUs derive from it.
   await userEvent.type(screen.getByLabelText('MRP for new variants (₹)'), '1000');
   await userEvent.type(screen.getByLabelText('Selling price for new variants (₹)'), '800');
 
@@ -256,10 +256,10 @@ it('creates a product with bulk variant generation, image upload and reordering'
   ]);
   expect(submitted.variants).toHaveLength(4);
   expect(submitted.variants.map((v) => v.sku)).toEqual([
-    'CHN-01-CRIMSON-FREE',
-    'CHN-01-CRIMSON-S',
-    'CHN-01-GOLD-FREE',
-    'CHN-01-GOLD-S',
+    'CHANDERI-COTTON-SARE-CRIMSON-FREE',
+    'CHANDERI-COTTON-SARE-CRIMSON-S',
+    'CHANDERI-COTTON-SARE-GOLD-FREE',
+    'CHANDERI-COTTON-SARE-GOLD-S',
   ]);
 }, 15_000);
 

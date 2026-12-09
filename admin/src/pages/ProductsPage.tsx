@@ -20,7 +20,6 @@ import {
   fetchAdminCategories,
   fetchAdminProducts,
   PRODUCT_FLAGS,
-  PRODUCT_STATUSES,
   type ProductStatus,
   rupeesToPaise,
 } from '../api/catalogue';
@@ -54,6 +53,15 @@ const IMAGE_OPTIONS = [
   { value: '', label: 'All' },
   { value: 'with', label: 'With image' },
   { value: 'missing', label: 'Missing image' },
+] as const;
+
+// Archived products are hidden from the default list; this filter is the only way to see them.
+const STATUS_FILTER_OPTIONS = [
+  { value: '', label: 'All (excludes archived)' },
+  { value: 'draft', label: 'Draft' },
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' },
+  { value: 'archived', label: 'Archived products' },
 ] as const;
 
 export function ProductsPage() {
@@ -216,10 +224,10 @@ export function ProductsPage() {
 
       <form
         onSubmit={applyFilters}
-        className="space-y-4 rounded-2xl border border-admin-line bg-white p-4"
+        className="space-y-3 rounded-2xl border border-admin-line bg-white p-3"
         aria-label="Filter products"
       >
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
           <Input
             label="Search"
             placeholder="Name, SKU, fabric, tag"
@@ -236,7 +244,7 @@ export function ProductsPage() {
             label="Status"
             value={status}
             onChange={(e) => updateParam({ status: e.target.value })}
-            options={[{ value: '', label: 'All statuses' }, ...PRODUCT_STATUSES]}
+            options={STATUS_FILTER_OPTIONS}
           />
           <Select
             label="Curation flag"

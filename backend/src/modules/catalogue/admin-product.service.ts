@@ -200,7 +200,10 @@ async function allDescendantCategoryIds(rootId: string): Promise<Types.ObjectId[
 export async function listAdminProducts(query: unknown = {}) {
   const q = validate(adminListQuery, query);
   const match: QueryFilter<Product> = {};
+  // Archived products are hidden from the default list; they appear only when the
+  // Archived status filter is selected explicitly.
   if (q.status) match.status = q.status;
+  else match.status = { $ne: 'archived' };
   if (q.category) {
     match.category = { $in: await allDescendantCategoryIds(q.category) };
   }
