@@ -19,7 +19,7 @@ const build = (name: string) => {
   writeFileSync(path.join(root, name, 'index.html'), TEMPLATE);
   return path.join(root, name);
 };
-const frontend = { website: build('website'), admin: build('admin') };
+const frontend = { website: build('website'), admin: build('admin'), vendor: build('vendor') };
 const env = { STORE_NAME: 'Test Store', PUBLIC_URL: 'http://shop.test', RATE_LIMIT_MAX: '100000' };
 const app = testApp(env, { frontend });
 

@@ -21,6 +21,7 @@ const ProductEditorPage = lazy(orReload(async () => ({ default: (await import('.
 const ProductsPage = lazy(orReload(async () => ({ default: (await import('./pages/ProductsPage')).ProductsPage })));
 const ReviewsPage = lazy(orReload(async () => ({ default: (await import('./pages/ReviewsPage')).ReviewsPage })));
 const StaticPagesPage = lazy(orReload(async () => ({ default: (await import('./pages/StaticPagesPage')).StaticPagesPage })));
+const StoresPage = lazy(orReload(async () => ({ default: (await import('./pages/StoresPage')).StoresPage })));
 const SupportTicketsPage = lazy(orReload(async () => ({ default: (await import('./pages/SupportTicketsPage')).SupportTicketsPage })));
 
 export const routes: RouteObject[] = [
@@ -41,6 +42,7 @@ export const routes: RouteObject[] = [
         children: [
           ...operationsRoutes,
           ...storeRoutes,
+          { path: 'stores', element: <StoresPage /> },
           { path: 'products', element: <ProductsPage /> },
           { path: 'products/new', element: <ProductEditorPage /> },
           { path: 'products/:id', element: <ProductEditorPage /> },

@@ -15,6 +15,7 @@ import {
   signedInVendor,
 } from '../auth/guards.js';
 import { clearSessionCookie, createSession, endSession, setSessionCookie } from '../auth/session.js';
+import { listAdminCategories } from '../catalogue/category.service.js';
 import {
   vendorArchiveProduct,
   vendorCreateProduct,
@@ -98,6 +99,11 @@ export function vendorRoutes(
   router.put('/store', async (req, res) => {
     const updated = await updateStoreProfile(signedInVendor(res).store._id, req.body);
     res.json(updated);
+  });
+
+  // Read-only category list for the product editor. Categories are global, set by the admin.
+  router.get('/categories', async (req, res) => {
+    res.json(await listAdminCategories(req.query));
   });
 
   // Image uploads for the vendor's own products.

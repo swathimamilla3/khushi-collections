@@ -17,7 +17,7 @@ const build = (name: string) => {
   writeFileSync(path.join(dir, 'assets', 'app-abc123.js'), `"${name}"`);
   return dir;
 };
-const frontend = { website: build('website'), admin: build('admin') };
+const frontend = { website: build('website'), admin: build('admin'), vendor: build('vendor') };
 const app = testApp({}, { frontend });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 

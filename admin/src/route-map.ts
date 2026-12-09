@@ -34,6 +34,10 @@ export const adminNav: readonly AdminNavGroup[] = [
     ],
   },
   {
+    label: 'Marketplace',
+    items: [{ label: 'Vendor Stores', href: '/stores' }],
+  },
+  {
     label: 'Marketing',
     items: [
       { label: 'Coupons', href: '/coupons' },

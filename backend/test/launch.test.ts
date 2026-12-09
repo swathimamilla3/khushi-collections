@@ -27,7 +27,7 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 let n = 0;
 const folder = () => path.join(root, `b-${(n += 1)}`);
 
-const builds = { website: path.join(root, 'website'), admin: path.join(root, 'admin') };
+const builds = { website: path.join(root, 'website'), admin: path.join(root, 'admin'), vendor: path.join(root, 'vendor') };
 for (const dir of Object.values(builds)) {
   await mkdir(dir, { recursive: true });
   writeFileSync(path.join(dir, 'index.html'), '');

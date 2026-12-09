@@ -1,0 +1,113 @@
+import { apiRequest } from '@shared/api/client';
+import { asString, Reader, unexpected } from '@shared/api/parse';
+
+export type StoreStatus = 'pending' | 'approved' | 'suspended';
+
+export const STORE_STATUS_FILTER = [
+  { value: '', label: 'All stores' },
+  { value: 'pending', label: 'Pending approval' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'suspended', label: 'Suspended' },
+] as const;
+
+export interface StoreAddress {
+  line: string;
+  city: string;
+  state: string;
+  pin: string;
+}
+
+export interface AdminStore {
+  id: string;
+  name: string;
+  slug: string;
+  company: string;
+  description: string;
+  email: string;
+  phone: string;
+  address: StoreAddress;
+  logoUrl: string;
+  bannerUrl: string;
+  status: StoreStatus;
+  statusNote: string;
+  commissionBps: number;
+  revision: number;
+  createdAt: string;
+}
+
+export interface StoreListResponse {
+  stores: AdminStore[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+function asStatus(value: unknown): StoreStatus {
+  const s = asString(value);
+  if (s === 'pending' || s === 'approved' || s === 'suspended') return s;
+  throw unexpected();
+}
+
+export function parseStore(data: unknown): AdminStore {
+  const r = new Reader(data);
+  const address = r.object('address', (a) => ({
+    line: a.string('line'),
+    city: a.string('city'),
+    state: a.string('state'),
+    pin: a.string('pin'),
+  }));
+  return {
+    id: r.string('id'),
+    name: r.string('name'),
+    slug: r.string('slug'),
+    company: r.string('company'),
+    description: r.string('description'),
+    email: r.string('email'),
+    phone: r.string('phone'),
+    address,
+    logoUrl: r.string('logoUrl'),
+    bannerUrl: r.string('bannerUrl'),
+    status: asStatus((data as Record<string, unknown>).status),
+    statusNote: r.string('statusNote'),
+    commissionBps: r.number('commissionBps'),
+    revision: r.number('revision'),
+    createdAt: r.string('createdAt'),
+  };
+}
+
+function parseList(data: unknown): StoreListResponse {
+  const r = new Reader(data);
+  return {
+    stores: r.list('stores', parseStore),
+    total: r.number('total'),
+    page: r.number('page'),
+    pageSize: r.number('pageSize'),
+  };
+}
+
+export interface StoreListParams {
+  status?: string;
+  search?: string;
+  page?: number;
+}
+
+export function fetchAdminStores(params: StoreListParams, signal?: AbortSignal) {
+  const sp = new URLSearchParams();
+  if (params.status) sp.set('status', params.status);
+  if (params.search) sp.set('search', params.search);
+  if (params.page && params.page > 1) sp.set('page', String(params.page));
+  const qs = sp.toString();
+  return apiRequest(`/admin/stores${qs ? `?${qs}` : ''}`, parseList, signal ? { signal } : {});
+}
+
+export function fetchAdminStore(id: string, signal?: AbortSignal) {
+  return apiRequest(`/admin/stores/${encodeURIComponent(id)}`, parseStore, signal ? { signal } : {});
+}
+
+export function setStoreStatus(id: string, body: { status: StoreStatus; note?: string; revision: number }) {
+  return apiRequest(`/admin/stores/${encodeURIComponent(id)}/status`, parseStore, { method: 'PUT', body });
+}
+
+export function setStoreCommission(id: string, body: { commissionBps: number; revision: number }) {
+  return apiRequest(`/admin/stores/${encodeURIComponent(id)}/commission`, parseStore, { method: 'PUT', body });
+}

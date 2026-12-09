@@ -4,6 +4,7 @@ WORKDIR /store
 COPY package.json package-lock.json ./
 COPY website/package.json website/
 COPY admin/package.json admin/
+COPY vendor/package.json vendor/
 COPY backend/package.json backend/
 RUN npm ci
 COPY . .
@@ -15,12 +16,14 @@ WORKDIR /store
 COPY package.json package-lock.json ./
 COPY website/package.json website/
 COPY admin/package.json admin/
+COPY vendor/package.json vendor/
 COPY backend/package.json backend/
 RUN npm ci --omit=dev -w backend --include-workspace-root && npm cache clean --force
 COPY backend/scripts backend/scripts
 COPY --from=build /store/backend/dist backend/dist
 COPY --from=build /store/website/dist website/dist
 COPY --from=build /store/admin/dist admin/dist
+COPY --from=build /store/vendor/dist vendor/dist
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT || 4000}/api/v1/health/live`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]

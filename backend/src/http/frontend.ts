@@ -7,6 +7,7 @@ import { AppError } from './errors.js';
 export interface FrontendBuilds {
   website: string;
   admin: string;
+  vendor: string;
 }
 
 // Same depth from src/http and dist/http: the repository root.
@@ -15,6 +16,7 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 export const defaultBuilds: FrontendBuilds = {
   website: path.join(root, 'website', 'dist'),
   admin: path.join(root, 'admin', 'dist'),
+  vendor: path.join(root, 'vendor', 'dist'),
 };
 
 export function assertBuilt(builds: FrontendBuilds): void {
@@ -67,6 +69,13 @@ export function frontendRouter(builds: FrontendBuilds, websitePage: (template: s
     res.type('html').send(adminIndex);
   };
   router.use('/admin', singlePageApp(builds.admin, [adminPage]));
+  const vendorIndex = indexOf(builds.vendor);
+  const vendorPage: RequestHandler = (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    res.type('html').send(vendorIndex);
+  };
+  router.use('/vendor', singlePageApp(builds.vendor, [vendorPage]));
   router.use(singlePageApp(builds.website, websitePage(indexOf(builds.website))));
   return router;
 }

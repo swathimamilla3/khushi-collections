@@ -6,21 +6,22 @@
   "workspaces": [
     "website",
     "admin",
+    "vendor",
     "backend"
   ],
   "engines": {
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "concurrently --kill-others --names backend,website,admin --prefix-colors blue,green,magenta \"npm run dev -w backend\" \"npm run dev -w website\" \"npm run dev -w admin\"",
-    "dev:local": "node backend/scripts/check-dev-local.mjs && concurrently --kill-others --names backend,website,admin --prefix-colors blue,green,magenta \"npm run dev:local -w backend\" \"npm run dev -w website\" \"npm run dev -w admin\"",
-    "build": "npm run build -w website && npm run build -w admin && npm run build -w backend && npm run check:bundles",
+    "dev": "concurrently --kill-others --names backend,website,admin,vendor --prefix-colors blue,green,magenta,cyan \"npm run dev -w backend\" \"npm run dev -w website\" \"npm run dev -w admin\" \"npm run dev -w vendor\"",
+    "dev:local": "node backend/scripts/check-dev-local.mjs && concurrently --kill-others --names backend,website,admin,vendor --prefix-colors blue,green,magenta,cyan \"npm run dev:local -w backend\" \"npm run dev -w website\" \"npm run dev -w admin\" \"npm run dev -w vendor\"",
+    "build": "npm run build -w website && npm run build -w admin && npm run build -w vendor && npm run build -w backend && npm run check:bundles",
     "start": "npm run start -w backend",
     "seed": "npm run seed -w backend --",
     "create-admin": "npm run create-admin -w backend",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "npm run typecheck -w website && npm run typecheck -w admin && npm run typecheck -w backend",
-    "test": "npm run test -w website && npm run test -w admin && npm run test -w backend",
+    "typecheck": "npm run typecheck -w website && npm run typecheck -w admin && npm run typecheck -w vendor && npm run typecheck -w backend",
+    "test": "npm run test -w website && npm run test -w admin && npm run test -w vendor && npm run test -w backend",
     "check:bundles": "node website/scripts/check-bundles.mjs",
     "preflight": "npm run --silent preflight -w backend --",
     "backup": "npm run --silent backup -w backend --",
