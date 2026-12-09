@@ -4,7 +4,7 @@ import { type ClientSession, model, Schema, type Types } from 'mongoose';
 import type { Config } from '../../config/config.js';
 import { HOUR, MINUTE } from '../rate-limit/rate-limit.js';
 
-export type SessionKind = 'customer' | 'admin';
+export type SessionKind = 'customer' | 'admin' | 'vendor';
 
 export interface Session {
   _id: Types.ObjectId;
@@ -21,7 +21,7 @@ export interface Session {
 
 const schema = new Schema<Session>(
   {
-    kind: { type: String, enum: ['customer', 'admin'], required: true },
+    kind: { type: String, enum: ['customer', 'admin', 'vendor'], required: true },
     subject: { type: Schema.Types.ObjectId, required: true },
     tokenHash: { type: String, required: true },
     previousHash: { type: String, default: null },
@@ -43,6 +43,7 @@ const DAY = 24 * HOUR;
 const LIFETIME = {
   customer: { idle: 30 * DAY, total: 90 * DAY },
   admin: { idle: 2 * HOUR, total: 12 * HOUR },
+  vendor: { idle: 4 * HOUR, total: 24 * HOUR },
 };
 export const ROTATE_AFTER = 15 * MINUTE;
 /** Requests that were already on their way may still carry the token before the last rotation. */
@@ -114,15 +115,22 @@ export async function endAllSessions(kind: SessionKind, subject: Types.ObjectId,
 
 function cookie(config: Config, kind: SessionKind) {
   const secure = config.secureCookies;
-  const admin = kind === 'admin';
+  const prefix = secure ? '__Secure-' : '';
+  if (kind === 'admin') {
+    return {
+      name: `${prefix}admin-session`,
+      options: { httpOnly: true, secure, sameSite: 'strict' as const, path: '/api/v1/admin' },
+    };
+  }
+  if (kind === 'vendor') {
+    return {
+      name: `${prefix}vendor-session`,
+      options: { httpOnly: true, secure, sameSite: 'strict' as const, path: '/api/v1/vendor' },
+    };
+  }
   return {
-    name: admin ? `${secure ? '__Secure-' : ''}admin-session` : `${secure ? '__Host-' : ''}session`,
-    options: {
-      httpOnly: true,
-      secure,
-      sameSite: admin ? ('strict' as const) : ('lax' as const),
-      path: admin ? '/api/v1/admin' : '/',
-    },
+    name: `${secure ? '__Host-' : ''}session`,
+    options: { httpOnly: true, secure, sameSite: 'lax' as const, path: '/' },
   };
 }
 

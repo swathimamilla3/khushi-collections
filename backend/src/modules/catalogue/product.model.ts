@@ -17,6 +17,8 @@ export interface ProductImage {
 
 export interface Product {
   _id: Types.ObjectId;
+  /** The store that owns and sells this product. Null only for legacy data before stores existed. */
+  store: Types.ObjectId | null;
   name: string;
   slug: string;
   sku: string;
@@ -51,6 +53,7 @@ const string = { type: String, default: '' };
 
 const productSchema = new Schema<Product>(
   {
+    store: { type: Schema.Types.ObjectId, ref: 'Store', default: null },
     name: { type: String, required: true },
     slug: { type: String, required: true },
     sku: { type: String, required: true },
@@ -90,6 +93,7 @@ productSchema.index({ status: 1, category: 1, createdAt: -1, _id: -1 });
 productSchema.index({ status: 1, category: 1, price: 1, _id: 1 });
 productSchema.index({ status: 1, flags: 1, createdAt: -1, _id: -1 });
 productSchema.index({ status: 1, tags: 1 });
+productSchema.index({ store: 1, status: 1, createdAt: -1, _id: -1 });
 
 export interface Variant {
   _id: Types.ObjectId;
