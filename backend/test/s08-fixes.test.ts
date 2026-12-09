@@ -135,6 +135,50 @@ describe('S08-3: only images uploaded here, into this folder, are accepted or de
     expect(await MediaAssetModel.exists({ publicId: foreign.publicId })).not.toBeNull();
   });
 
+  it('keeps an existing imported image on edit, but still refuses a new foreign one', async () => {
+    const storage = own();
+    const foreign = await plantAsset('env-b');
+    const made = await createAdminProduct(product('KEEP-1', { images: [{ url: '/placeholders/1.svg', alt: '' }] }), storage);
+    // An imported image, written straight to the document (as the import script does).
+    await ProductModel.updateOne({ _id: made.id }, { $set: { 'images.0.publicId': foreign.publicId, 'images.0.url': foreign.url } });
+    const loaded = await ProductModel.findById(made.id).lean();
+    const variant = made.variants[0];
+    if (!variant || !loaded) throw new Error('missing');
+
+    // Re-saving the product while keeping that same image is allowed (only price changes here).
+    await expect(
+      updateAdminProduct(
+        made.id,
+        {
+          ...product('KEEP-1', { price: 150_000, images: [{ url: foreign.url, alt: '', publicId: foreign.publicId }] }),
+          revision: loaded.revision,
+          variants: [{ id: variant.id, sku: variant.sku, stockDelta: 0 }],
+        },
+        storage,
+      ),
+    ).resolves.toBeDefined();
+
+    // But adding a brand-new image from another folder is still refused.
+    const another = await plantAsset('env-b');
+    const after = await ProductModel.findById(made.id).lean();
+    await expect(
+      updateAdminProduct(
+        made.id,
+        {
+          ...product('KEEP-1', {
+            images: [
+              { url: foreign.url, alt: '', publicId: foreign.publicId },
+              { url: another.url, alt: '', publicId: another.publicId },
+            ],
+          }),
+          revision: after?.revision ?? 0,
+          variants: [{ id: variant.id, sku: variant.sku, stockDelta: 0 }],
+        },
+        storage,
+      ),
+    ).rejects.toMatchObject({ code: 'INVALID_MEDIA' });
+  });
+
   it('both adapters ignore a delete outside their folder', async () => {
     const foreign = await plantAsset('env-b');
     await own().delete(foreign.publicId);

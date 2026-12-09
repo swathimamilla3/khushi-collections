@@ -492,10 +492,6 @@ export async function updateAdminProduct(
 ) {
   const productId = validate(objectId, id);
   const { variants: rawVariants, revision, ...data } = validate(updateProductInput, input);
-  await verifyMediaRefs(storage, [
-    ...data.images.map((image) => ({ url: image.url, publicId: image.publicId })),
-    ...rawVariants.map((variant) => ({ url: variant.image, publicId: variant.imagePublicId })),
-  ]);
 
   const variants = rawVariants.map((variant, position) => ({
     ...variant,
@@ -548,6 +544,22 @@ export async function updateAdminProduct(
         throw new AppError(400, 'INVALID_VARIANT', 'The variant does not belong to this product');
       }
     }
+
+    // Images already stored on this product (e.g. from the original import) are kept as-is; only
+    // newly added images must have been uploaded through this store.
+    const mediaKey = (publicId: string, url: string) => `${publicId}\u0000${url}`;
+    const knownMedia = new Set<string>();
+    for (const image of existing.images ?? []) {
+      if (image.publicId) knownMedia.add(mediaKey(image.publicId, image.url));
+    }
+    for (const v of existingVariants) {
+      if (v.imagePublicId && v.image) knownMedia.add(mediaKey(v.imagePublicId, v.image));
+    }
+    const newMediaRefs = [
+      ...data.images.map((image) => ({ url: image.url, publicId: image.publicId })),
+      ...rawVariants.map((variant) => ({ url: variant.image, publicId: variant.imagePublicId })),
+    ].filter((ref) => !(ref.publicId && ref.url && knownMedia.has(mediaKey(ref.publicId, ref.url))));
+    await verifyMediaRefs(storage, newMediaRefs);
 
     const oldSkus = new Set([existing.sku, ...existingVariants.map((v) => v.sku)]);
     const newSkus = new Set(skus);
