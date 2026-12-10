@@ -106,6 +106,15 @@ export function RegisterPage() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
+    if (!form.name.trim()) return setError('Enter your store name.');
+    if (!form.email.trim()) return setError('Enter your email address.');
+    if (form.password.length < 8) return setError('Password must be at least 8 characters.');
+    if (!form.line.trim() || !form.city.trim() || !form.state.trim()) {
+      return setError('Enter your full store address (line, city, and state).');
+    }
+    if (!/^\d{6}$/.test(form.pin.trim())) {
+      return setError('Enter a valid 6-digit PIN code.');
+    }
     if (otpRequired && !verifiedEvidence) {
       setError('Please verify your mobile number with OTP before registering.');
       return;

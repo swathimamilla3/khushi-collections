@@ -30,6 +30,7 @@ import { checkOtp, RESEND_SECONDS, sendOtp } from '../customers/otp.js';
 import { createUnavailableStorage, type StorageAdapter } from '../media/storage.js';
 import { phoneNumber, type PhoneProof } from '../phone/phone.js';
 import { clearLimit, clientKey, countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
+import { storeRegistrationInput } from './store.model.js';
 import { registerStore, storeForLogin, storeView, updateStoreProfile } from './store.service.js';
 import {
   vendorDashboard,
@@ -85,6 +86,8 @@ export function vendorRoutes(
 
   router.post('/auth/register', async (req, res) => {
     await enforce({ key: `vendor-register-ip:${clientKey(req)}`, max: 10, windowMs: HOUR });
+    // Validate store fields first so a missing PIN/address never consumes a valid OTP.
+    validate(storeRegistrationInput, req.body);
     if (phoneProof.kind === 'firebase') {
       await enforce({ key: `firebase-ip:${clientKey(req)}`, max: 60, windowMs: HOUR });
       const { phone, idToken } = validate(z.object({ phone: phoneNumber, idToken: z.string().min(1).max(8000) }), req.body);
