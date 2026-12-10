@@ -6,7 +6,8 @@ import { AppError, validate } from '../../http/errors.js';
 import { multilineText, requiredText, text } from '../../validation/text.js';
 import { adminEmail, adminPassword } from '../admins/admin.js';
 import { hashPassword } from '../admins/password.js';
-import { slugFrom } from '../catalogue/fields.js';
+import { endAllSessions } from '../auth/session.js';
+import { objectId, slugFrom } from '../catalogue/fields.js';
 import { ProductModel } from '../catalogue/product.model.js';
 import { OrderModel } from '../orders/order.model.js';
 import { dayOf, endOf, startOf } from '../operations/query.js';
@@ -40,13 +41,11 @@ export interface StoreView {
   createdAt: string;
 }
 
-/** The admin's view of a store, which additionally reveals the readable sign-in password. */
-export interface AdminStoreView extends StoreView {
-  password: string;
-}
+/** Admin view of a store (never exposes passwords). */
+export type AdminStoreView = StoreView;
 
 export function adminStoreView(store: Store): AdminStoreView {
-  return { ...storeView(store), password: store.plainPassword ?? '' };
+  return storeView(store);
 }
 
 export function storeView(store: Store, productCount?: number): StoreView {
@@ -96,7 +95,6 @@ export async function registerStore(input: unknown): Promise<StoreView> {
       description: data.description,
       email: data.email,
       passwordHash: await hashPassword(data.password),
-      plainPassword: data.password,
       phone: data.phone,
       address: data.address,
       status: 'pending',
@@ -185,13 +183,13 @@ export async function listStores(query: unknown = {}) {
   };
 }
 
-/** Admin lookups accept either the store's id or its slug, so URLs can read `/stores/<slug>`. */
+/** Admin lookups accept either the store's 24-hex id or its slug, so URLs can read `/stores/<slug>`. */
 function byIdOrSlug(idOrSlug: string) {
-  return Types.ObjectId.isValid(idOrSlug) ? { _id: idOrSlug } : { slug: idOrSlug };
+  return /^[0-9a-f]{24}$/i.test(idOrSlug) ? { _id: idOrSlug } : { slug: idOrSlug };
 }
 
 export async function adminGetStore(idOrSlug: string): Promise<AdminStoreView> {
-  const store = await StoreModel.findOne(byIdOrSlug(idOrSlug)).select('+plainPassword').lean();
+  const store = await StoreModel.findOne(byIdOrSlug(idOrSlug)).lean();
   if (!store) throw new AppError(404, 'STORE_NOT_FOUND', 'The store does not exist');
   return adminStoreView(store);
 }
@@ -225,7 +223,6 @@ export async function adminCreateStore(input: unknown): Promise<StoreView> {
       description: data.description,
       email: data.email,
       passwordHash: await hashPassword(data.password),
-      plainPassword: data.password,
       phone: data.phone,
       address: data.address,
       status: 'approved',
@@ -283,30 +280,33 @@ const passwordInput = z.object({
   revision: z.coerce.number().int().min(0),
 });
 
-/** An admin resets the store's (vendor's) sign-in password. */
+/** An admin resets the store's (vendor's) sign-in password and revokes active vendor sessions. */
 export async function adminSetStorePassword(id: string, input: unknown): Promise<AdminStoreView> {
+  const storeId = validate(objectId, id);
   const data = validate(passwordInput, input);
   const updated = await StoreModel.findOneAndUpdate(
-    { _id: id, revision: data.revision },
-    { $set: { passwordHash: await hashPassword(data.password), plainPassword: data.password }, $inc: { revision: 1 } },
+    { _id: storeId, revision: data.revision },
+    { $set: { passwordHash: await hashPassword(data.password) }, $inc: { revision: 1 } },
     { returnDocument: 'after' },
-  )
-    .select('+plainPassword')
-    .lean();
+  ).lean();
   if (!updated) {
-    if (await StoreModel.exists({ _id: id })) {
+    if (await StoreModel.exists({ _id: storeId })) {
       throw new AppError(409, 'CONFLICT', 'This store was changed elsewhere. Reload and try again.');
     }
     throw new AppError(404, 'STORE_NOT_FOUND', 'The store does not exist');
   }
+  await endAllSessions('vendor', new Types.ObjectId(storeId));
   return adminStoreView(updated);
 }
 
 /** Sales attributed to a store's products, optionally within a day range. */
 async function storeLineSales(productIds: Types.ObjectId[], placedAt?: { $gte: Date; $lt: Date }) {
   if (productIds.length === 0) return { amount: 0, pieces: 0, orders: 0 };
-  const match: Record<string, unknown> = { status: { $ne: 'cancelled' }, 'lines.product': { $in: productIds } };
-  if (placedAt) match.placedAt = placedAt;
+  const match: Record<string, unknown> = {
+    placedAt: placedAt ?? { $ne: null },
+    status: { $ne: 'cancelled' },
+    'lines.product': { $in: productIds },
+  };
   const [result] = await OrderModel.aggregate<{ amount: number; pieces: number; orders: number }>([
     { $match: match },
     { $unwind: '$lines' },

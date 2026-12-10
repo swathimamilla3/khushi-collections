@@ -45,8 +45,8 @@ export function ProfileForm({ customer, submitLabel, onSaved, extra }: Props) {
     try {
       const body = { name: name.trim(), email: mail, age: years, gender: gender || null };
       const saved = await apiRequest('/account/profile', parseCustomerBody, { method: 'PUT', body });
-      onSaved();
       await update.customer(() => saved);
+      onSaved();
     } catch (err) {
       setFailure(errorText(err));
       void update.check();

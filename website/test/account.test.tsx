@@ -73,12 +73,12 @@ const signInRoot = async () => screen.queryByRole('dialog', { name: 'Sign in' })
 async function enterPhone(number = '98765 43210') {
   const scope = await signInRoot();
   await userEvent.type(await within(scope).findByLabelText('Mobile number'), number);
-  await userEvent.click(within(scope).getByRole('button', { name: 'Send code' }));
+  await userEvent.click(within(scope).getByRole('button', { name: 'Send Code' }));
 }
 async function enterCode(code = '123456') {
   await userEvent.type(await screen.findByLabelText('Code'), code);
   const scope = screen.queryByRole('dialog') ?? screen.getByRole('main');
-  await userEvent.click(within(scope).getByRole('button', { name: /^(Sign in|Delete account)$/ }));
+  await userEvent.click(within(scope).getByRole('button', { name: /^(Verify OTP|Sign in|Delete account)$/ }));
 }
 
 describe('signing in (AC4)', () => {
@@ -165,7 +165,7 @@ describe('signing in (AC4)', () => {
     await enterCode();
     expect(await screen.findByText('The code is wrong or has expired')).toBeTruthy();
     replies['POST /auth/otp/verify'] = refuse(500, 'INTERNAL', 'secret detail');
-    await userEvent.click(within(await signInRoot()).getByRole('button', { name: 'Sign in' }));
+    await userEvent.click(within(await signInRoot()).getByRole('button', { name: /^(Verify OTP|Sign in)$/ }));
     expect(await screen.findByText(/Something went wrong/)).toBeTruthy();
   });
 

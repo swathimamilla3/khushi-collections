@@ -281,23 +281,35 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes }: Ed
       const mrpPaise = rupeesToPaise(form.mrp);
       const pricePaise = rupeesToPaise(form.price);
       if (!form.name.trim()) throw new Error('Product name is required.');
-      const productSku = autoSku(form.name);
+      const productSku = !isNew && initialProduct?.sku ? initialProduct.sku : autoSku(form.name);
       if (mrpPaise === null || pricePaise === null) throw new Error('Enter valid MRP and selling price amounts in rupees.');
       if (pricePaise > mrpPaise) throw new Error('Selling price cannot exceed MRP.');
       if (form.variants.length === 0) throw new Error('At least one variant is required.');
 
+      const existingVariantById = new Map((initialProduct?.variants ?? []).map((ev) => [ev.id, ev]));
       const mappedVariants = form.variants.map((v, vIndex) => {
-        const variantSku = [skuSegment(productSku), skuSegment(v.colourName), skuSegment(v.size), String(vIndex + 1)]
-          .filter(Boolean)
-          .join('-')
-          .slice(0, 64);
+        const existingVariant = v.id ? existingVariantById.get(v.id) : undefined;
+        const variantSku =
+          existingVariant?.sku ||
+          [skuSegment(productSku), skuSegment(v.colourName), skuSegment(v.size), String(vIndex + 1)]
+            .filter(Boolean)
+            .join('-')
+            .slice(0, 64);
         const vMrp = v.mrp.trim() ? rupeesToPaise(v.mrp) : mrpPaise;
         const vPrice = v.price.trim() ? rupeesToPaise(v.price) : pricePaise;
         if (vMrp === null || vPrice === null) throw new Error(`Enter valid prices for variant ${vIndex + 1}.`);
         if (vPrice > vMrp) throw new Error(`Selling price cannot exceed MRP on variant ${vIndex + 1}.`);
 
         const colour = v.colourName.trim() ? { name: v.colourName.trim(), hex: v.colourHex || '#8C6246' } : undefined;
-        const base = { ...(colour ? { colour } : {}), size: v.size.trim(), sku: variantSku, mrp: vMrp, price: vPrice };
+        const base = {
+          ...(colour ? { colour } : {}),
+          size: v.size.trim(),
+          sku: variantSku,
+          mrp: vMrp,
+          price: vPrice,
+          ...(existingVariant?.image ? { image: existingVariant.image } : {}),
+          ...(existingVariant?.imagePublicId ? { imagePublicId: existingVariant.imagePublicId } : {}),
+        };
 
         if (isNew) {
           const stock = Number.parseInt(v.initialStock, 10);
@@ -319,6 +331,8 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes }: Ed
       const payload: Record<string, unknown> = {
         name: form.name.trim(),
         sku: productSku,
+        ...(!isNew && initialProduct?.brand ? { brand: initialProduct.brand } : {}),
+        ...(!isNew && initialProduct?.videoUrl ? { videoUrl: initialProduct.videoUrl } : {}),
         description: form.description,
         category: form.category || null,
         fabric: form.fabric.trim(),
@@ -348,6 +362,7 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes }: Ed
       setConflictMessage('');
       setSaveError('');
       void client.invalidateQueries({ queryKey: ['vendor-products'] });
+      void client.invalidateQueries({ queryKey: ['vendor-dashboard'] });
       void client.setQueryData(['vendor-product', saved.id], saved);
       const nextForm = formFromProduct(saved);
       setForm(nextForm);

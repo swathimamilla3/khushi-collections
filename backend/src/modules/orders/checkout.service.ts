@@ -7,6 +7,7 @@ import { AppError, validate } from '../../http/errors.js';
 import { CartModel } from '../cart/cart.model.js';
 import { choicesOf, priced } from '../cart/cart.service.js';
 import { objectId } from '../catalogue/fields.js';
+import { ProductModel } from '../catalogue/product.model.js';
 import { checkCoupon, commitCoupon, reserveCoupon } from '../coupons/coupon.service.js';
 import { AddressModel } from '../customers/address.js';
 import { changeCustomerData } from '../customers/change.js';
@@ -16,6 +17,7 @@ import type { Fulfilment } from '../pricing/rules.js';
 import { countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
 import { serviceCities } from '../settings/settings.js';
 import { activeMethod, activeMethods } from '../shipping/shipping.js';
+import { StoreModel } from '../stores/store.model.js';
 import { heldBy } from './held.js';
 import { type Order, OrderModel } from './order.model.js';
 import { emptyCart } from './settle.js';
@@ -174,15 +176,37 @@ export async function placeOrder(
     const _id = new Types.ObjectId();
     for (const old of open) await endReservation(session, old, 'replaced', _id);
 
-    const lines: Order['lines'] = now.lines.flatMap(({ variantId, quantity, addOns, lineTotal, item }) =>
-      item
-        ? [{
-            product: new Types.ObjectId(item.productId), variant: new Types.ObjectId(variantId),
-            name: item.name, slug: item.slug, sku: item.sku, colour: item.colour, size: item.size, image: item.image,
-            price: item.price, mrp: item.mrp, addOns: item.addOns.filter((a) => addOns.includes(a.id)), quantity, lineTotal,
-          }]
-        : [],
+    const productIds = now.lines.flatMap(({ item }) => (item ? [new Types.ObjectId(item.productId)] : []));
+    const prodStoreDocs = await ProductModel.find({ _id: { $in: productIds } }, '_id store').session(session).lean();
+    const storeIdByProd = new Map(prodStoreDocs.map((p) => [p._id.toHexString(), p.store ?? null]));
+    const distinctStoreIds = [...new Set(prodStoreDocs.map((p) => p.store?.toHexString()).filter((s): s is string => Boolean(s)))].map(
+      (s) => new Types.ObjectId(s),
     );
+    const storeCommDocs =
+      distinctStoreIds.length > 0
+        ? await StoreModel.find({ _id: { $in: distinctStoreIds } }, '_id commissionBps').session(session).lean()
+        : [];
+    const commByStore = new Map(storeCommDocs.map((s) => [s._id.toHexString(), s.commissionBps ?? 0]));
+
+    const lines: Order['lines'] = now.lines.flatMap(({ variantId, quantity, addOns, lineTotal, item }) => {
+      if (!item) return [];
+      const lineStore = storeIdByProd.get(item.productId) ?? null;
+      const lineComm = lineStore ? (commByStore.get(lineStore.toHexString()) ?? 0) : 0;
+      return [{
+        product: new Types.ObjectId(item.productId),
+        variant: new Types.ObjectId(variantId),
+        store: lineStore,
+        commissionBps: lineComm,
+        name: item.name, slug: item.slug, sku: item.sku, colour: item.colour, size: item.size, image: item.image,
+        price: item.price, mrp: item.mrp, addOns: item.addOns.filter((a) => addOns.includes(a.id)), quantity, lineTotal,
+      }];
+    });
+    const vendorFulfilments = distinctStoreIds.map((store) => ({
+      store,
+      status: 'new' as const,
+      tracking: '',
+      updatedAt: new Date(),
+    }));
     if (!(await takeStock(session, lines))) throw cartChanged();
     if (now.applied) {
       await reserveCoupon(session, { order: _id, code: now.applied, subtotal: now.summary.subtotal, buyer: customer });
@@ -199,6 +223,7 @@ export async function placeOrder(
         stock: isCod ? 'sold' : 'reserved',
         placedAt: isCod ? new Date() : null,
         expiresAt: new Date(Date.now() + HOLD_MS),
+        vendorFulfilments,
         history: [entry(isCod ? 'new' : null, 'pending')],
       }],
       { session },

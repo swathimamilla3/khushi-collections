@@ -1,6 +1,7 @@
 import type { ClientSession, Types } from 'mongoose';
 import { offeredAddOns } from '../catalogue/add-ons.js';
 import { type AddOn, ProductModel, VariantModel } from '../catalogue/product.model.js';
+import { approvedStoreMatch } from '../catalogue/store-visibility.js';
 import { type AddOnFees, pricingSettings } from '../settings/settings.js';
 import { type CouponTerms, discountFor, type Fulfilment, shippingFor, taxFor, totalFor } from './rules.js';
 
@@ -60,8 +61,12 @@ export type PricedLine = ReturnType<typeof priceLine>;
 const loadVariants = (ids: string[], session: ClientSession | null) =>
   VariantModel.find({ _id: { $in: ids } }).session(session).lean();
 
-const loadProducts = (ids: Types.ObjectId[], session: ClientSession | null) =>
-  ProductModel.find({ _id: { $in: ids }, status: 'active' }, 'name slug images addOns').session(session).lean();
+const loadProducts = async (ids: Types.ObjectId[], session: ClientSession | null) => {
+  const storeMatch = await approvedStoreMatch();
+  return ProductModel.find({ _id: { $in: ids }, status: 'active', ...storeMatch }, 'name slug images addOns store taxRate')
+    .session(session)
+    .lean();
+};
 
 export interface PriceOptions {
   /** Known once the customer chose it. Until then there is no shipping charge in the total. */

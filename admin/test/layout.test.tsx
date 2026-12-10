@@ -43,6 +43,7 @@ it('marks the active page and collapses groups', async () => {
   expect(screen.getByRole('link', { name: 'Orders' }).getAttribute('aria-current')).toBe('page');
   await userEvent.click(screen.getByRole('button', { name: 'Operations' }));
   expect(screen.queryByRole('link', { name: 'Orders' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Catalogue' }));
   expect(screen.getByRole('link', { name: 'Products' })).toBeTruthy();
 });
 

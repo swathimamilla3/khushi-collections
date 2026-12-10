@@ -10,6 +10,8 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export interface OrderLine {
   product: Types.ObjectId;
   variant: Types.ObjectId;
+  store?: Types.ObjectId | null;
+  commissionBps?: number;
   name: string;
   slug: string;
   sku: string;
@@ -43,6 +45,13 @@ export interface OrderAddress {
   pin: string;
 }
 
+export interface VendorFulfilment {
+  store: Types.ObjectId;
+  status: Status;
+  tracking: string;
+  updatedAt: Date;
+}
+
 export interface Order {
   _id: Types.ObjectId;
   /** Random, so one number tells nothing about another. Also the receipt at the payment provider. */
@@ -72,6 +81,7 @@ export interface Order {
   expiresAt: Date;
   placedAt: Date | null;
   tracking: string;
+  vendorFulfilments?: VendorFulfilment[];
   /** The provider's order, and the payment that belongs to this order. */
   gatewayOrder: string | null;
   charge: string | null;
@@ -102,6 +112,8 @@ const schema = new Schema<Order>(
         _id: false,
         product: { type: id, required: true },
         variant: { type: id, required: true },
+        store: { type: id, default: null },
+        commissionBps: { type: Number, default: 0 },
         name: string, slug: string, sku: string, colour: string, size: string,
         image: { type: String, default: null },
         price: number, mrp: number,
@@ -129,6 +141,15 @@ const schema = new Schema<Order>(
     expiresAt: { type: Date, required: true },
     placedAt: { type: Date, default: null },
     tracking: string,
+    vendorFulfilments: [
+      {
+        _id: false,
+        store: { type: id, required: true },
+        status: { type: String, enum: STATUSES, required: true, default: 'new' },
+        tracking: string,
+        updatedAt: { type: Date, required: true },
+      },
+    ],
     gatewayOrder: { type: String, default: null },
     charge: { type: String, default: null },
     payFailed: { type: Boolean, default: false },
@@ -152,7 +173,7 @@ schema.index({ number: 1 }, { unique: true });
 schema.index({ customer: 1, key: 1 }, { unique: true, partialFilterExpression: { customer: { $type: 'objectId' } } });
 schema.index({ customer: 1, createdAt: -1 });
 schema.index({ gatewayOrder: 1 }, { unique: true, partialFilterExpression: { gatewayOrder: { $type: 'string' } } });
-schema.index({ paymentStatus: 1, expiresAt: 1 });
+schema.index({ stock: 1, paymentStatus: 1, expiresAt: 1 });
 schema.index({ nextCheckAt: 1 }, { partialFilterExpression: { nextCheckAt: { $type: 'date' } } });
 schema.index({ status: 1, placedAt: -1, _id: -1 });
 schema.index({ placedAt: -1, _id: -1 });

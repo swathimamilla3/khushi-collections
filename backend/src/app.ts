@@ -46,7 +46,8 @@ export const ADMIN_PRODUCT_BODY_BYTES = 1024 * 1024;
 
 const isAdminProductPath = (url: string) => /^\/api\/v1\/admin\/products(\/|$)/.test(url.split('?')[0] ?? '');
 const isVendorMediaPath = (url: string) => /^\/api\/v1\/vendor\/media(\/|$)/.test(url.split('?')[0] ?? '');
-const skipGlobalBodyLimit = (url: string) => isAdminProductPath(url) || isVendorMediaPath(url);
+const isVendorProductPath = (url: string) => /^\/api\/v1\/vendor\/products(\/|$)/.test(url.split('?')[0] ?? '');
+const skipGlobalBodyLimit = (url: string) => isAdminProductPath(url) || isVendorMediaPath(url) || isVendorProductPath(url);
 
 function skipFor(skip: (url: string) => boolean, middleware: RequestHandler): RequestHandler {
   return (req, res, next) => (skip(req.originalUrl) ? next() : middleware(req, res, next));

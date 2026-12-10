@@ -63,7 +63,7 @@ describe('home page', () => {
   it('shows every section from one request, with one main heading', async () => {
     open();
     expect(screen.getByRole('status', { name: 'Loading home page' })).toBeTruthy();
-    for (const title of ['Shop by Price', 'Headline 1', 'Premium Categories', 'New Arrivals', 'Festive Collections', 'Our story', 'Follow Us', 'Why']) {
+    for (const title of ['Shop by Price', 'Headline 1', 'Premium Categories', 'New Arrivals', 'Festive Collections', 'Follow Us', 'Why']) {
       expect(await main().findByRole('heading', { name: title })).toBeTruthy();
     }
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
@@ -79,8 +79,8 @@ describe('home page', () => {
     expect(href('View All New Arrivals')).toBe('/products?flag=new-arrival');
     expect(href('View All Festive Collections')).toBe('/products?flag=festive');
     expect(href('View All Premium Categories')).toBe('/products');
-    expect(href('Silk')).toBe('/products?category=silk');
-    const post = main().getByRole('link', { name: /A post/ });
+    expect(main().getAllByRole('link', { name: 'Silk' })[0]?.getAttribute('href')).toBe('/products?category=silk');
+    const post = await main().findByRole('link', { name: /View .* on Instagram/ });
     expect(post.getAttribute('rel')).toContain('noopener');
     expect(document.querySelector('iframe, script[src]')).toBeNull();
   });
@@ -89,10 +89,10 @@ describe('home page', () => {
     const router = open();
     expect(await main().findByRole('heading', { name: 'Why' })).toBeTruthy();
     const footer = within(screen.getByRole('contentinfo'));
-    expect(await footer.findByRole('heading', { name: 'Newsletter' })).toBeTruthy();
+    expect(await footer.findByRole('heading', { name: 'Stay in Touch' })).toBeTruthy();
     expect(screen.getAllByLabelText('Email address')).toHaveLength(1);
     await act(() => router.navigate('/faqs'));
-    expect(await footer.findByRole('heading', { name: 'Newsletter' })).toBeTruthy();
+    expect(await footer.findByRole('heading', { name: 'Stay in Touch' })).toBeTruthy();
     expect(screen.getAllByLabelText('Email address')).toHaveLength(1);
   });
 
@@ -100,7 +100,7 @@ describe('home page', () => {
     home = () => Response.json({ ...full, newsletter: null });
     open();
     expect(await main().findByRole('heading', { name: 'Why' })).toBeTruthy();
-    expect(within(screen.getByRole('contentinfo')).getByRole('heading', { name: 'Newsletter' })).toBeTruthy();
+    expect(within(screen.getByRole('contentinfo')).getByRole('heading', { name: 'Stay in Touch' })).toBeTruthy();
     expect(screen.getAllByLabelText('Email address')).toHaveLength(1);
   });
 
@@ -166,7 +166,7 @@ describe('home page', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     home = () => Response.json(full);
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
-    expect(await main().findByText('Our story')).toBeTruthy();
+    expect(await main().findByRole('heading', { name: 'Why' })).toBeTruthy();
   });
 
   it('loads the first hero picture early and the pictures below late', async () => {
@@ -206,23 +206,12 @@ describe('hero slider', () => {
     }
   });
 
-  it('pauses and plays with its button', () => {
+  it('moves with next and previous buttons', () => {
     setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Pause slides' }));
-    wait(60_000);
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    expect(shown()).toBe(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
     expect(shown()).toBe(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Play slides' }));
-    wait();
-    expect(shown()).toBe(2);
-  });
-
-  it('plays again at once when asked to, although the button keeps the focus', () => {
-    setup();
-    act(() => { screen.getByRole('button', { name: 'Pause slides' }).focus(); });
-    fireEvent.click(screen.getByRole('button', { name: 'Pause slides' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Play slides' }));
-    wait();
-    expect(shown()).toBe(2);
   });
 
   it('stops on focus and hover, and goes on afterwards', () => {

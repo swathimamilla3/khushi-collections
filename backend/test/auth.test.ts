@@ -124,7 +124,7 @@ describe('one-time codes (AC1)', () => {
 
   it('expires', async () => {
     await askCode(A);
-    later(5 * 60_000 + 1000);
+    later(10 * 60_000 + 1000);
     expect(errorCode(await enter(A, sent.get(A) ?? ''))).toBe('OTP_INVALID');
   });
 
@@ -135,11 +135,11 @@ describe('one-time codes (AC1)', () => {
     expect(errorCode(await enter(A, code))).toBe('OTP_INVALID');
   });
 
-  it('replaces the code when resent, not before 30 seconds', async () => {
+  it('replaces the code when resent, not before 60 seconds', async () => {
     await askCode(A);
     const first = sent.get(A) ?? '';
     expect(errorCode(await askCode(A).expect(429))).toBe('OTP_TOO_SOON');
-    later(31_000);
+    later(61_000);
     await askCode(A).expect(202);
     if (sent.get(A) !== first) await enter(A, first).expect(400);
     await enter(A, sent.get(A) ?? '').expect(200);
@@ -148,7 +148,7 @@ describe('one-time codes (AC1)', () => {
   it('limits codes per phone', async () => {
     for (let n = 0; n < 5; n++) {
       await askCode(A).expect(202);
-      later(31_000);
+      later(61_000);
     }
     expect(errorCode(await askCode(A).expect(429))).toBe('RATE_LIMITED');
     await askCode(B).expect(202);
@@ -184,7 +184,7 @@ describe('one-time codes (AC1)', () => {
     for (let n = 0; n < 5; n++) {
       await askCode(A).expect(202);
       for (let i = 0; i < 5; i++) await enter(A, wrongFor(sent.get(A))).expect(400);
-      later(31_000);
+      later(61_000);
     }
     expect((await enter(A, '000000')).status).toBe(429);
   });
@@ -330,7 +330,7 @@ describe('sessions', () => {
     expect(rotated.cookie).not.toBe(client.cookie);
     await as(client).get('/account/addresses').expect(200);
     await as(rotated).get('/account/addresses').expect(200);
-    later(31_000);
+    later(61_000);
     await as(client).get('/account/addresses').expect(401);
     // Reuse ends the session for both holders.
     await as(rotated).get('/account/addresses').expect(401);
@@ -353,12 +353,12 @@ describe('sessions', () => {
 
   it('signs out here or everywhere', async () => {
     const one = await signIn(A);
-    later(31_000);
+    later(61_000);
     const two = await signIn(A);
     await as(one).post('/auth/sign-out').expect(204);
     await as(one).get('/account/addresses').expect(401);
     await as(two).get('/account/addresses').expect(200);
-    later(31_000);
+    later(61_000);
     const three = await signIn(A);
     await as(three).post('/auth/sign-out-everywhere').expect(204);
     await as(two).get('/account/addresses').expect(401);
@@ -366,7 +366,7 @@ describe('sessions', () => {
 
   it('gets a new session at sign-in, whatever cookie came along', async () => {
     const before = await signIn(A);
-    later(31_000);
+    later(61_000);
     await askCode(A);
     const res = await enter(A, sent.get(A) ?? '').set('Cookie', before.cookie).expect(200);
     expect(cookieOf(res)).not.toBe(before.cookie);
@@ -559,7 +559,7 @@ describe('account deletion', () => {
 
   it('does not accept a sign-in code', async () => {
     const me = await signIn(A);
-    later(31_000);
+    later(61_000);
     await askCode(A).expect(202);
     await as(me).del('/account').send({ code: sent.get(A) }).expect(400);
   });
@@ -712,12 +712,12 @@ describe('blocking (AC5)', () => {
     expect((await block(await admin(), id)).status).toBe(204);
     await as(customer).get('/account/addresses').expect(401);
     await as(customer).post('/account/addresses').send(address()).expect(401);
-    later(31_000);
+    later(61_000);
     await askCode(A).expect(202);
     expect(errorCode(await enter(A, sent.get(A) ?? '').expect(403))).toBe('ACCOUNT_BLOCKED');
     expect(await SessionModel.countDocuments({ kind: 'customer' })).toBe(0);
     await block(await admin(), id, false);
-    later(31_000);
+    later(61_000);
     await signIn(A);
   });
 

@@ -345,7 +345,9 @@ function OrderViewModal({ orderNumber, onClose }: { orderNumber: string | null; 
       void client.invalidateQueries({ queryKey: ['vendor-order', orderNumber] });
       void client.invalidateQueries({ queryKey: ['vendor-orders'] });
       void client.invalidateQueries({ queryKey: ['vendor-dashboard'] });
+      void client.invalidateQueries({ queryKey: ['vendor-wallet'] });
       toast(`Order marked as ${ORDER_STATUS_LABELS[updated.status ?? 'new']}.`, 'success');
+      if (updated.nextStatuses.length === 0) onClose();
     },
     onError: (err) => toast(errorText(err), 'error'),
   });

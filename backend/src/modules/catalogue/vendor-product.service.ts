@@ -11,13 +11,16 @@ import {
   listAdminProducts,
   updateAdminProduct,
 } from './admin-product.service.js';
+import { objectId } from './fields.js';
 import { ProductModel } from './product.model.js';
 
 /** A vendor may only touch products their own store owns. */
-async function ownOrFail(storeId: Types.ObjectId | string, id: string): Promise<void> {
-  if (!(await ProductModel.exists({ _id: id, store: storeId }))) {
+async function ownOrFail(storeId: Types.ObjectId | string, id: string): Promise<string> {
+  const productId = validate(objectId, id);
+  if (!(await ProductModel.exists({ _id: productId, store: storeId }))) {
     throw new AppError(404, 'PRODUCT_NOT_FOUND', 'The product does not exist');
   }
+  return productId;
 }
 
 export function vendorCreateProduct(

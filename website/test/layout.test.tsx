@@ -100,8 +100,9 @@ describe('header', () => {
   it('lists only the first six categories, between All Products and Bestsellers', async () => {
     localStorage.setItem('store.bag', JSON.stringify([{ variantId: 'a'.repeat(24), quantity: 3 }]));
     renderLayout();
-    await screen.findByRole('link', { name: 'Silk' });
-    const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link');
+    const mainNav = screen.getByRole('navigation', { name: 'Main' });
+    await within(mainNav).findByRole('link', { name: 'Silk' });
+    const links = within(mainNav).getAllByRole('link');
     expect(links).toHaveLength(8);
     expect(links[0]?.textContent).toBe('All Products');
     expect(links[7]?.textContent).toBe('Bestsellers');
@@ -110,7 +111,7 @@ describe('header', () => {
 
   it('searches through the URL, encoded, and ignores blank terms', async () => {
     renderLayout();
-    await screen.findByRole('link', { name: 'Silk' });
+    await within(screen.getByRole('navigation', { name: 'Main' })).findByRole('link', { name: 'Silk' });
     const box = screen.getByRole('combobox');
     await userEvent.type(box, '   {enter}');
     expect(screen.getByTestId('where').textContent).toBe('/');
@@ -121,7 +122,7 @@ describe('header', () => {
 
   it('opens nested categories in the menu drawer and closes it on navigation', async () => {
     renderLayout();
-    await screen.findByRole('link', { name: 'Silk' });
+    await within(screen.getByRole('navigation', { name: 'Main' })).findByRole('link', { name: 'Silk' });
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     const dialog = screen.getByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Silk subcategories' }));

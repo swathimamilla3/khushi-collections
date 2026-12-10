@@ -190,10 +190,15 @@ function StoreDetail({ store }: { store: AdminStore }) {
   }
 
   const [commissionPct, setCommissionPct] = useState(String(store.commissionBps / 100));
+  const [syncedBps, setSyncedBps] = useState(store.commissionBps);
+  if (syncedBps !== store.commissionBps) {
+    setSyncedBps(store.commissionBps);
+    setCommissionPct(String(store.commissionBps / 100));
+  }
   const commissionDirty = commissionPct.trim() !== String(store.commissionBps / 100);
 
   const invalidateStore = () => {
-    void client.invalidateQueries({ queryKey: ['admin-store', store.slug] });
+    void client.invalidateQueries({ queryKey: ['admin-store'] });
     void client.invalidateQueries({ queryKey: ['admin-stores'] });
   };
 
@@ -512,13 +517,13 @@ function StoreDetail({ store }: { store: AdminStore }) {
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <span className="font-mono text-sm">{store.password || 'Not set'}</span>
+              <span className="font-mono text-sm text-muted">••••••••••••</span>
               <button
                 type="button"
                 className="rounded-full p-1.5 text-muted hover:bg-cream hover:text-button"
-                title="Edit password"
+                title="Reset password"
                 onClick={() => {
-                  setPassword(store.password);
+                  setPassword('');
                   setEditingPassword(true);
                 }}
               >

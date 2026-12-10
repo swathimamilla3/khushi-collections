@@ -515,7 +515,7 @@ describe('when the process dies or the provider does not answer', () => {
     const { number, paymentId } = await paid();
     const staff = await admin();
     app = appWith(broken('refund', when));
-    await (staff)('post', `/payments/${paymentId}/refund`).expect(500);
+    await (staff)('post', `/payments/${paymentId}/refund`).expect(503);
     expect((await RefundModel.findById(paymentId).lean())?.status).toBe('requested');
     app = appWith(gateway);
     await jobs(5);

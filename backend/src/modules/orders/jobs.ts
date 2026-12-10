@@ -59,7 +59,7 @@ export async function runJobs(context: JobContext, now = new Date()): Promise<vo
   });
 
   await attempt('expiry', async () => {
-    const orders = await OrderModel.find({ paymentStatus: 'pending', expiresAt: { $lte: now } }).sort({ expiresAt: 1 }).limit(BATCH).lean();
+    const orders = await OrderModel.find({ stock: 'reserved', paymentStatus: 'pending', expiresAt: { $lte: now } }).sort({ expiresAt: 1 }).limit(BATCH).lean();
     for (const order of orders) {
       // A last look, so that money that is already there finds its stock. Without an answer the hold ends anyway.
       await attempt('last check', () => checkOrder(gateway, order));

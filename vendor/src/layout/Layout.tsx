@@ -439,7 +439,7 @@ export function Layout({ store, signOut }: { store: Store; signOut: () => Promis
 
         <main id="main" className="flex-1 p-4 sm:p-6 lg:p-8">
           <Suspense fallback={<PageLoading />}>
-            <div key={pathname} className="animate-[fadeIn_180ms_ease-out]">
+            <div key={pathname} className="page-enter">
               <Outlet />
             </div>
           </Suspense>

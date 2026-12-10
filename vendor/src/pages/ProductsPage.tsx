@@ -66,6 +66,7 @@ export function ProductsPage() {
 
   const productsQuery = useQuery({
     queryKey: ['vendor-products', listParams],
+    enabled: approved,
     queryFn: ({ signal }) => fetchVendorProducts(listParams, signal),
   });
 
@@ -77,6 +78,7 @@ export function ProductsPage() {
       updateVendorProductStatus(id, nextStatus),
     onSuccess: (updated) => {
       setEditingStatusId(null);
+      client.setQueryData(['vendor-product', updated.id], updated);
       void client.invalidateQueries({ queryKey: ['vendor-products'] });
       void client.invalidateQueries({ queryKey: ['vendor-dashboard'] });
       toast(`Status updated to ${updated.status}.`, 'success');
@@ -104,7 +106,7 @@ export function ProductsPage() {
     if (targetPage <= 1) next.delete('page');
     else next.set('page', String(targetPage));
     const qs = next.toString();
-    return qs ? `/products?${qs}` : '/products';
+    return qs ? `${base}/products?${qs}` : `${base}/products`;
   };
 
   const hasFilters = Boolean(search || status);
@@ -132,7 +134,19 @@ export function ProductsPage() {
         </div>
       </form>
 
-      {productsQuery.isPending ? (
+      {!approved ? (
+        <div className="rounded-2xl border border-admin-line bg-white p-6">
+          <EmptyState
+            title="Store verification in progress"
+            message="Product management unlocks once an admin approves your store. You can complete your Store Profile meanwhile."
+            action={
+              <Link to={`${base}/store`} className={buttonClass('primary')}>
+                Go to Store Profile
+              </Link>
+            }
+          />
+        </div>
+      ) : productsQuery.isPending ? (
         <div aria-busy="true" aria-label="Loading products" className="space-y-3 rounded-2xl border border-admin-line bg-white p-4">
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-12 w-full" />

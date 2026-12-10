@@ -93,7 +93,7 @@ export function twilioPhoneProof(
       const body = new URLSearchParams({
         To: phone,
         From: twilio.fromNumber,
-        Body: `Your ${storeName} verification code is ${code}. Valid for 5 minutes.`,
+        Body: `Your ${storeName} verification code is ${code}. Valid for 10 minutes.`,
       });
       const res = await fetch(endpoint, {
         method: 'POST',

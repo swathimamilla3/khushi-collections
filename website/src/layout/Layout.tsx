@@ -43,6 +43,7 @@ function useImageGuard() {
 }
 
 export function Layout() {
+  const { pathname } = useLocation();
   const data = useStoreData();
   const config = usePublicConfig();
   useFavicon();
@@ -67,7 +68,9 @@ export function Layout() {
               />
             ) : (
               <Suspense fallback={<PageLoading />}>
-                <Outlet />
+                <div key={pathname} className="page-enter">
+                  <Outlet />
+                </div>
               </Suspense>
             )}
           </main>

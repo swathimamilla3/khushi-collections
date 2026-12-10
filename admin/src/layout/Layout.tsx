@@ -7,11 +7,12 @@ import { SkipLink } from '@shared/ui/SkipLink';
 import { StoreName } from '@shared/ui/StoreName';
 import { Menu } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 import type { AdminSession } from '../session';
 import { Sidebar } from './Sidebar';
 
 export function Layout({ session = null }: { session?: AdminSession | null }) {
+  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const config = usePublicConfig();
   const storeName = config.data?.storeName;
@@ -45,7 +46,9 @@ export function Layout({ session = null }: { session?: AdminSession | null }) {
             />
           ) : (
             <Suspense fallback={<PageLoading />}>
-              <Outlet />
+              <div key={pathname} className="page-enter">
+                <Outlet />
+              </div>
             </Suspense>
           )}
         </main>

@@ -1,7 +1,8 @@
 import { type Response, Router } from 'express';
 import { z } from 'zod';
 import type { Config } from '../../config/config.js';
-import { validate } from '../../http/errors.js';
+import { AppError, validate } from '../../http/errors.js';
+import { OrderModel } from './order.model.js';
 import { noStore, requireAdmin, requireCustomer, requireRole, signedInAdmin, signedInCustomer } from '../auth/guards.js';
 import type { Geocoder } from '../location/geocoder.js';
 import type { PaymentGateway } from '../payments/gateway.js';
@@ -66,7 +67,9 @@ export function orderRoutes(config: Config, gateway: PaymentGateway): Router {
 export function mockPaymentRoutes(config: Config, gateway: MockGateway): Router {
   const router = Router();
   router.use(noStore, requireCustomer(config));
-  router.post('/:orderId', (req, res) => {
+  router.post('/:orderId', async (req, res) => {
+    const owned = await OrderModel.exists({ gatewayOrder: req.params.orderId, customer: buyer(res)._id });
+    if (!owned) throw new AppError(404, 'ORDER_NOT_FOUND', 'There is no such order');
     const { outcome } = validate(z.object({ outcome: z.enum(['captured', 'authorized', 'failed']) }), req.body);
     res.json(gateway.pay(req.params.orderId, outcome));
   });

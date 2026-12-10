@@ -7,6 +7,7 @@ import { assetUrl, money, multilineText, objectId, requiredText, sku, slug, slug
 import { pricingSettings } from '../settings/settings.js';
 import { offeredAddOns } from './add-ons.js';
 import { ADD_ONS, FLAGS, type Product, ProductModel, SkuModel, STATUSES, VariantModel } from './product.model.js';
+import { approvedStoreMatch } from './store-visibility.js';
 
 const variantInput = z.object({
   colour: z
@@ -153,12 +154,14 @@ async function toCards(products: readonly Pick<Product, CardField>[]) {
 }
 
 export async function cardsFor(ids: readonly string[]) {
-  return toCards(await ProductModel.find({ _id: { $in: ids }, status: 'active' }, CARD_FIELDS).lean());
+  const storeMatch = await approvedStoreMatch();
+  return toCards(await ProductModel.find({ _id: { $in: ids }, status: 'active', ...storeMatch }, CARD_FIELDS).lean());
 }
 
 export async function listProducts(query: unknown) {
   const q = validate(listQuery, query);
-  const filter: QueryFilter<Product> = { status: 'active' };
+  const storeMatch = await approvedStoreMatch();
+  const filter: QueryFilter<Product> = { status: 'active', ...storeMatch };
   if (q.category) {
     const ids = await publicCategoryIds(q.category);
     if (!ids) throw new AppError(404, 'CATEGORY_NOT_FOUND', 'The category does not exist');
@@ -196,9 +199,11 @@ export async function listProducts(query: unknown) {
 
 export async function getProduct(productSlug: unknown) {
   const parsed = slug.safeParse(productSlug);
-  const product = parsed.success
-    ? await ProductModel.findOne({ slug: parsed.data, status: 'active' }).lean()
-    : null;
+  const storeMatch = parsed.success ? await approvedStoreMatch() : null;
+  const product =
+    parsed.success && storeMatch
+      ? await ProductModel.findOne({ slug: parsed.data, status: 'active', ...storeMatch }).lean()
+      : null;
   if (!product) throw new AppError(404, 'PRODUCT_NOT_FOUND', 'The product does not exist');
   const [variants, path, { addOnFees }] = await Promise.all([
     VariantModel.find({ product: product._id }).sort({ position: 1, _id: 1 }).lean(),

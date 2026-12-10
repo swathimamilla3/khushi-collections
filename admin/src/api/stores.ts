@@ -34,8 +34,6 @@ export interface AdminStore {
   productCount: number;
   revision: number;
   createdAt: string;
-  /** The readable sign-in password; only the store-detail endpoint returns it. */
-  password: string;
 }
 
 export interface StoreListResponse {
@@ -76,7 +74,6 @@ export function parseStore(data: unknown): AdminStore {
     productCount: typeof (data as Record<string, unknown>).productCount === 'number' ? ((data as Record<string, unknown>).productCount as number) : 0,
     revision: r.number('revision'),
     createdAt: r.string('createdAt'),
-    password: typeof (data as Record<string, unknown>).password === 'string' ? ((data as Record<string, unknown>).password as string) : '',
   };
 }
 

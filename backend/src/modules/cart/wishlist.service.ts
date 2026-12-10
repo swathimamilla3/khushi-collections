@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AppError, validate } from '../../http/errors.js';
 import { objectId } from '../catalogue/fields.js';
 import { ProductModel } from '../catalogue/product.model.js';
+import { approvedStoreMatch } from '../catalogue/store-visibility.js';
 import { cardsFor } from '../catalogue/product.service.js';
 import { changeCustomerData } from '../customers/change.js';
 import { onCustomerDeletion } from '../customers/customer.service.js';
@@ -25,7 +26,8 @@ async function putFirst(customer: Types.ObjectId, ids: string[], session: Client
 /** Safe to repeat. */
 export async function addWish(customer: Types.ObjectId, productId: unknown): Promise<void> {
   const id = validate(objectId, productId);
-  if (!(await ProductModel.exists({ _id: id, status: 'active' }))) {
+  const storeMatch = await approvedStoreMatch();
+  if (!(await ProductModel.exists({ _id: id, status: 'active', ...storeMatch }))) {
     throw new AppError(404, 'PRODUCT_NOT_FOUND', 'The product does not exist');
   }
   await changeCustomerData(customer, (session) => putFirst(customer, [id], session));
@@ -38,7 +40,8 @@ export async function removeWish(customer: Types.ObjectId, productId: unknown): 
 
 /** Part of merging a guest's cart. */
 export async function mergeWishes(customer: Types.ObjectId, ids: string[], session: ClientSession): Promise<void> {
-  const found = await ProductModel.find({ _id: { $in: ids }, status: 'active' }, '_id').session(session).lean();
+  const storeMatch = await approvedStoreMatch();
+  const found = await ProductModel.find({ _id: { $in: ids }, status: 'active', ...storeMatch }, '_id').session(session).lean();
   const real = new Set(found.map((p) => p._id.toHexString()));
   await putFirst(customer, ids.filter((id) => real.has(id)), session);
 }

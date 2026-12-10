@@ -4,6 +4,7 @@ import { unique } from '../../database/duplicates.js';
 import { AppError, validate } from '../../http/errors.js';
 import { objectId, slug } from '../catalogue/fields.js';
 import { ProductModel } from '../catalogue/product.model.js';
+import { approvedStoreMatch } from '../catalogue/store-visibility.js';
 import { CustomerModel } from '../customers/customer.model.js';
 import { onCustomerDeletion } from '../customers/customer.service.js';
 import { enforce, HOUR } from '../rate-limit/rate-limit.js';
@@ -80,9 +81,11 @@ export async function listProductReviews(
   customerId: Types.ObjectId | null,
 ) {
   const parsedSlug = slug.safeParse(rawSlug);
-  const product = parsedSlug.success
-    ? await ProductModel.findOne({ slug: parsedSlug.data, status: 'active' }, '_id rating').lean()
-    : null;
+  const storeMatch = parsedSlug.success ? await approvedStoreMatch() : null;
+  const product =
+    parsedSlug.success && storeMatch
+      ? await ProductModel.findOne({ slug: parsedSlug.data, status: 'active', ...storeMatch }, '_id rating').lean()
+      : null;
   if (!product) throw new AppError(404, 'PRODUCT_NOT_FOUND', 'The product does not exist');
 
   const q = validate(publicListQuery, query);
@@ -141,9 +144,11 @@ export async function createProductReview(
   );
 
   const parsedSlug = slug.safeParse(rawSlug);
-  const product = parsedSlug.success
-    ? await ProductModel.findOne({ slug: parsedSlug.data, status: 'active' }, '_id').lean()
-    : null;
+  const storeMatch = parsedSlug.success ? await approvedStoreMatch() : null;
+  const product =
+    parsedSlug.success && storeMatch
+      ? await ProductModel.findOne({ slug: parsedSlug.data, status: 'active', ...storeMatch }, '_id').lean()
+      : null;
   if (!product) throw new AppError(404, 'PRODUCT_NOT_FOUND', 'The product does not exist');
 
   if (!(await hasCustomerPurchasedProduct(customer._id, product._id))) {

@@ -40,6 +40,12 @@ const httpErrorSchema = z.object({
 
 function toAppError(err: unknown): AppError {
   if (err instanceof AppError) return err;
+  if (err instanceof Error && err.name === 'CastError') {
+    return new AppError(400, 'BAD_REQUEST', 'The requested identifier is not valid');
+  }
+  if (err instanceof Error && err.name === 'GatewayError') {
+    return new AppError(503, 'PAYMENT_UNAVAILABLE', 'The payment provider could not be reached');
+  }
   if (err instanceof Error && DATABASE_OUTAGE.has(err.name)) {
     return new AppError(503, 'SERVICE_UNAVAILABLE', 'The service is temporarily unavailable');
   }

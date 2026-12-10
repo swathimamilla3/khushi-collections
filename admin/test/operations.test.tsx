@@ -28,7 +28,8 @@ const row = {
 };
 const page = (items: object[], extra = {}) => ({ items, total: items.length, page: 1, pageCount: 1, ...extra });
 const dashboard = (extra = {}) => ({
-  from: '2026-12-01', to: '2026-12-02', currency: 'INR', volume: 200_050, refunded: 250_000, revenue: -49_950, orders: 2, pieces: 3, products: 60, customers: 25_000,
+  from: '2026-12-01', to: '2026-12-02', currency: 'INR', volume: 200_050, refunded: 250_000, revenue: -49_950, orders: 2, pieces: 3, products: 60,
+  totalProducts: 65, soldToday: 100_000, soldTodayPieces: 2, soldTodayOrders: 1, customers: 25_000,
   newCustomers: 4, days: [{ day: '2026-12-01', orders: 2, revenue: 200_050 }, { day: '2026-12-02', orders: 0, revenue: -250_000 }],
   topProducts: [{ name: 'Red saree', pieces: 3, amount: 200_050 }], recentOrders: [row], refundsDue: { count: 2, amount: 30_000 }, ...extra,
 });
@@ -74,7 +75,7 @@ describe('dashboard', () => {
   it('shows numbers, charts with tables, and money to return', async () => {
     open('/');
     expect(await screen.findByText('-₹499.50')).toBeTruthy();
-    expect(screen.getByText('after ₹2,500 refunds')).toBeTruthy();
+    expect(screen.getByText('3 pieces in these days')).toBeTruthy();
     expect(screen.getByText('25,000')).toBeTruthy();
     const revenue = screen.getByRole('table', { name: 'Revenue', hidden: true });
     expect(within(revenue).getAllByRole('row', { hidden: true }).slice(1).map((r) => r.textContent)).toEqual(['1 Dec₹2,000.50', '2 Dec-₹2,500']);

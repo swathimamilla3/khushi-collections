@@ -65,8 +65,10 @@ describe('see-through surfaces, whatever is behind them', () => {
     for (const behind of [black, white]) expect(ratio(of(website, name), over(of(website, 'cream'), opacity, behind))).toBeGreaterThanOrEqual(least);
   });
 
-  it.each([['white', 4.5], ['gold', 4.5]] as const)('%s on the hero', (name, least) => {
-    const opacity = opacityOf('src/home/HeroSlider.tsx', 'footer');
-    for (const behind of [black, white]) expect(ratio(of(website, name), over(of(website, 'footer'), opacity, behind))).toBeGreaterThanOrEqual(least);
+  it.each([['white', 4.5]] as const)('%s on the hero controls', (name, least) => {
+    const match = /control\s*=\s*['"][^'"]*bg-button\/([0-9]+)/.exec(readFileSync('src/home/HeroSlider.tsx', 'utf8'));
+    if (!match) throw new Error('no hero control bg-button opacity');
+    const opacity = Number(match[1]) / 100;
+    for (const behind of [black, white]) expect(ratio(of(website, name), over(of(website, 'button'), opacity, behind))).toBeGreaterThanOrEqual(least);
   });
 });

@@ -133,10 +133,10 @@ it('shows what the owner set: contact details, logos and favicon', async () => {
   icon.remove();
 });
 
-it('shows no contact details and its own logo when the owner set none', async () => {
+it('shows fallback contact details and its own logo when the owner set none', async () => {
   open('/contact');
   expect(await screen.findByText('Tagline')).toBeTruthy();
-  expect(within(screen.getByRole('main')).queryByText('Phone')).toBeNull();
+  expect(within(screen.getByRole('main')).getByText('Phone')).toBeTruthy();
   expect(document.querySelector('header img')?.getAttribute('src')).toBe('/images/brand-logo.webp');
 });
 

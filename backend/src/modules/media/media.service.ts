@@ -8,6 +8,7 @@ import { BlogModel } from '../content/content.model.js';
 import { HomeModel } from '../home/home.content.js';
 import { decodeAndSanitiseImage } from './image.js';
 import { isSettingsPicture } from '../settings/settings.js';
+import { StoreModel } from '../stores/store.model.js';
 import { MediaAssetModel } from './media.model.js';
 import type { StorageAdapter } from './storage.js';
 
@@ -64,7 +65,7 @@ export async function verifyMediaRefs(storage: StorageAdapter | undefined, refs:
 }
 
 export async function isPublicIdReferenced(publicId: string): Promise<boolean> {
-  const [inProduct, inVariant, inCategory, inBlog, inSettings, inHome] = await Promise.all([
+  const [inProduct, inVariant, inCategory, inBlog, inSettings, inHome, inStore] = await Promise.all([
     ProductModel.exists({ 'images.publicId': publicId }),
     VariantModel.exists({ imagePublicId: publicId }),
     CategoryModel.exists({ $or: [{ imagePublicId: publicId }, { mobileBannerPublicId: publicId }] }),
@@ -79,8 +80,9 @@ export async function isPublicIdReferenced(publicId: string): Promise<boolean> {
         { 'sections.social.entries.image.publicId': publicId },
       ],
     }),
+    StoreModel.exists({ $or: [{ logoPublicId: publicId }, { bannerPublicId: publicId }] }),
   ]);
-  return Boolean(inProduct || inVariant || inCategory || inBlog || inSettings || inHome);
+  return Boolean(inProduct || inVariant || inCategory || inBlog || inSettings || inHome || inStore);
 }
 
 /** Deletes stored media only when this environment owns it, it was uploaded here, and nothing references it. */

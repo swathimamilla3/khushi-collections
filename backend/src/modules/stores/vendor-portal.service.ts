@@ -270,6 +270,34 @@ export async function vendorListOrders(storeId: Types.ObjectId, rawQuery: unknow
   return { items, page, pageSize: PAGE_SIZE, total, pageCount };
 }
 
+function vendorSlice(order: { status: Status | null; tracking: string; vendorFulfilments?: { store: Types.ObjectId; status: Status; tracking: string }[] }, storeId: Types.ObjectId) {
+  const sid = storeId.toHexString();
+  const slice = order.vendorFulfilments?.find((vf) => vf.store.toHexString() === sid);
+  return {
+    status: slice?.status ?? order.status,
+    tracking: slice ? slice.tracking : order.tracking,
+  };
+}
+
+const STATUS_RANK: Record<Status, number> = {
+  new: 0,
+  packed: 1,
+  shipped: 2,
+  'out-for-delivery': 3,
+  delivered: 4,
+  cancelled: 5,
+};
+
+function deriveAggregateStatus(fulfilments: { status: Status }[]): Status {
+  const active = fulfilments.filter((f) => f.status !== 'cancelled');
+  if (active.length === 0) return 'cancelled';
+  let minStatus: Status = active[0]!.status;
+  for (const f of active) {
+    if (STATUS_RANK[f.status] < STATUS_RANK[minStatus]) minStatus = f.status;
+  }
+  return minStatus;
+}
+
 export async function vendorGetOrder(storeId: Types.ObjectId, number: string) {
   const [store, products] = await Promise.all([
     StoreModel.findById(storeId, 'commissionBps').lean(),
@@ -283,19 +311,24 @@ export async function vendorGetOrder(storeId: Types.ObjectId, number: string) {
 
   const vendorLines = order.lines.filter((l) => productIdSet.has(l.product.toHexString()));
   const vendorTotal = vendorLines.reduce((s, l) => s + l.lineTotal, 0);
-  const commissionBps = store?.commissionBps ?? 0;
-  const commissionAmount = Math.round((vendorTotal * commissionBps) / 10_000);
+  const fallbackBps = store?.commissionBps ?? 0;
+  const commissionAmount = vendorLines.reduce(
+    (s, l) => s + Math.round((l.lineTotal * (l.commissionBps ?? fallbackBps)) / 10_000),
+    0,
+  );
+  const commissionBps = vendorTotal > 0 ? Math.round((commissionAmount * 10_000) / vendorTotal) : fallbackBps;
   const netPayout = Math.max(0, vendorTotal - commissionAmount);
+  const slice = vendorSlice(order, storeId);
 
   return {
     number: order.number,
     placedAt: order.placedAt?.toISOString() ?? order.createdAt.toISOString(),
-    status: order.status,
+    status: slice.status,
     paymentStatus: order.paymentStatus,
     paymentMethod: order.paymentMethod ?? 'online',
     currency: order.currency,
     fulfilment: order.fulfilment,
-    tracking: order.tracking,
+    tracking: slice.tracking,
     address: order.address,
     contact: order.contact,
     vendorTotal,
@@ -315,7 +348,7 @@ export async function vendorGetOrder(storeId: Types.ObjectId, number: string) {
     })),
     history: order.history.map((h) => ({ at: h.at.toISOString(), status: h.status, payment: h.payment })),
     version: `${order.history.length}.${order.revision}`,
-    nextStatuses: followingForVendor(order),
+    nextStatuses: followingForVendor({ ...order, status: slice.status }),
   };
 }
 
@@ -337,20 +370,60 @@ export async function vendorUpdateOrderStatus(storeId: Types.ObjectId, number: s
       .session(session)
       .lean();
     if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found');
-    const retrack = data.tracking !== undefined && data.tracking !== order.tracking;
-    if (order.status === data.status && !retrack) return;
+
+    const slice = vendorSlice(order, storeId);
+    const retrack = data.tracking !== undefined && data.tracking !== slice.tracking;
+    if (slice.status === data.status && !retrack) return;
 
     const currentVersion = `${order.history.length}.${order.revision}`;
     if (data.version !== currentVersion) {
       throw new AppError(409, 'ORDER_CHANGED', 'This order changed meanwhile. Please refresh and try again');
     }
+    if (slice.status !== data.status && !followingForVendor({ ...order, status: slice.status }).includes(data.status)) {
+      throw new AppError(409, 'STATUS_NOT_ALLOWED', `Order cannot move from ${slice.status ?? 'unpaid'} to ${data.status}`);
+    }
+
+    const sid = storeId.toHexString();
+    const existingFulfilments = (order.vendorFulfilments ?? []).map((vf) => ({ ...vf }));
+    const isMultiVendor = existingFulfilments.length > 1;
+    const now = new Date();
+    const nextTracking = data.tracking ?? slice.tracking;
+
+    if (existingFulfilments.length > 0) {
+      const idx = existingFulfilments.findIndex((vf) => vf.store.toHexString() === sid);
+      if (idx >= 0) {
+        existingFulfilments[idx] = {
+          store: storeId,
+          status: data.status,
+          tracking: nextTracking,
+          updatedAt: now,
+        };
+      } else {
+        existingFulfilments.push({ store: storeId, status: data.status, tracking: nextTracking, updatedAt: now });
+      }
+      const nextAggregate = isMultiVendor ? deriveAggregateStatus(existingFulfilments) : data.status;
+      const statusChanged = nextAggregate !== order.status;
+      const setFields: Record<string, unknown> = {
+        vendorFulfilments: existingFulfilments,
+        ...(isMultiVendor ? {} : { tracking: nextTracking }),
+        ...(statusChanged ? { status: nextAggregate } : {}),
+      };
+      const updateOp: Record<string, unknown> = {
+        $set: setFields,
+        $inc: { revision: 1 },
+        ...(statusChanged ? { $push: { history: entry(nextAggregate, order.paymentStatus) } } : {}),
+      };
+      await OrderModel.updateOne({ _id: order._id }, updateOp, { session });
+      if (statusChanged && (nextAggregate === 'packed' || nextAggregate === 'shipped' || nextAggregate === 'out-for-delivery' || nextAggregate === 'delivered' || nextAggregate === 'cancelled')) {
+        await queueEmail(session, order._id, nextAggregate);
+      }
+      return;
+    }
+
     const set: Record<string, unknown> = retrack ? { tracking: data.tracking } : {};
     if (order.status === data.status) {
       await OrderModel.updateOne({ _id: order._id }, { $set: set, $inc: { revision: 1 } }, { session });
       return;
-    }
-    if (!followingForVendor(order).includes(data.status)) {
-      throw new AppError(409, 'STATUS_NOT_ALLOWED', `Order cannot move from ${order.status ?? 'unpaid'} to ${data.status}`);
     }
     await OrderModel.updateOne(
       { _id: order._id },
@@ -374,13 +447,13 @@ export async function vendorWallet(storeId: Types.ObjectId) {
     StoreModel.findById(storeId, 'commissionBps').lean(),
     ProductModel.find({ store: storeId }, '_id').lean(),
   ]);
-  const commissionBps = store?.commissionBps ?? 0;
+  const fallbackBps = store?.commissionBps ?? 0;
   const productIds = products.map((p) => p._id);
   const productIdSet = new Set(productIds.map((id) => id.toHexString()));
 
   if (productIds.length === 0) {
     return {
-      commissionBps,
+      commissionBps: fallbackBps,
       grossSales: 0,
       totalCommission: 0,
       netEarnings: 0,
@@ -397,7 +470,6 @@ export async function vendorWallet(storeId: Types.ObjectId) {
     'lines.product': { $in: productIds },
   })
     .sort({ placedAt: -1, _id: -1 })
-    .limit(100)
     .lean();
 
   let grossSales = 0;
@@ -406,12 +478,16 @@ export async function vendorWallet(storeId: Types.ObjectId) {
   let availableBalance = 0;
   let pendingBalance = 0;
 
-  const transactions = orders.map((o) => {
+  const allTransactions = orders.map((o) => {
     const vendorLines = o.lines.filter((l) => productIdSet.has(l.product.toHexString()));
     const grossAmount = vendorLines.reduce((s, l) => s + l.lineTotal, 0);
-    const commissionAmount = Math.round((grossAmount * commissionBps) / 10_000);
+    const commissionAmount = vendorLines.reduce(
+      (s, l) => s + Math.round((l.lineTotal * (l.commissionBps ?? fallbackBps)) / 10_000),
+      0,
+    );
     const netPayout = Math.max(0, grossAmount - commissionAmount);
-    const settled = o.paymentStatus === 'paid' && o.status === 'delivered';
+    const slice = vendorSlice(o, storeId);
+    const settled = o.paymentStatus === 'paid' && slice.status === 'delivered';
 
     grossSales += grossAmount;
     totalCommission += commissionAmount;
@@ -425,7 +501,7 @@ export async function vendorWallet(storeId: Types.ObjectId) {
       customerName: o.address.recipient || o.contact.name || 'Customer',
       paymentMethod: o.paymentMethod ?? 'online',
       paymentStatus: o.paymentStatus,
-      status: o.status,
+      status: slice.status,
       grossAmount,
       commissionAmount,
       netPayout,
@@ -434,13 +510,13 @@ export async function vendorWallet(storeId: Types.ObjectId) {
   });
 
   return {
-    commissionBps,
+    commissionBps: fallbackBps,
     grossSales,
     totalCommission,
     netEarnings,
     availableBalance,
     pendingBalance,
-    orderCount: transactions.length,
-    transactions,
+    orderCount: allTransactions.length,
+    transactions: allTransactions.slice(0, 100),
   };
 }

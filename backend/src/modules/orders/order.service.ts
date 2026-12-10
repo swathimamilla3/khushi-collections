@@ -145,9 +145,11 @@ export async function trackOrder(input: unknown, guesser: string) {
 
 // --- Administrators ---
 
-/** Without its money, returned or on its way back, an order can only be cancelled. */
-const nextOf = (order: Pick<Order, 'status' | 'fulfilment' | 'paymentStatus'>): Status[] =>
-  order.paymentStatus === 'paid' ? following(order) : following(order).filter((s) => s === 'cancelled');
+/** Paid orders and pending COD orders may advance; failed/refunded orders can only be cancelled. */
+const nextOf = (order: Pick<Order, 'status' | 'fulfilment' | 'paymentStatus' | 'paymentMethod'>): Status[] =>
+  order.paymentStatus === 'paid' || (order.paymentMethod === 'cod' && order.paymentStatus === 'pending')
+    ? following(order)
+    : following(order).filter((s) => s === 'cancelled');
 
 /** What may follow each status. */
 function following(order: Pick<Order, 'status' | 'fulfilment'>): Status[] {
@@ -236,6 +238,9 @@ export async function markCodPaid(number: string, input: unknown, admin: Types.O
     if (!order?.placedAt) throw missing();
     if (order.paymentMethod !== 'cod') {
       throw new AppError(409, 'NOT_COD', 'Only a cash-on-delivery order can be marked paid here');
+    }
+    if (order.status === 'cancelled') {
+      throw new AppError(409, 'ORDER_CANCELLED', 'A cancelled order cannot be marked paid');
     }
     if (order.paymentStatus === 'paid') return;
     if (order.paymentStatus !== 'pending') {

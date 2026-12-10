@@ -53,7 +53,8 @@ export function OrderDetailPage() {
       void client.invalidateQueries({ queryKey: ['vendor-order', number] });
       void client.invalidateQueries({ queryKey: ['vendor-orders'] });
       void client.invalidateQueries({ queryKey: ['vendor-dashboard'] });
-      toast('Order status updated.', 'success');
+      void client.invalidateQueries({ queryKey: ['vendor-wallet'] });
+      toast('Order updated.', 'success');
     },
     onError: (err) => toast(errorText(err), 'error'),
   });

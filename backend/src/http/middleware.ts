@@ -107,7 +107,7 @@ export function pageRateLimit(config: Config): RequestHandler {
 }
 
 /** Answers about one person stay as they are: a compressed length could tell what is in them. */
-const PERSONAL = /^\/api\/v1\/(auth|account|admin|cart|wishlist|checkout|orders)(\/|$)/i;
+const PERSONAL = /^\/api\/v1\/(auth|account|admin|vendor|cart|wishlist|checkout|orders)(\/|$)/i;
 
 export function compressed(): RequestHandler {
   return compression({ filter: (req, res) => !PERSONAL.test(req.originalUrl.split('?')[0] ?? '') && compression.filter(req, res) });

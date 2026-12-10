@@ -102,6 +102,8 @@ export function vendorRoutes(
         req.body,
       );
       await checkOtp('vendor-register', phone, code, clientKey(req));
+    } else if (config.env === 'production') {
+      throw new AppError(503, 'OTP_UNAVAILABLE', 'Mobile verification is not configured');
     }
     const store = await registerStore(req.body);
     // Sign the new vendor in so they land on their (pending) dashboard.
@@ -175,7 +177,9 @@ export function vendorRoutes(
     bodySizeLimit(MAX_UPLOAD_BYTES),
     express.raw({ type: '*/*', limit: MAX_UPLOAD_BYTES }),
     async (req, res) => {
-      const result = await uploadAdminMedia(storage, signedInVendor(res).store._id, req.body);
+      const storeId = signedInVendor(res).store._id;
+      await enforce({ key: `vendor-media:${storeId.toHexString()}`, max: 30, windowMs: HOUR });
+      const result = await uploadAdminMedia(storage, storeId, req.body);
       res.status(201).json(result);
     },
   );

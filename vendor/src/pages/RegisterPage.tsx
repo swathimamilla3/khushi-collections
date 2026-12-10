@@ -143,13 +143,17 @@ export function RegisterPage() {
         company: form.company.trim(),
         email: form.email.trim(),
         password: form.password,
-        phone: form.phone.trim(),
+        phone: normalizeIndianPhone(form.phone) ?? form.phone.trim(),
         address: { line: form.line.trim(), city: form.city.trim(), state: form.state.trim(), pin: form.pin.trim() },
         description: form.description.trim(),
         ...(verifiedEvidence ?? {}),
       });
     } catch (err) {
       setError(errorText(err));
+      if (otpRequired) {
+        setVerifiedEvidence(null);
+        setOtpCode('');
+      }
     } finally {
       setBusy(false);
     }

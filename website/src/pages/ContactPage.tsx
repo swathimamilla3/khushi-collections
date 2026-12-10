@@ -212,11 +212,17 @@ function ContactDetails() {
       <div>
         <dt className="text-sm text-muted">Phone</dt>
         <dd className="flex flex-col wrap-anywhere">
-          {STORE_PHONES.map((p) => (
-            <a key={p.tel} href={`tel:${p.tel}`} className="inline-block py-1 font-medium underline">
-              {p.display}
+          {contact?.phone ? (
+            <a href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`} className="inline-block py-1 font-medium underline">
+              {contact.phone}
             </a>
-          ))}
+          ) : (
+            STORE_PHONES.map((p) => (
+              <a key={p.tel} href={`tel:${p.tel}`} className="inline-block py-1 font-medium underline">
+                {p.display}
+              </a>
+            ))
+          )}
         </dd>
       </div>
       <div className="sm:col-span-2">
