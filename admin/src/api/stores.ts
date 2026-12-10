@@ -104,6 +104,20 @@ export function fetchAdminStore(id: string, signal?: AbortSignal) {
   return apiRequest(`/admin/stores/${encodeURIComponent(id)}`, parseStore, signal ? { signal } : {});
 }
 
+export interface CreateStoreInput {
+  name: string;
+  company?: string;
+  email: string;
+  password: string;
+  phone: string;
+  address: StoreAddress;
+  description?: string;
+}
+
+export function createAdminStore(body: CreateStoreInput) {
+  return apiRequest('/admin/stores', parseStore, { method: 'POST', body });
+}
+
 export function setStoreStatus(id: string, body: { status: StoreStatus; note?: string; revision: number }) {
   return apiRequest(`/admin/stores/${encodeURIComponent(id)}/status`, parseStore, { method: 'PUT', body });
 }

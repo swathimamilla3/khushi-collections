@@ -3,7 +3,7 @@ import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { ErrorState } from '@shared/ui/ErrorState';
-import { Input, Select } from '@shared/ui/Field';
+import { Input, Select, Textarea } from '@shared/ui/Field';
 import { PageSummary, Pagination } from '@shared/ui/Pagination';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
@@ -12,6 +12,7 @@ import { type FormEvent, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   type AdminStore,
+  createAdminStore,
   fetchAdminStores,
   setStoreCommission,
   setStoreStatus,
@@ -101,13 +102,26 @@ export function StoresPage() {
   };
 
   const hasFilters = Boolean(status || search);
+  const [showCreate, setShowCreate] = useState(false);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Vendor stores</h1>
-        <p className="mt-1 text-sm text-muted">Approve sellers, suspend stores, and set each store's commission.</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Vendor stores</h1>
+          <p className="mt-1 text-sm text-muted">Create, approve, suspend stores, and set each store's commission.</p>
+        </div>
+        <Button onClick={() => setShowCreate((s) => !s)}>{showCreate ? 'Close' : 'Create store'}</Button>
       </div>
+
+      {showCreate && (
+        <CreateStorePanel
+          onClose={() => setShowCreate(false)}
+          onCreated={() => {
+            void client.invalidateQueries({ queryKey: ['admin-stores'] });
+          }}
+        />
+      )}
 
       <form onSubmit={applySearch} className="flex flex-wrap items-end gap-3 rounded-2xl border border-admin-line bg-white p-3" aria-label="Filter stores">
         <div className="min-w-0 flex-1 sm:max-w-xs">
@@ -168,6 +182,125 @@ export function StoresPage() {
         </>
       )}
     </div>
+  );
+}
+
+function generatePassword(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$%';
+  const nums = crypto.getRandomValues(new Uint32Array(16));
+  return Array.from(nums, (n) => chars[n % chars.length]).join('');
+}
+
+function CreateStorePanel({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const toast = useToast();
+  const [form, setForm] = useState({
+    name: '',
+    company: '',
+    email: '',
+    phone: '',
+    line: '',
+    city: '',
+    state: '',
+    pin: '',
+    description: '',
+  });
+  const [password, setPassword] = useState(generatePassword);
+  const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
+  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      createAdminStore({
+        name: form.name.trim(),
+        company: form.company.trim(),
+        email: form.email.trim(),
+        password,
+        phone: form.phone.trim(),
+        address: { line: form.line.trim(), city: form.city.trim(), state: form.state.trim(), pin: form.pin.trim() },
+        description: form.description.trim(),
+      }),
+    onSuccess: (store) => {
+      toast('Store created and approved.', 'success');
+      setCreated({ email: store.email, password });
+      onCreated();
+    },
+    onError: (err) => toast(errorText(err), 'error'),
+  });
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    mutation.mutate();
+  };
+
+  if (created) {
+    return (
+      <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+        <h2 className="text-lg font-semibold text-emerald-900">Store created</h2>
+        <p className="text-sm text-emerald-900">
+          Share these sign-in details with the seller. They sign in at <strong>/vendor</strong>. Save the password now — it
+          is not shown again.
+        </p>
+        <dl className="grid gap-1 text-sm">
+          <div className="flex gap-2">
+            <dt className="font-semibold">Email:</dt>
+            <dd className="font-mono">{created.email}</dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="font-semibold">Password:</dt>
+            <dd className="font-mono">{created.password}</dd>
+          </div>
+        </dl>
+        <div className="flex gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setCreated(null);
+              setForm({ name: '', company: '', email: '', phone: '', line: '', city: '', state: '', pin: '', description: '' });
+              setPassword(generatePassword());
+            }}
+          >
+            Create another
+          </Button>
+          <Button onClick={onClose}>Done</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4 rounded-2xl border border-admin-line bg-white p-5" aria-label="Create a store">
+      <h2 className="text-lg font-semibold">Create a store</h2>
+      <p className="text-sm text-muted">The store is created already approved. A password is generated for the seller.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Input label="Store name" required maxLength={120} placeholder="e.g. Lakshmi Silks" value={form.name} onChange={set('name')} />
+        <Input label="Company / legal name" maxLength={160} placeholder="As on GST / invoices" value={form.company} onChange={set('company')} />
+        <Input label="Email (sign-in)" type="email" required maxLength={254} placeholder="seller@example.com" value={form.email} onChange={set('email')} />
+        <Input label="Phone" type="tel" required maxLength={20} placeholder="10-digit mobile" value={form.phone} onChange={set('phone')} />
+      </div>
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1 sm:max-w-sm">
+          <Input label="Generated password" value={password} readOnly hint="Share this with the seller." />
+        </div>
+        <Button variant="secondary" onClick={() => setPassword(generatePassword())}>
+          Regenerate
+        </Button>
+      </div>
+      <Input label="Address line" required maxLength={200} placeholder="Shop / building, street" value={form.line} onChange={set('line')} />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Input label="City" required maxLength={80} value={form.city} onChange={set('city')} />
+        <Input label="State" required maxLength={80} value={form.state} onChange={set('state')} />
+        <Input label="PIN" required maxLength={10} placeholder="6-digit" value={form.pin} onChange={set('pin')} />
+      </div>
+      <Textarea label="About the store (optional)" rows={2} maxLength={2000} value={form.description} onChange={set('description')} />
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" loading={mutation.isPending}>
+          Create store
+        </Button>
+      </div>
+    </form>
   );
 }
 
