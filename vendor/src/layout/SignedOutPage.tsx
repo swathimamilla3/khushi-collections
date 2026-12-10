@@ -34,12 +34,12 @@ export function SignedOutPage({ title, subtitle, children }: { title: string; su
           </div>
         </div>
 
-        <div className="relative my-6">
-          <div className="mx-auto max-w-md overflow-hidden rounded-2xl border border-[#D6B44A]/35 bg-[#3D0D20] shadow-xl">
+        <div className="relative my-4 flex items-center justify-center">
+          <div className="mx-auto w-fit overflow-hidden rounded-2xl border border-[#D6B44A]/35 bg-[#3D0D20] shadow-xl">
             <img
               src={heroSrc}
               alt="Khushi Collections Seller Central — Become a Verified Seller"
-              className="aspect-square max-h-[55vh] w-full object-cover"
+              className="block max-h-[68vh] w-auto max-w-full object-contain"
             />
           </div>
         </div>
