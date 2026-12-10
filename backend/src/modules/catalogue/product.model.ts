@@ -36,6 +36,7 @@ export interface Product {
   /** Price and MRP of the cheapest variant, in paise. */
   price: number;
   mrp: number;
+  taxRate?: number;
   flags: Flag[];
   addOns: AddOn[];
   tags: string[];
@@ -69,6 +70,7 @@ const productSchema = new Schema<Product>(
     videoUrl: String,
     price: moneyField,
     mrp: moneyField,
+    taxRate: { type: Number, default: 0, min: 0, max: 28 },
     flags: [{ type: String, enum: FLAGS }],
     addOns: [{ type: String, enum: ADD_ONS }],
     tags: { type: [String], default: [] },

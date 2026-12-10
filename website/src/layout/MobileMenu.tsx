@@ -56,6 +56,19 @@ export function MobileMenu({ open, onClose, data }: Props) {
               Track Order
             </Link>
           </li>
+          <li>
+            <a
+              href={
+                import.meta.env.DEV && typeof window !== 'undefined' && window.location.port === '5173'
+                  ? `${window.location.protocol}//${window.location.hostname}:5176/vendor/register`
+                  : '/vendor/register'
+              }
+              onClick={onClose}
+              className={`${row} font-semibold text-button`}
+            >
+              Register Store
+            </a>
+          </li>
         </ul>
       </nav>
     </Drawer>

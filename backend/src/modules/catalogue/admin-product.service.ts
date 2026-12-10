@@ -100,6 +100,7 @@ const baseProductFields = {
   videoUrl: assetUrl.optional(),
   mrp: money,
   price: money,
+  taxRate: z.number().min(0).max(28).default(0),
   flags: z.array(z.enum(FLAGS)).default([]).transform((flags) => [...new Set(flags)]),
   /** Left out, an update keeps the stored ones. */
   addOns: z.array(z.enum(ADD_ONS)).transform((list) => [...new Set(list)]).optional(),
@@ -373,6 +374,7 @@ export async function getAdminProduct(id: string) {
     sareeLength: product.sareeLength,
     blouseLength: product.blouseLength,
     hasBlousePiece: product.hasBlousePiece,
+    taxRate: product.taxRate ?? 0,
     images: product.images.map((img) => ({
       url: img.url,
       alt: img.alt,
@@ -807,6 +809,7 @@ export async function duplicateAdminProduct(id: string, note: Note = noNote) {
       sareeLength: source.sareeLength,
       blouseLength: source.blouseLength,
       hasBlousePiece: source.hasBlousePiece,
+      taxRate: source.taxRate ?? 0,
       images: source.images,
       ...(source.videoUrl ? { videoUrl: source.videoUrl } : {}),
       price: source.price,

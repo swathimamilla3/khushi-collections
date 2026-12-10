@@ -56,6 +56,7 @@ interface ProductFormState {
   hasBlousePiece: boolean;
   mrp: string;
   price: string;
+  taxRate: string;
   status: ProductStatus;
   images: ImageFormItem[];
   variants: VariantFormItem[];
@@ -77,6 +78,7 @@ function emptyProductForm(): ProductFormState {
     hasBlousePiece: false,
     mrp: '',
     price: '',
+    taxRate: '5',
     status: 'active',
     images: [],
     variants: [emptyVariant('new-0')],
@@ -95,6 +97,7 @@ function formFromProduct(p: ProductDetail): ProductFormState {
     hasBlousePiece: p.hasBlousePiece,
     mrp: paiseToRupeesInput(p.mrp),
     price: paiseToRupeesInput(p.price),
+    taxRate: String(p.taxRate ?? 0),
     status: p.status,
     images: p.images.map((img) => ({ url: img.url, alt: img.alt, ...(img.publicId ? { publicId: img.publicId } : {}) })),
     variants: p.variants.map((v) => ({
@@ -130,6 +133,12 @@ const FABRIC_OPTIONS = [
 const ZARI_OPTIONS = ['No zari', 'Gold zari', 'Silver zari', 'Copper zari', 'Half-fine zari', 'Pure zari', 'Tissue zari'] as const;
 const SAREE_LENGTH_OPTIONS = ['5.5 Meters', '6.2 Meters (with blouse)', '6.5 Meters', '9 Meters'] as const;
 const BLOUSE_LENGTH_OPTIONS = ['No blouse', '0.8 Meter', '1 Meter'] as const;
+const TAX_OPTIONS = [
+  { value: '0', label: '0% (Exempt / Store default)' },
+  { value: '5', label: '5% GST' },
+  { value: '12', label: '12% GST' },
+  { value: '18', label: '18% GST' },
+] as const;
 
 function pickOptions(values: readonly string[], current: string, placeholder: string) {
   const list = current.trim() && !values.includes(current) ? [current, ...values] : values;
@@ -287,6 +296,7 @@ function ProductEditorForm({ isNew, initialProduct, categories }: EditorFormProp
         images: form.images.map((img) => ({ url: img.url, alt: img.alt.trim(), ...(img.publicId ? { publicId: img.publicId } : {}) })),
         mrp: listing.mrp,
         price: listing.price,
+        taxRate: Number(form.taxRate) || 0,
         // SEO is taken from the product name and description automatically.
         seo: {
           title: form.name.replace(/\s+/g, ' ').trim().slice(0, 120),
@@ -395,6 +405,12 @@ function ProductEditorForm({ isNew, initialProduct, categories }: EditorFormProp
               value={form.category}
               onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
               options={categoryOptions}
+            />
+            <Select
+              label="Tax (GST)"
+              value={form.taxRate}
+              onChange={(e) => setForm((f) => ({ ...f, taxRate: e.target.value }))}
+              options={TAX_OPTIONS}
             />
           </div>
           <Textarea

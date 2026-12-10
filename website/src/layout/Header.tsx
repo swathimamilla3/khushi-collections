@@ -1,7 +1,7 @@
 import { IconButton, iconButtonClass } from '@shared/ui/IconButton';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { StoreWordmark } from '@shared/ui/StoreName';
-import { Heart, Menu, Search, ShoppingBag, User } from 'lucide-react';
+import { Heart, Menu, Search, ShoppingBag, Store, User } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { AccountLink } from '../account/AccountLink';
@@ -22,6 +22,11 @@ export function Header({ data }: { data: StoreData }) {
     ],
     [data.categories],
   );
+
+  const vendorRegisterUrl =
+    import.meta.env.DEV && typeof window !== 'undefined' && window.location.port === '5173'
+      ? `${window.location.protocol}//${window.location.hostname}:5176/vendor/register`
+      : '/vendor/register';
 
   return (
     <header className="relative z-20 border-b border-line/80 bg-cream/85 backdrop-blur-xl">
@@ -47,6 +52,13 @@ export function Header({ data }: { data: StoreData }) {
         <IconButton label="Search" aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)} className="lg:hidden">
           <Search aria-hidden />
         </IconButton>
+        <a
+          href={vendorRegisterUrl}
+          className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-brown/40 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-button transition hover:border-button hover:bg-button hover:text-white sm:inline-flex"
+        >
+          <Store aria-hidden className="size-3.5" />
+          Register Store
+        </a>
         <AccountLink label="Account" className={iconButtonClass}>
           <User aria-hidden />
         </AccountLink>

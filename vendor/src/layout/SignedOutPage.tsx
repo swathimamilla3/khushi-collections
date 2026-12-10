@@ -1,23 +1,4 @@
-import { ShieldCheck, Store, TrendingUp } from 'lucide-react';
 import { type ReactNode, useEffect } from 'react';
-
-const HIGHLIGHTS = [
-  {
-    icon: Store,
-    title: 'Dedicated Brand Storefront',
-    detail: 'Showcase your sarees, half-sarees, and ethnic wear to thousands of shoppers.',
-  },
-  {
-    icon: TrendingUp,
-    title: 'Live Orders & Analytics',
-    detail: 'Track daily revenue, manage fulfilment steps, and view commission breakdowns.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Verified Seller Portal',
-    detail: 'OTP-verified onboarding and secure catalogue management from any device.',
-  },
-];
 
 /** The frame around the vendor sign-in and registration pages. */
 export function SignedOutPage({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
@@ -26,7 +7,7 @@ export function SignedOutPage({ title, subtitle, children }: { title: string; su
   }, [title]);
 
   const logoSrc = `${import.meta.env.BASE_URL}images/brand-logo.webp`;
-  const heroSrc = `${import.meta.env.BASE_URL}images/vendor-auth-hero.jpg`;
+  const heroSrc = `${import.meta.env.BASE_URL}images/vendor-auth-hero.gif`;
 
   return (
     <div className="min-h-dvh bg-[#FAF7F2] lg:grid lg:grid-cols-[minmax(360px,46%)_minmax(0,1fr)]">
@@ -53,7 +34,7 @@ export function SignedOutPage({ title, subtitle, children }: { title: string; su
           </div>
         </div>
 
-        <div className="relative my-6 space-y-5">
+        <div className="relative my-6">
           <div className="overflow-hidden rounded-2xl border border-[#D6B44A]/35 bg-[#3D0D20] shadow-xl">
             <img
               src={heroSrc}
@@ -61,23 +42,6 @@ export function SignedOutPage({ title, subtitle, children }: { title: string; su
               className="aspect-square w-full object-cover"
             />
           </div>
-
-          <ul className="space-y-3">
-            {HIGHLIGHTS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <li key={item.title} className="flex items-start gap-3">
-                  <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#D6B44A]/30 bg-white/10 text-[#F4D982]">
-                    <Icon aria-hidden className="size-4" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-white">{item.title}</p>
-                    <p className="text-xs leading-relaxed text-[#FAF7F2]/70">{item.detail}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
         </div>
 
         <p className="relative text-xs text-[#FAF7F2]/55">

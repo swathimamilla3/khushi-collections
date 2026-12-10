@@ -86,6 +86,7 @@ export interface ProductDetail {
   videoUrl: string | null;
   price: number;
   mrp: number;
+  taxRate: number;
   tags: string[];
   status: ProductStatus;
   revision: number;
@@ -200,6 +201,7 @@ function parseDetail(data: unknown): ProductDetail {
     videoUrl: r.nullable('videoUrl', asString),
     price: r.number('price'),
     mrp: r.number('mrp'),
+    taxRate: typeof (data as Record<string, unknown>).taxRate === 'number' ? ((data as Record<string, unknown>).taxRate as number) : 0,
     tags: r.list('tags', asString),
     status: asStatus(r.string('status')),
     revision: r.number('revision'),
