@@ -72,7 +72,7 @@ export function createVendorCodeSender(config: SignInConfig, e164Phone: string):
   return {
     send: async () => {
       confirm = await sendFirebaseCode(firebase, e164Phone);
-      return 30;
+      return 60;
     },
     evidence: async (code) => {
       if (!confirm) throw new Error('Please request an OTP first');

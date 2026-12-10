@@ -26,6 +26,7 @@ export function SignedOutPage({ title, subtitle, children }: { title: string; su
   }, [title]);
 
   const logoSrc = `${import.meta.env.BASE_URL}images/brand-logo.webp`;
+  const heroSrc = `${import.meta.env.BASE_URL}images/vendor-auth-hero.jpg`;
 
   return (
     <div className="min-h-dvh bg-[#FAF7F2] lg:grid lg:grid-cols-[minmax(360px,46%)_minmax(0,1fr)]">
@@ -52,20 +53,16 @@ export function SignedOutPage({ title, subtitle, children }: { title: string; su
           </div>
         </div>
 
-        <div className="relative my-10 space-y-6">
-          <div className="space-y-3">
-            <span className="inline-flex items-center rounded-full border border-[#D6B44A]/40 bg-[#D6B44A]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4D982]">
-              Partner Merchant Portal
-            </span>
-            <h2 className="font-serif text-3xl font-bold leading-snug text-white">
-              Manage your boutique, orders, and collections in one place.
-            </h2>
-            <p className="text-sm leading-relaxed text-[#FAF7F2]/75">
-              Built for Indian handloom houses, bridal pattu emporiums, and ethnic wear boutiques.
-            </p>
+        <div className="relative my-6 space-y-5">
+          <div className="overflow-hidden rounded-2xl border border-[#D6B44A]/35 bg-[#3D0D20] shadow-xl">
+            <img
+              src={heroSrc}
+              alt="Khushi Collections Seller Central — Become a Verified Seller"
+              className="aspect-square w-full object-cover"
+            />
           </div>
 
-          <ul className="space-y-4 pt-2">
+          <ul className="space-y-3">
             {HIGHLIGHTS.map((item) => {
               const Icon = item.icon;
               return (

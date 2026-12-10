@@ -86,7 +86,7 @@ export function RegisterPage() {
       setError('Please request an OTP first.');
       return;
     }
-    const trimmed = otpCode.trim();
+    const trimmed = otpCode.replace(/\s+/g, '');
     if (trimmed.length < 4) {
       setError('Enter the OTP sent to your mobile.');
       return;

@@ -34,7 +34,7 @@ export function mockPhoneProof(logger: Logger): PhoneProof {
 }
 
 const JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
-const MAX_AGE_SECONDS = 300;
+const MAX_AGE_SECONDS = 900;
 
 const claims = z.object({
   sub: z.string().min(1),

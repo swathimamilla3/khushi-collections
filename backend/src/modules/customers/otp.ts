@@ -23,8 +23,8 @@ schema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export const OtpModel = model('Otp', schema);
 
-const LIFETIME = 5 * MINUTE;
-export const RESEND_SECONDS = 30;
+const LIFETIME = 10 * MINUTE;
+export const RESEND_SECONDS = 60;
 const MAX_ATTEMPTS = 5;
 
 const idOf = (purpose: Purpose, phone: string) =>
