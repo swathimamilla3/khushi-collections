@@ -1,5 +1,6 @@
 import type { Types } from 'mongoose';
-import { AppError } from '../../http/errors.js';
+import { z } from 'zod';
+import { AppError, validate } from '../../http/errors.js';
 import type { Note } from '../audit/audit.js';
 import type { Logger } from '../../logger.js';
 import type { StorageAdapter } from '../media/storage.js';
@@ -59,4 +60,20 @@ export async function vendorArchiveProduct(
 ) {
   await ownOrFail(storeId, id);
   return archiveAdminProduct(id, input, note);
+}
+
+export async function vendorUpdateProductStatus(
+  storeId: Types.ObjectId | string,
+  id: string,
+  input: unknown,
+) {
+  await ownOrFail(storeId, id);
+  const { status } = validate(z.object({ status: z.enum(['draft', 'active', 'inactive', 'archived']) }), input);
+  const updated = await ProductModel.findOneAndUpdate(
+    { _id: id, store: storeId },
+    { $set: { status }, $inc: { revision: 1 } },
+    { returnDocument: 'after' },
+  ).lean();
+  if (!updated) throw new AppError(404, 'PRODUCT_NOT_FOUND', 'The product does not exist');
+  return getAdminProduct(id);
 }

@@ -100,7 +100,7 @@ export function adminRoutes(
 
   router.use(adminCatalogueRoutes(storage, logger));
   router.use(adminStoreRoutes(config, storage, logger));
-  router.use(adminStoresRoutes());
+  router.use(adminStoresRoutes(config));
   router.use('/reviews', adminReviewRoutes());
   router.use('/support', adminSupportRoutes());
   router.use('/content', adminContentRoutes(storage, logger));

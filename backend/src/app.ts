@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express, { type Express, type RequestHandler } from 'express';
 import type { Config } from './config/config.js';
 import { errorHandler, notFound } from './http/errors.js';
@@ -43,6 +45,8 @@ import { supportRoutes } from './modules/support/ticket.routes.js';
 export const ADMIN_PRODUCT_BODY_BYTES = 1024 * 1024;
 
 const isAdminProductPath = (url: string) => /^\/api\/v1\/admin\/products(\/|$)/.test(url.split('?')[0] ?? '');
+const isVendorMediaPath = (url: string) => /^\/api\/v1\/vendor\/media(\/|$)/.test(url.split('?')[0] ?? '');
+const skipGlobalBodyLimit = (url: string) => isAdminProductPath(url) || isVendorMediaPath(url);
 
 function skipFor(skip: (url: string) => boolean, middleware: RequestHandler): RequestHandler {
   return (req, res, next) => (skip(req.originalUrl) ? next() : middleware(req, res, next));
@@ -61,6 +65,8 @@ export interface AppDependencies {
   geocoder?: Geocoder;
   storage?: StorageAdapter;
 }
+
+const STORE_ASSETS_DIR = path.join(fileURLToPath(new URL('../../', import.meta.url)), 'website', 'public', 'images', 'stores');
 
 export function createApp({
   config,
@@ -84,11 +90,12 @@ export function createApp({
   app.use('/api/v1/health', healthRoutes(database));
   app.use('/api/v1/payments/webhook', webhookRoutes(gateway, config.bodyLimitBytes));
   app.use('/api/v1/media/local', localMediaRoutes(storage));
+  app.use('/api/v1/stores/assets', express.static(STORE_ASSETS_DIR, { maxAge: '7d' }));
   app.use('/api', apiRateLimit(config), sameOriginOnly(config));
   app.use('/api/v1/account/photo', photoRoutes(config));
   app.use('/api/v1/admin/media', mediaUploadRoutes(config, storage, logger));
-  app.use('/api', skipFor(isAdminProductPath, bodySizeLimit(config.bodyLimitBytes)));
-  app.use('/api', skipFor(isAdminProductPath, express.json({ limit: config.bodyLimitBytes })));
+  app.use('/api', skipFor(skipGlobalBodyLimit, bodySizeLimit(config.bodyLimitBytes)));
+  app.use('/api', skipFor(skipGlobalBodyLimit, express.json({ limit: config.bodyLimitBytes })));
   // A product with 250 variants, 20 images and a long description needs more than the general limit.
   app.use('/api/v1/admin/products', bodySizeLimit(ADMIN_PRODUCT_BODY_BYTES));
   app.use('/api/v1/admin/products', express.json({ limit: ADMIN_PRODUCT_BODY_BYTES }));
@@ -103,7 +110,7 @@ export function createApp({
   app.use('/api/v1/orders', orderRoutes(config, gateway));
   if (isMock(gateway)) app.use('/api/v1/mock-payments', mockPaymentRoutes(config, gateway));
   app.use('/api/v1/admin', adminRoutes(config, mailer, storage, logger), operationsRoutes(config, mailer), adminOrderRoutes(config, gateway));
-  app.use('/api/v1/vendor', vendorRoutes(config, storage, logger));
+  app.use('/api/v1/vendor', vendorRoutes(config, storage, logger, phoneProof));
   app.use('/api/v1/home', homeRoutes());
   app.use('/api/v1/content', contentRoutes());
   app.use('/api/v1/newsletter', newsletterRoutes(config, mailer, logger));

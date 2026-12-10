@@ -25,6 +25,8 @@ export interface Store {
   /** Login email for the vendor dashboard. */
   email: string;
   passwordHash: string;
+  /** The current sign-in password in readable form, so an admin can view and share it. Never exposed to the vendor or the public. */
+  plainPassword: string;
   phone: string;
   address: StoreAddress;
   logoUrl: string;
@@ -52,6 +54,7 @@ const schema = new Schema<Store>(
     description: string,
     email: { type: String, required: true },
     passwordHash: { type: String, required: true, select: false },
+    plainPassword: { type: String, default: '', select: false },
     phone: string,
     address: { line: string, city: string, state: string, pin: string },
     logoUrl: string,

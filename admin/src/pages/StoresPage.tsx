@@ -8,12 +8,14 @@ import { PageSummary, Pagination } from '@shared/ui/Pagination';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Pencil, X } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   type AdminStore,
   createAdminStore,
   fetchAdminStores,
+  setStoreStatus,
   STORE_STATUS_FILTER,
   type StoreStatus,
 } from '../api/stores';
@@ -82,7 +84,7 @@ export function StoresPage() {
   const [showCreate, setShowCreate] = useState(false);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Vendor stores</h1>
@@ -144,34 +146,50 @@ export function StoresPage() {
             <table className="w-full border-collapse text-left text-sm">
               <thead className="border-b border-admin-line bg-admin-page/60 text-xs uppercase tracking-wider text-muted">
                 <tr>
+                  <th className="px-4 py-3 text-right">#</th>
                   <th className="px-4 py-3">Store</th>
                   <th className="px-4 py-3">Contact</th>
                   <th className="px-4 py-3">Location</th>
                   <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Products</th>
                   <th className="px-4 py-3 text-right">Commission</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-admin-line">
-                {storesQuery.data.stores.map((store) => (
+                {storesQuery.data.stores.map((store, i) => (
                   <tr key={store.id} className="hover:bg-admin-page/30">
+                    <td className="px-4 py-3 text-right text-muted tabular-nums">
+                      {(storesQuery.data.page - 1) * storesQuery.data.pageSize + i + 1}
+                    </td>
                     <td className="px-4 py-3">
-                      <Link to={`/stores/${store.id}`} className="font-semibold text-dark hover:underline">
-                        {store.name}
+                      <Link to={`/stores/${store.id}`} className="flex items-center gap-3 font-semibold text-dark hover:underline">
+                        {store.logoUrl ? (
+                          <img
+                            src={store.logoUrl}
+                            alt={`${store.name} logo`}
+                            className="size-9 shrink-0 rounded-lg border border-admin-line object-cover"
+                          />
+                        ) : (
+                          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-admin-line bg-[#58152F] text-xs font-bold text-[#D6B44A]">
+                            {store.name.slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                        <span>{store.name}</span>
                       </Link>
-                      {store.company && <p className="text-xs text-muted">{store.company}</p>}
                     </td>
                     <td className="px-4 py-3 text-muted">
-                      <p>{store.email}</p>
-                      <p className="text-xs">{store.phone || 'no phone'}</p>
+                      <p className="text-xs">{store.email}</p>
+                      <p className="text-[11px]">{store.phone || 'no phone'}</p>
                     </td>
                     <td className="px-4 py-3 text-muted">
                       {store.address.city || '—'}
                       {store.address.state ? `, ${store.address.state}` : ''}
                     </td>
                     <td className="px-4 py-3">
-                      <Badge tone={STATUS_TONE[store.status]}>{STATUS_LABEL[store.status]}</Badge>
+                      <StoreStatusCell store={store} />
                     </td>
+                    <td className="px-4 py-3 text-right font-semibold tabular-nums">{store.productCount}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{(store.commissionBps / 100).toFixed(2)}%</td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end">
@@ -196,6 +214,68 @@ export function StoresPage() {
           />
         </>
       )}
+    </div>
+  );
+}
+
+function StoreStatusCell({ store }: { store: AdminStore }) {
+  const client = useQueryClient();
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+
+  const mutation = useMutation({
+    mutationFn: (next: StoreStatus) => setStoreStatus(store.id, { status: next, note: '', revision: store.revision }),
+    onSuccess: (updated) => {
+      void client.invalidateQueries({ queryKey: ['admin-stores'] });
+      toast(`Store ${STATUS_LABEL[updated.status].toLowerCase()}.`, 'success');
+      setEditing(false);
+    },
+    onError: (err) => toast(errorText(err), 'error'),
+  });
+
+  if (editing) {
+    return (
+      <div className="flex items-center gap-1.5">
+        <select
+          // eslint-disable-next-line jsx-a11y/no-autofocus
+          autoFocus
+          aria-label={`Set status for ${store.name}`}
+          disabled={mutation.isPending}
+          defaultValue={store.status}
+          onChange={(e) => {
+            const next = e.target.value as StoreStatus;
+            if (next === store.status) setEditing(false);
+            else mutation.mutate(next);
+          }}
+          className="min-h-9 rounded-full border border-brown bg-white px-3 py-1 text-xs font-semibold text-dark disabled:opacity-60"
+        >
+          <option value="approved">Approved</option>
+          <option value="pending">Pending</option>
+          <option value="suspended">Suspended</option>
+        </select>
+        <button
+          type="button"
+          aria-label="Cancel status change"
+          onClick={() => setEditing(false)}
+          className="rounded-full p-1 text-muted hover:bg-cream hover:text-button"
+        >
+          <X aria-hidden className="size-3.5" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <Badge tone={STATUS_TONE[store.status]}>{STATUS_LABEL[store.status]}</Badge>
+      <button
+        type="button"
+        aria-label={`Change status for ${store.name}`}
+        onClick={() => setEditing(true)}
+        className="rounded-full p-1 text-muted hover:bg-cream hover:text-button"
+      >
+        <Pencil aria-hidden className="size-3.5" />
+      </button>
     </div>
   );
 }
@@ -283,10 +363,10 @@ function CreateStorePanel({ onClose, onCreated }: { onClose: () => void; onCreat
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-2xl border border-admin-line bg-white p-5" aria-label="Create a store">
+    <form onSubmit={submit} className="compact-form space-y-2.5 rounded-2xl border border-admin-line bg-white p-4" aria-label="Create a store">
       <h2 className="text-lg font-semibold">Create a store</h2>
-      <p className="text-sm text-muted">The store is created already approved. A password is generated for the seller.</p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <p className="-mt-1 text-sm text-muted">The store is created already approved. A password is generated for the seller.</p>
+      <div className="grid gap-2.5 sm:grid-cols-2">
         <Input label="Store name" required maxLength={120} placeholder="e.g. Lakshmi Silks" value={form.name} onChange={set('name')} />
         <Input label="Company / legal name" maxLength={160} placeholder="As on GST / invoices" value={form.company} onChange={set('company')} />
         <Input label="Email (sign-in)" type="email" required maxLength={254} placeholder="seller@example.com" value={form.email} onChange={set('email')} />
@@ -301,7 +381,7 @@ function CreateStorePanel({ onClose, onCreated }: { onClose: () => void; onCreat
         </Button>
       </div>
       <Input label="Address line" required maxLength={200} placeholder="Shop / building, street" value={form.line} onChange={set('line')} />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-2.5 sm:grid-cols-3">
         <Input label="City" required maxLength={80} value={form.city} onChange={set('city')} />
         <Input label="State" required maxLength={80} value={form.state} onChange={set('state')} />
         <Input label="PIN" required maxLength={10} placeholder="6-digit" value={form.pin} onChange={set('pin')} />

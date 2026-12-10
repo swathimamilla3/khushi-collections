@@ -24,6 +24,7 @@ import {
   updateVendorProduct,
   uploadVendorMedia,
 } from '../api/catalogue';
+import { useVendorBase } from '../session';
 
 interface ImageFormItem {
   url: string;
@@ -137,6 +138,7 @@ function pickOptions(values: readonly string[], current: string, placeholder: st
 
 export function ProductEditorPage() {
   const { id } = useParams();
+  const base = useVendorBase();
   const isNew = !id;
 
   const productQuery = useQuery({
@@ -166,7 +168,7 @@ export function ProductEditorPage() {
           title="Product not found"
           message="This product does not exist in your store."
           action={
-            <Link to="/products" className={buttonClass('primary')}>
+            <Link to={`${base}/products`} className={buttonClass('primary')}>
               Back to products
             </Link>
           }
@@ -201,6 +203,7 @@ interface EditorFormProps {
 
 function ProductEditorForm({ isNew, initialProduct, categories }: EditorFormProps) {
   const navigate = useNavigate();
+  const base = useVendorBase();
   const toast = useToast();
   const client = useQueryClient();
   const galleryInputId = useId();
@@ -285,7 +288,10 @@ function ProductEditorForm({ isNew, initialProduct, categories }: EditorFormProp
         mrp: listing.mrp,
         price: listing.price,
         // SEO is taken from the product name and description automatically.
-        seo: { title: form.name.trim().slice(0, 120), description: form.description.trim().slice(0, 320) },
+        seo: {
+          title: form.name.replace(/\s+/g, ' ').trim().slice(0, 120),
+          description: form.description.replace(/\s+/g, ' ').trim().slice(0, 320),
+        },
         status: form.status,
         variants: mappedVariants,
         ...(!isNew ? { revision } : {}),
@@ -302,7 +308,7 @@ function ProductEditorForm({ isNew, initialProduct, categories }: EditorFormProp
       setForm(nextForm);
       setRevision(saved.revision);
       toast(isNew ? 'Product created.' : 'Product saved.', 'success');
-      if (isNew) void navigate(`/products/${saved.id}`, { replace: true });
+      void navigate(`${base}/products`);
     },
     onError: (err) => {
       if (err instanceof ApiError && err.status === 409 && err.code === 'CONFLICT') {
@@ -353,7 +359,7 @@ function ProductEditorForm({ isNew, initialProduct, categories }: EditorFormProp
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <Link to="/products" className="text-sm font-semibold text-button hover:underline">
+        <Link to={`${base}/products`} className="text-sm font-semibold text-button hover:underline">
           ← Back to products
         </Link>
         <h1 className="font-heading text-2xl font-semibold">{isNew ? 'New product' : form.name || 'Edit product'}</h1>
@@ -550,7 +556,7 @@ function ProductEditorForm({ isNew, initialProduct, categories }: EditorFormProp
         )}
 
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <Link to="/products" className={buttonClass('secondary')}>
+          <Link to={`${base}/products`} className={buttonClass('secondary')}>
             Cancel
           </Link>
           <Button type="submit" loading={saveMutation.isPending}>

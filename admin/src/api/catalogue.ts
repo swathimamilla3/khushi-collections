@@ -379,6 +379,10 @@ export function updateAdminProduct(id: string, body: Record<string, unknown>) {
   return apiRequest(`/admin/products/${encodeURIComponent(id)}`, parseProductDetail, { method: 'PUT', body });
 }
 
+export function setAdminProductStatus(id: string, body: { status: ProductStatus; revision: number }) {
+  return apiRequest(`/admin/products/${encodeURIComponent(id)}/status`, parseProductDetail, { method: 'POST', body });
+}
+
 export function adjustAdminVariantStock(productId: string, variantId: string, delta: number) {
   return apiRequest(
     `/admin/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}/stock`,

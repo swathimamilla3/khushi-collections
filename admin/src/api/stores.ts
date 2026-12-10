@@ -31,8 +31,11 @@ export interface AdminStore {
   status: StoreStatus;
   statusNote: string;
   commissionBps: number;
+  productCount: number;
   revision: number;
   createdAt: string;
+  /** The readable sign-in password; only the store-detail endpoint returns it. */
+  password: string;
 }
 
 export interface StoreListResponse {
@@ -70,8 +73,10 @@ export function parseStore(data: unknown): AdminStore {
     status: asStatus((data as Record<string, unknown>).status),
     statusNote: r.string('statusNote'),
     commissionBps: r.number('commissionBps'),
+    productCount: typeof (data as Record<string, unknown>).productCount === 'number' ? ((data as Record<string, unknown>).productCount as number) : 0,
     revision: r.number('revision'),
     createdAt: r.string('createdAt'),
+    password: typeof (data as Record<string, unknown>).password === 'string' ? ((data as Record<string, unknown>).password as string) : '',
   };
 }
 
@@ -104,6 +109,35 @@ export function fetchAdminStore(id: string, signal?: AbortSignal) {
   return apiRequest(`/admin/stores/${encodeURIComponent(id)}`, parseStore, signal ? { signal } : {});
 }
 
+export interface StoreStats {
+  totalProducts: number;
+  activeProducts: number;
+  soldAmount: number;
+  soldPieces: number;
+  soldOrders: number;
+  soldToday: number;
+  soldTodayPieces: number;
+  soldTodayOrders: number;
+}
+
+function parseStoreStats(data: unknown): StoreStats {
+  const r = new Reader(data);
+  return {
+    totalProducts: r.number('totalProducts'),
+    activeProducts: r.number('activeProducts'),
+    soldAmount: r.number('soldAmount'),
+    soldPieces: r.number('soldPieces'),
+    soldOrders: r.number('soldOrders'),
+    soldToday: r.number('soldToday'),
+    soldTodayPieces: r.number('soldTodayPieces'),
+    soldTodayOrders: r.number('soldTodayOrders'),
+  };
+}
+
+export function fetchStoreStats(id: string, signal?: AbortSignal) {
+  return apiRequest(`/admin/stores/${encodeURIComponent(id)}/stats`, parseStoreStats, signal ? { signal } : {});
+}
+
 export interface CreateStoreInput {
   name: string;
   company?: string;
@@ -124,4 +158,17 @@ export function setStoreStatus(id: string, body: { status: StoreStatus; note?: s
 
 export function setStoreCommission(id: string, body: { commissionBps: number; revision: number }) {
   return apiRequest(`/admin/stores/${encodeURIComponent(id)}/commission`, parseStore, { method: 'PUT', body });
+}
+
+export function setStoreBanner(id: string, body: { bannerUrl: string; bannerPublicId: string | null; revision: number }) {
+  return apiRequest(`/admin/stores/${encodeURIComponent(id)}/banner`, parseStore, { method: 'PUT', body });
+}
+
+export function setStorePassword(id: string, body: { password: string; revision: number }) {
+  return apiRequest(`/admin/stores/${encodeURIComponent(id)}/password`, parseStore, { method: 'PUT', body });
+}
+
+/** Starts a vendor session for the store (admin sign-in as the store), then the caller opens the vendor dashboard. */
+export function loginToStore(id: string) {
+  return apiRequest(`/admin/stores/${encodeURIComponent(id)}/login`, () => null, { method: 'POST', body: {} });
 }

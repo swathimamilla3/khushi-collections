@@ -10,6 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@firebase/app": "^0.16.2",
+    "@firebase/auth": "^1.13.6",
     "@fontsource/comfortaa": "^5.3.0",
     "@fontsource/poppins": "^5.3.0",
     "@tanstack/react-query": "^5.108.4",

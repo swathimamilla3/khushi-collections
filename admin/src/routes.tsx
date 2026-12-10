@@ -44,7 +44,7 @@ export const routes: RouteObject[] = [
           ...operationsRoutes,
           ...storeRoutes,
           { path: 'stores', element: <StoresPage /> },
-          { path: 'stores/:id', element: <StoreDetailPage /> },
+          { path: 'stores/:slug', element: <StoreDetailPage /> },
           { path: 'products', element: <ProductsPage /> },
           { path: 'products/new', element: <ProductEditorPage /> },
           { path: 'products/:id', element: <ProductEditorPage /> },

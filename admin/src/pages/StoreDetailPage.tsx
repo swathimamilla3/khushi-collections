@@ -10,13 +10,24 @@ import { SafeImage } from '@shared/ui/SafeImage';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useMemo, useState } from 'react';
+import { Pencil, X } from 'lucide-react';
+import { type FormEvent, useId, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { type ProductStatus, fetchAdminProducts } from '../api/catalogue';
+import {
+  type AdminProductListItem,
+  type ProductStatus,
+  fetchAdminProducts,
+  setAdminProductStatus,
+  uploadAdminMedia,
+} from '../api/catalogue';
 import {
   type AdminStore,
   fetchAdminStore,
+  fetchStoreStats,
+  loginToStore,
+  setStoreBanner,
   setStoreCommission,
+  setStorePassword,
   setStoreStatus,
   type StoreStatus,
 } from '../api/stores';
@@ -40,6 +51,75 @@ const PRODUCT_STATUS_TONE: Record<ProductStatus, 'gold' | 'dark' | 'muted'> = {
   archived: 'dark',
 };
 
+const inr = (n: number) => n.toLocaleString('en-IN');
+
+const PRODUCT_STATUSES: ProductStatus[] = ['draft', 'active', 'inactive', 'archived'];
+
+function ProductStatusCell({ item, storeId }: { item: AdminProductListItem; storeId: string }) {
+  const client = useQueryClient();
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+
+  const mutation = useMutation({
+    mutationFn: (status: ProductStatus) => setAdminProductStatus(item.id, { status, revision: item.revision }),
+    onSuccess: (updated) => {
+      void client.invalidateQueries({ queryKey: ['admin-products'] });
+      void client.invalidateQueries({ queryKey: ['admin-store-stats', storeId] });
+      toast(`Product set to ${updated.status}.`, 'success');
+      setEditing(false);
+    },
+    onError: (err) => toast(errorText(err), 'error'),
+  });
+
+  if (editing) {
+    return (
+      <div className="flex items-center gap-1.5">
+        <select
+          // eslint-disable-next-line jsx-a11y/no-autofocus
+          autoFocus
+          aria-label={`Set status for ${item.name}`}
+          disabled={mutation.isPending}
+          defaultValue={item.status}
+          onChange={(e) => {
+            const next = e.target.value as ProductStatus;
+            if (next === item.status) setEditing(false);
+            else mutation.mutate(next);
+          }}
+          className="min-h-9 rounded-full border border-brown bg-white px-3 py-1 text-xs font-semibold text-dark capitalize disabled:opacity-60"
+        >
+          {PRODUCT_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          aria-label="Cancel status change"
+          onClick={() => setEditing(false)}
+          className="rounded-full p-1 text-muted hover:bg-cream hover:text-button"
+        >
+          <X aria-hidden className="size-3.5" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <Badge tone={PRODUCT_STATUS_TONE[item.status]}>{item.status}</Badge>
+      <button
+        type="button"
+        aria-label={`Change status for ${item.name}`}
+        onClick={() => setEditing(true)}
+        className="rounded-full p-1 text-muted hover:bg-cream hover:text-button"
+      >
+        <Pencil aria-hidden className="size-3.5" />
+      </button>
+    </div>
+  );
+}
+
 const PRODUCT_STATUS_FILTER = [
   { value: '', label: 'All (excludes archived)' },
   { value: 'draft', label: 'Draft' },
@@ -49,11 +129,11 @@ const PRODUCT_STATUS_FILTER = [
 ] as const;
 
 export function StoreDetailPage() {
-  const { id = '' } = useParams();
+  const { slug = '' } = useParams();
 
   const storeQuery = useQuery({
-    queryKey: ['admin-store', id],
-    queryFn: ({ signal }) => fetchAdminStore(id, signal),
+    queryKey: ['admin-store', slug],
+    queryFn: ({ signal }) => fetchAdminStore(slug, signal),
   });
 
   if (storeQuery.isPending) {
@@ -109,20 +189,18 @@ function StoreDetail({ store }: { store: AdminStore }) {
     setDraftSearch(search);
   }
 
-  const [note, setNote] = useState('');
   const [commissionPct, setCommissionPct] = useState(String(store.commissionBps / 100));
   const commissionDirty = commissionPct.trim() !== String(store.commissionBps / 100);
 
   const invalidateStore = () => {
-    void client.invalidateQueries({ queryKey: ['admin-store', store.id] });
+    void client.invalidateQueries({ queryKey: ['admin-store', store.slug] });
     void client.invalidateQueries({ queryKey: ['admin-stores'] });
   };
 
   const statusMutation = useMutation({
-    mutationFn: (next: StoreStatus) => setStoreStatus(store.id, { status: next, note: note.trim(), revision: store.revision }),
+    mutationFn: (next: StoreStatus) => setStoreStatus(store.id, { status: next, note: '', revision: store.revision }),
     onSuccess: (updated) => {
       invalidateStore();
-      setNote('');
       toast(`Store ${STORE_STATUS_LABEL[updated.status].toLowerCase()}.`, 'success');
     },
     onError: (err) => toast(errorText(err), 'error'),
@@ -146,6 +224,74 @@ function StoreDetail({ store }: { store: AdminStore }) {
     commissionMutation.mutate(Math.round(pct * 100));
   };
 
+  const [editingPassword, setEditingPassword] = useState(false);
+  const [password, setPassword] = useState('');
+  const passwordMutation = useMutation({
+    mutationFn: (next: string) => setStorePassword(store.id, { password: next, revision: store.revision }),
+    onSuccess: () => {
+      invalidateStore();
+      setEditingPassword(false);
+      toast('Password updated. Share the new password with the vendor.', 'success');
+    },
+    onError: (err) => toast(errorText(err), 'error'),
+  });
+
+  const savePassword = () => {
+    if (password.trim().length < 12) {
+      toast('Password must be at least 12 characters.', 'error');
+      return;
+    }
+    passwordMutation.mutate(password);
+  };
+
+  const loginMutation = useMutation({
+    mutationFn: () => loginToStore(store.id),
+    onError: (err) => toast(errorText(err), 'error'),
+  });
+
+  const openStoreDashboard = async () => {
+    try {
+      await loginMutation.mutateAsync();
+      // Vendor and admin share an origin in production; in local dev the vendor app runs on its own port.
+      const vendorUrl =
+        window.location.port === '5174'
+          ? `${window.location.protocol}//${window.location.hostname}:5176/vendor/`
+          : '/vendor/';
+      window.open(vendorUrl, '_blank', 'noopener');
+    } catch {
+      // The mutation's onError already showed the problem.
+    }
+  };
+
+  const bannerInputId = useId();
+  const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [bannerError, setBannerError] = useState('');
+
+  const bannerMutation = useMutation({
+    mutationFn: (body: { bannerUrl: string; bannerPublicId: string | null }) =>
+      setStoreBanner(store.id, { ...body, revision: store.revision }),
+    onSuccess: (updated) => {
+      invalidateStore();
+      toast(updated.bannerUrl ? 'Banner updated.' : 'Banner removed.', 'success');
+    },
+    onError: (err) => toast(errorText(err), 'error'),
+  });
+
+  const onBannerFile = async (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    setUploadingBanner(true);
+    setBannerError('');
+    try {
+      const media = await uploadAdminMedia(file);
+      await bannerMutation.mutateAsync({ bannerUrl: media.url, bannerPublicId: media.publicId });
+    } catch (err) {
+      setBannerError(errorText(err));
+    } finally {
+      setUploadingBanner(false);
+    }
+  };
+
   const listParams = useMemo(
     () => ({ store: store.id, ...(search ? { search } : {}), ...(status ? { status } : {}), page }),
     [store.id, search, status, page],
@@ -154,6 +300,11 @@ function StoreDetail({ store }: { store: AdminStore }) {
   const productsQuery = useQuery({
     queryKey: ['admin-products', listParams],
     queryFn: ({ signal }) => fetchAdminProducts(listParams, signal),
+  });
+
+  const statsQuery = useQuery({
+    queryKey: ['admin-store-stats', store.id],
+    queryFn: ({ signal }) => fetchStoreStats(store.id, signal),
   });
 
   const updateParam = (updates: Record<string, string>) => {
@@ -187,18 +338,113 @@ function StoreDetail({ store }: { store: AdminStore }) {
         <Link to="/stores" className="text-sm font-semibold text-button hover:underline">
           ← Back to stores
         </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{store.name}</h1>
-          <Badge tone={STORE_STATUS_TONE[store.status]}>{STORE_STATUS_LABEL[store.status]}</Badge>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl font-semibold">{store.name}</h1>
+              <Badge tone={STORE_STATUS_TONE[store.status]}>{STORE_STATUS_LABEL[store.status]}</Badge>
+            </div>
+            <p className="text-sm text-muted">
+              {store.company || '—'} · {store.email} · {store.phone || 'no phone'}
+            </p>
+            <p className="text-xs text-muted">
+              {[store.address.line, store.address.city, store.address.state, store.address.pin].filter(Boolean).join(', ')}
+            </p>
+            {store.description && <p className="max-w-2xl pt-1 text-sm text-dark">{store.description}</p>}
+          </div>
+          <Button
+            variant="secondary"
+            loading={loginMutation.isPending}
+            disabled={store.status === 'suspended'}
+            onClick={() => void openStoreDashboard()}
+          >
+            Log in to store ↗
+          </Button>
         </div>
-        <p className="text-sm text-muted">
-          {store.company || '—'} · {store.email} · {store.phone || 'no phone'}
-        </p>
-        <p className="text-xs text-muted">
-          {[store.address.line, store.address.city, store.address.state, store.address.pin].filter(Boolean).join(', ')}
-        </p>
-        {store.description && <p className="max-w-2xl pt-1 text-sm text-dark">{store.description}</p>}
       </div>
+
+      {/* Store dashboard */}
+      {statsQuery.isPending ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((n) => (
+            <Skeleton key={n} className="h-24 w-full rounded-2xl" />
+          ))}
+        </div>
+      ) : statsQuery.isError ? null : (
+        <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {(
+            [
+              ['Total amount', formatMoney(statsQuery.data.soldAmount), `${inr(statsQuery.data.soldPieces)} pieces · ${inr(statsQuery.data.soldOrders)} orders`],
+              ['Sold today', formatMoney(statsQuery.data.soldToday), `${inr(statsQuery.data.soldTodayPieces)} pieces · ${inr(statsQuery.data.soldTodayOrders)} orders`],
+              ['Total products', inr(statsQuery.data.totalProducts), `${inr(statsQuery.data.activeProducts)} active in the shop`],
+              ['Orders', inr(statsQuery.data.soldOrders), 'with this store’s products'],
+            ] as const
+          ).map(([label, value, note]) => (
+            <div key={label} className="rounded-2xl border border-admin-line bg-white p-4">
+              <dt className="text-sm text-muted">{label}</dt>
+              <dd className="mt-1 text-2xl font-semibold wrap-anywhere">{value}</dd>
+              <dd className="text-sm text-muted">{note}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {/* Store banner */}
+      <section className="space-y-3 rounded-2xl border border-admin-line bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Store banner</h2>
+            <p className="text-xs text-muted">Wide image shown across the top of the store. Recommended 1600×400.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor={bannerInputId}
+              className={`${buttonClass('secondary')} ${uploadingBanner || bannerMutation.isPending ? 'pointer-events-none opacity-60' : 'cursor-pointer'}`}
+            >
+              {store.bannerUrl ? 'Replace banner' : 'Upload banner'}
+            </label>
+            <input
+              id={bannerInputId}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif"
+              className="sr-only"
+              disabled={uploadingBanner || bannerMutation.isPending}
+              onChange={(e) => {
+                const files = e.target.files;
+                void onBannerFile(files).finally(() => {
+                  e.target.value = '';
+                });
+              }}
+            />
+            {store.bannerUrl && (
+              <Button
+                variant="secondary"
+                loading={bannerMutation.isPending && bannerMutation.variables?.bannerUrl === ''}
+                onClick={() => bannerMutation.mutate({ bannerUrl: '', bannerPublicId: null })}
+              >
+                Remove
+              </Button>
+            )}
+          </div>
+        </div>
+        {uploadingBanner && <p className="text-sm text-muted">Uploading…</p>}
+        {bannerError && (
+          <p role="alert" className="text-sm text-danger">
+            {bannerError}
+          </p>
+        )}
+        {store.bannerUrl ? (
+          <SafeImage
+            src={store.bannerUrl}
+            alt={`${store.name} banner`}
+            className="h-40 w-full rounded-xl border border-admin-line object-cover"
+          />
+        ) : (
+          <div className="flex h-40 w-full items-center justify-center rounded-xl border border-dashed border-admin-line bg-admin-page/40 text-sm text-muted">
+            No banner yet
+          </div>
+        )}
+      </section>
 
       {/* Store management */}
       <section className="space-y-4 rounded-2xl border border-admin-line bg-white p-5">
@@ -218,11 +464,6 @@ function StoreDetail({ store }: { store: AdminStore }) {
           <Button variant="secondary" disabled={!commissionDirty} loading={commissionMutation.isPending} onClick={saveCommission}>
             Save commission
           </Button>
-        </div>
-        <div className="flex flex-wrap items-end gap-3 border-t border-admin-line pt-4">
-          <div className="min-w-0 flex-1 sm:max-w-xs">
-            <Input label="Reason / note (optional)" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Shown to the vendor" />
-          </div>
           {store.status !== 'approved' && (
             <Button loading={statusMutation.isPending} onClick={() => statusMutation.mutate('approved')}>
               Approve
@@ -239,7 +480,53 @@ function StoreDetail({ store }: { store: AdminStore }) {
             </Button>
           )}
         </div>
-        {store.statusNote && <p className="text-xs text-muted">Current note: {store.statusNote}</p>}
+
+        <div className="space-y-2 border-t border-admin-line pt-4">
+          <p className="text-sm font-semibold">Sign-in password</p>
+          <p className="text-xs text-muted">
+            Sign-in email: <span className="font-semibold">{store.email}</span>
+          </p>
+          {editingPassword ? (
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="w-64">
+                <Input
+                  label="New password"
+                  type="text"
+                  autoComplete="off"
+                  placeholder="At least 12 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+              <Button disabled={password.trim().length < 12} loading={passwordMutation.isPending} onClick={savePassword}>
+                Save
+              </Button>
+              <button
+                type="button"
+                className="rounded-full p-2 text-muted hover:bg-cream hover:text-button"
+                title="Cancel"
+                onClick={() => setEditingPassword(false)}
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-sm">{store.password || 'Not set'}</span>
+              <button
+                type="button"
+                className="rounded-full p-1.5 text-muted hover:bg-cream hover:text-button"
+                title="Edit password"
+                onClick={() => {
+                  setPassword(store.password);
+                  setEditingPassword(true);
+                }}
+              >
+                <Pencil className="size-4" />
+              </button>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Products */}
@@ -320,7 +607,7 @@ function StoreDetail({ store }: { store: AdminStore }) {
                           <SafeImage
                             src={item.image?.url}
                             alt={item.image?.alt || item.name}
-                            className="size-12 shrink-0 rounded-lg border border-admin-line object-cover"
+                            className="size-12 shrink-0 overflow-hidden rounded-lg border border-admin-line object-cover [&>span]:hidden"
                           />
                           <div className="min-w-0">
                             <Link to={`/products/${item.id}`} className="font-semibold text-dark hover:underline">
@@ -331,7 +618,7 @@ function StoreDetail({ store }: { store: AdminStore }) {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <Badge tone={PRODUCT_STATUS_TONE[item.status]}>{item.status}</Badge>
+                        <ProductStatusCell item={item} storeId={store.id} />
                       </td>
                       <td className="px-4 py-3 font-semibold">{formatMoney(item.price)}</td>
                       <td className="px-4 py-3">

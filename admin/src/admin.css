@@ -17,3 +17,13 @@
   --color-admin-page: #faf7f2;
   --color-admin-line: #e8dfd3;
 }
+
+/* Compact form: shorter fields for dense panels like Create store. */
+.compact-form :is(input, select, textarea) {
+  min-height: 2.25rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+.compact-form label {
+  margin-bottom: 0.125rem;
+}

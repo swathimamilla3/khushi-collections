@@ -1,6 +1,7 @@
 import { apiRequest, setCsrfToken } from '@shared/api/client';
 import { SESSION_KEY } from '@shared/api/query-client';
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useParams } from 'react-router';
 import {
   parseSession,
   type RegistrationInput,
@@ -21,6 +22,12 @@ const sessionQuery = queryOptions({
 });
 
 export const useVendorSession = () => useQuery(sessionQuery);
+
+/** The slug-scoped base of every in-app link, e.g. `/sri-vinayaka-collections`. Empty before the slug is known. */
+export function useVendorBase(): string {
+  const { slug } = useParams();
+  return slug ? `/${slug}` : '';
+}
 
 export function useVendorAuth() {
   const client = useQueryClient();

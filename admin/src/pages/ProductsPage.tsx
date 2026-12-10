@@ -365,7 +365,7 @@ export function ProductsPage() {
                   <SafeImage
                     src={item.image?.url}
                     alt={item.image?.alt || item.name}
-                    className="size-16 shrink-0 rounded-xl border border-admin-line object-cover"
+                    className="size-16 shrink-0 overflow-hidden rounded-xl border border-admin-line object-cover [&>span]:hidden"
                   />
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -440,7 +440,7 @@ export function ProductsPage() {
                         <SafeImage
                           src={item.image?.url}
                           alt={item.image?.alt || item.name}
-                          className="size-12 shrink-0 rounded-lg border border-admin-line object-cover"
+                          className="size-12 shrink-0 overflow-hidden rounded-lg border border-admin-line object-cover [&>span]:hidden"
                         />
                         <div className="min-w-0">
                           <Link to={`/products/${item.id}`} className="font-semibold text-dark hover:underline">

@@ -12,7 +12,7 @@ export const ACTIONS = [
   'export.newsletter',
   'settings.general', 'settings.fees', 'settings.tax', 'settings.cities',
   'shipping.create', 'shipping.change', 'shipping.order', 'shipping.delete', 'coupon.create', 'coupon.change', 'coupon.delete',
-  'store.create', 'store.status', 'store.commission',
+  'store.create', 'store.status', 'store.commission', 'store.banner', 'store.password', 'store.login',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 

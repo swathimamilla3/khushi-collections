@@ -8,7 +8,6 @@ import {
   vendorListProducts,
   vendorUpdateProduct,
 } from '../src/modules/catalogue/vendor-product.service.js';
-import { StoreModel } from '../src/modules/stores/store.model.js';
 import {
   adminCreateStore,
   listStores,

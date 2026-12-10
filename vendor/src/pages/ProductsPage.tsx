@@ -10,10 +10,17 @@ import { SafeImage } from '@shared/ui/SafeImage';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ExternalLink, Pencil, X } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { archiveVendorProduct, fetchVendorProducts, type ProductListItem, type ProductStatus } from '../api/catalogue';
-import { useVendorSession } from '../session';
+import {
+  fetchVendorProduct,
+  fetchVendorProducts,
+  PRODUCT_STATUSES,
+  type ProductStatus,
+  updateVendorProductStatus,
+} from '../api/catalogue';
+import { useVendorBase, useVendorSession } from '../session';
 
 const STATUS_TONE: Record<ProductStatus, 'gold' | 'dark' | 'muted'> = {
   active: 'gold',
@@ -31,10 +38,15 @@ const STATUS_FILTER_OPTIONS = [
 ] as const;
 
 export function ProductsPage() {
+  const base = useVendorBase();
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
   const client = useQueryClient();
   const approved = useVendorSession().data?.store?.status === 'approved';
+  const storefrontBase =
+    import.meta.env.DEV && window.location.port === '5176'
+      ? `${window.location.protocol}//${window.location.hostname}:5173`
+      : '';
 
   const search = searchParams.get('search') ?? '';
   const status = searchParams.get('status') ?? '';
@@ -57,11 +69,17 @@ export function ProductsPage() {
     queryFn: ({ signal }) => fetchVendorProducts(listParams, signal),
   });
 
-  const archiveMutation = useMutation({
-    mutationFn: (item: ProductListItem) => archiveVendorProduct(item.id, item.revision),
-    onSuccess: () => {
+  const [editingStatusId, setEditingStatusId] = useState<string | null>(null);
+  const [viewProductId, setViewProductId] = useState<string | null>(null);
+
+  const statusMutation = useMutation({
+    mutationFn: ({ id, nextStatus }: { id: string; nextStatus: ProductStatus }) =>
+      updateVendorProductStatus(id, nextStatus),
+    onSuccess: (updated) => {
+      setEditingStatusId(null);
       void client.invalidateQueries({ queryKey: ['vendor-products'] });
-      toast('Product archived.', 'success');
+      void client.invalidateQueries({ queryKey: ['vendor-dashboard'] });
+      toast(`Status updated to ${updated.status}.`, 'success');
     },
     onError: (err) => toast(errorText(err), 'error'),
   });
@@ -96,7 +114,7 @@ export function ProductsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-heading text-2xl font-semibold">My products</h1>
         {approved && (
-          <Link to="/products/new" className={buttonClass('primary')}>
+          <Link to={`${base}/products/new`} className={buttonClass('primary')}>
             Add product
           </Link>
         )}
@@ -140,7 +158,7 @@ export function ProductsPage() {
             }
             action={
               !hasFilters && approved ? (
-                <Link to="/products/new" className={buttonClass('primary')}>
+                <Link to={`${base}/products/new`} className={buttonClass('primary')}>
                   Add product
                 </Link>
               ) : undefined
@@ -168,10 +186,40 @@ export function ProductsPage() {
                   />
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link to={`/products/${item.id}`} className="font-semibold text-dark underline-offset-2 hover:underline">
+                      <Link to={`${base}/products/${item.id}`} className="font-semibold text-dark underline-offset-2 hover:underline">
                         {item.name}
                       </Link>
-                      <Badge tone={STATUS_TONE[item.status]}>{item.status}</Badge>
+                      {editingStatusId === item.id ? (
+                        <select
+                          aria-label={`Quick edit status for ${item.name}`}
+                          value={item.status}
+                          disabled={statusMutation.isPending}
+                          onBlur={() => setEditingStatusId(null)}
+                          onChange={(e) =>
+                            statusMutation.mutate({ id: item.id, nextStatus: e.target.value as ProductStatus })
+                          }
+                          className="rounded-full border border-brown bg-white px-2.5 py-0.5 text-xs font-semibold text-dark"
+                        >
+                          {PRODUCT_STATUSES.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="inline-flex items-center gap-1">
+                          <Badge tone={STATUS_TONE[item.status]}>{item.status}</Badge>
+                          <button
+                            type="button"
+                            aria-label={`Quick edit status for ${item.name}`}
+                            title="Quick edit status"
+                            onClick={() => setEditingStatusId(item.id)}
+                            className="inline-flex size-7 items-center justify-center rounded-full text-muted transition hover:bg-cream hover:text-button"
+                          >
+                            <Pencil aria-hidden className="size-3.5" />
+                          </button>
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-muted">SKU: {item.sku}</p>
                     <p className="text-sm font-semibold">
@@ -180,18 +228,16 @@ export function ProductsPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Link to={`/products/${item.id}`} className={buttonClass('secondary')}>
+                  <Link to={`${base}/products/${item.id}`} className={buttonClass('secondary')}>
                     Edit
                   </Link>
-                  {item.status !== 'archived' && (
-                    <Button
-                      variant="secondary"
-                      onClick={() => archiveMutation.mutate(item)}
-                      loading={archiveMutation.isPending && archiveMutation.variables?.id === item.id}
-                    >
-                      Archive
-                    </Button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setViewProductId(item.id)}
+                    className={buttonClass('secondary')}
+                  >
+                    View
+                  </button>
                 </div>
               </article>
             ))}
@@ -219,35 +265,62 @@ export function ProductsPage() {
                           className="size-12 shrink-0 rounded-lg border border-admin-line object-cover"
                         />
                         <div className="min-w-0">
-                          <Link to={`/products/${item.id}`} className="font-semibold text-dark hover:underline">
+                          <Link to={`${base}/products/${item.id}`} className="font-semibold text-dark hover:underline">
                             {item.name}
                           </Link>
                           <p className="text-xs text-muted">SKU: {item.sku}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <Badge tone={STATUS_TONE[item.status]}>{item.status}</Badge>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {editingStatusId === item.id ? (
+                        <select
+                          aria-label={`Quick edit status for ${item.name}`}
+                          value={item.status}
+                          disabled={statusMutation.isPending}
+                          onBlur={() => setEditingStatusId(null)}
+                          onChange={(e) =>
+                            statusMutation.mutate({ id: item.id, nextStatus: e.target.value as ProductStatus })
+                          }
+                          className="rounded-full border border-brown bg-white px-2.5 py-1 text-xs font-semibold text-dark"
+                        >
+                          {PRODUCT_STATUSES.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <div className="inline-flex items-center gap-1.5">
+                          <Badge tone={STATUS_TONE[item.status]}>{item.status}</Badge>
+                          <button
+                            type="button"
+                            aria-label={`Quick edit status for ${item.name}`}
+                            title="Quick edit status"
+                            onClick={() => setEditingStatusId(item.id)}
+                            className="inline-flex size-7 items-center justify-center rounded-full text-muted transition hover:bg-cream hover:text-button"
+                          >
+                            <Pencil aria-hidden className="size-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </td>
-                    <td className="px-4 py-3 font-semibold">{formatMoney(item.price)}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 font-semibold whitespace-nowrap">{formatMoney(item.price)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <span>{item.totalStock}</span> <span className="text-xs text-muted">({item.variantCount})</span>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap justify-end gap-2">
-                        <Link to={`/products/${item.id}`} className="rounded-full border border-brown px-3 py-1.5 text-xs font-semibold text-button hover:bg-cream">
+                        <Link to={`${base}/products/${item.id}`} className="rounded-full border border-brown px-3 py-1.5 text-xs font-semibold text-button hover:bg-cream">
                           Edit
                         </Link>
-                        {item.status !== 'archived' && (
-                          <button
-                            type="button"
-                            onClick={() => archiveMutation.mutate(item)}
-                            disabled={archiveMutation.isPending}
-                            className="rounded-full border border-brown px-3 py-1.5 text-xs font-semibold text-button hover:bg-cream disabled:opacity-60"
-                          >
-                            Archive
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => setViewProductId(item.id)}
+                          className="rounded-full border border-brown px-3 py-1.5 text-xs font-semibold text-button hover:bg-cream"
+                        >
+                          View
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -259,6 +332,216 @@ export function ProductsPage() {
           <Pagination page={productsQuery.data.page} pageCount={productsQuery.data.pageCount} hrefFor={hrefForPage} />
         </>
       )}
+
+      {viewProductId && (
+        <ProductViewModal
+          productId={viewProductId}
+          base={base}
+          storefrontBase={storefrontBase}
+          onClose={() => setViewProductId(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function ProductViewModal({
+  productId,
+  base,
+  storefrontBase,
+  onClose,
+}: {
+  productId: string;
+  base: string;
+  storefrontBase: string;
+  onClose: () => void;
+}) {
+  const detailQuery = useQuery({
+    queryKey: ['vendor-product', productId],
+    queryFn: ({ signal }) => fetchVendorProduct(productId, signal),
+  });
+
+  const p = detailQuery.data;
+  const totalStock = p ? p.variants.reduce((sum, v) => sum + v.stock, 0) : 0;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Product details"
+    >
+      <div
+        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-admin-line bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-admin-line bg-white px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="truncate font-serif text-lg font-bold text-dark">
+              {p ? p.name : 'Product Details'}
+            </h2>
+            {p && (
+              <p className="text-xs text-muted">
+                SKU: {p.sku} · {p.variants.length} variant{p.variants.length === 1 ? '' : 's'}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close product details"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-admin-line text-muted transition hover:bg-cream hover:text-dark"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <div className="space-y-5 p-5">
+          {detailQuery.isPending && (
+            <div className="space-y-3">
+              <Skeleton className="h-44 rounded-xl" />
+              <Skeleton className="h-24 rounded-xl" />
+            </div>
+          )}
+
+          {detailQuery.isError && (
+            <ErrorState
+              title="Could not load product"
+              message={errorText(detailQuery.error)}
+              actionLabel="Try again"
+              onAction={() => void detailQuery.refetch()}
+            />
+          )}
+
+          {p && (
+            <>
+              <div className="grid gap-5 sm:grid-cols-[180px_minmax(0,1fr)]">
+                <SafeImage
+                  src={p.images[0]?.url}
+                  alt={p.images[0]?.alt || p.name}
+                  className="aspect-[3/4] w-full rounded-xl border border-admin-line object-cover"
+                />
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={STATUS_TONE[p.status]}>{p.status}</Badge>
+                    {p.fabric && (
+                      <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs font-medium text-button">
+                        {p.fabric}
+                      </span>
+                    )}
+                    {p.zariType && (
+                      <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs font-medium text-button">
+                        {p.zariType}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-baseline gap-3">
+                    <span className="font-serif text-2xl font-bold text-dark">{formatMoney(p.price)}</span>
+                    {p.mrp > p.price && (
+                      <span className="text-sm text-muted line-through">{formatMoney(p.mrp)}</span>
+                    )}
+                    <span className="text-xs font-medium text-muted">Total stock: {totalStock}</span>
+                  </div>
+
+                  {p.description ? (
+                    <p className="text-sm leading-relaxed text-dark/85">{p.description}</p>
+                  ) : (
+                    <p className="text-sm italic text-muted">No description added yet.</p>
+                  )}
+
+                  {(p.sareeLength || p.blouseLength) && (
+                    <div className="grid grid-cols-2 gap-2 rounded-xl border border-admin-line bg-admin-page/40 p-3 text-xs">
+                      {p.sareeLength && (
+                        <div>
+                          <span className="text-muted">Saree length: </span>
+                          <span className="font-medium text-dark">{p.sareeLength}</span>
+                        </div>
+                      )}
+                      {p.hasBlousePiece && p.blouseLength && (
+                        <div>
+                          <span className="text-muted">Blouse piece: </span>
+                          <span className="font-medium text-dark">{p.blouseLength}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {p.images.length > 1 && (
+                <div className="flex flex-wrap gap-2">
+                  {p.images.map((img, i) => (
+                    <SafeImage
+                      key={img.url + i}
+                      src={img.url}
+                      alt={img.alt || p.name}
+                      className="size-16 rounded-lg border border-admin-line object-cover"
+                    />
+                  ))}
+                </div>
+              )}
+
+              <div className="rounded-xl border border-admin-line">
+                <div className="border-b border-admin-line bg-admin-page/50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
+                  Variants ({p.variants.length})
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="border-b border-admin-line text-muted">
+                      <tr>
+                        <th className="px-4 py-2">Colour / Size</th>
+                        <th className="px-4 py-2">SKU</th>
+                        <th className="px-4 py-2">Price</th>
+                        <th className="px-4 py-2 text-right">Stock</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-admin-line">
+                      {p.variants.map((v) => (
+                        <tr key={v.id}>
+                          <td className="px-4 py-2 font-medium text-dark">
+                            {v.colour?.name ?? 'Default'} {v.size ? `· ${v.size}` : ''}
+                          </td>
+                          <td className="px-4 py-2 text-muted">{v.sku}</td>
+                          <td className="px-4 py-2 font-semibold">{formatMoney(v.price)}</td>
+                          <td className="px-4 py-2 text-right font-semibold">{v.stock}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-admin-line pt-4">
+                {p.status !== 'active' ? (
+                  <p className="text-xs text-muted">
+                    Status is <strong>{p.status}</strong> — set status to <strong>Active</strong> to make it visible on the storefront.
+                  </p>
+                ) : (
+                  <span className="text-xs text-emerald-700 font-medium">Live on Khushi Collections storefront</span>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Link to={`${base}/products/${p.id}`} className={buttonClass('secondary')}>
+                    Edit Product
+                  </Link>
+                  {p.status === 'active' && (
+                    <a
+                      href={`${storefrontBase}/products/${p.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={buttonClass('primary')}
+                    >
+                      Open on Storefront
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

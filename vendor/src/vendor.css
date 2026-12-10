@@ -1,19 +1,19 @@
 @import '@shared/styles.css';
 
-/* Match the Khushi Collections palette (Royal Mulberry, Antique Gold, Warm Alabaster). */
+/* Khushi Collections Seller Portal palette (Burgundy #58152F, Champagne Gold #D6B44A, Warm Ivory #FAF7F2). */
 :root {
-  --color-gold: #d4af37;
+  --color-gold: #d6b44a;
   --color-gold-deep: #9a7220;
   --color-brown: #7c3f58;
-  --color-button: #5a1834;
-  --color-dark: #141118;
+  --color-button: #58152f;
+  --color-dark: #181116;
   --color-footer: #120d16;
   --color-cream: #faf7f2;
   --color-line: #e8dfd3;
   --color-muted: #5c515b;
   --color-success: #166534;
-  --color-navy: #3b0f22;
-  --color-navy-muted: #e6d5dc;
+  --color-navy: #58152f;
+  --color-navy-muted: #ead8df;
   --color-admin-page: #faf7f2;
   --color-admin-line: #e8dfd3;
 }

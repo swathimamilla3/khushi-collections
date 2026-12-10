@@ -10,6 +10,7 @@ import {
   duplicateAdminProduct,
   getAdminProduct,
   listAdminProducts,
+  setAdminProductStatus,
   updateAdminProduct,
 } from './admin-product.service.js';
 import { createAttribute, deleteAttribute, listAdminAttributes, updateAttribute } from './attribute.js';
@@ -42,6 +43,11 @@ export function adminCatalogueRoutes(storage: StorageAdapter, logger?: Logger): 
   router.post('/products/:id/duplicate', async (req, res) => {
     const copy = await duplicateAdminProduct(String(req.params.id), noteBy(res));
     res.status(201).json(copy);
+  });
+  router.post('/products/:id/status', async (req, res) => {
+    const updated = await setAdminProductStatus(String(req.params.id), req.body);
+    await record(res, 'product.change', updated.id, { status: updated.status });
+    res.json(updated);
   });
   router.post('/products/:id/archive', async (req, res) => {
     const archived = await archiveAdminProduct(String(req.params.id), req.body, noteBy(res));

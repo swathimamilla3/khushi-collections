@@ -29,8 +29,12 @@ export async function dashboard(config: Config, query: unknown, now = new Date()
   const days = Math.round((end.getTime() - start.getTime()) / DAY);
   if (days < 1 || days > MAX_DAYS) throw new AppError(400, 'INVALID_RANGE', `Choose between 1 and ${MAX_DAYS} days`);
   const range = { $gte: start, $lt: end };
+  // "Today" is always India's current day, independent of the chosen range.
+  const today = dayOf(now);
+  const todayRange = { $gte: startOf(today), $lt: endOf(today) };
 
-  const [sales, refunds, top, products, customers, newCustomers, recent, refundsDue] = await Promise.all([
+  const [sales, refunds, top, products, totalProducts, todaySales, customers, newCustomers, recent, refundsDue] =
+    await Promise.all([
     OrderModel.aggregate<{ _id: string; amount: number; orders: number; pieces: number }>([
       { $match: { placedAt: range } },
       { $group: { _id: byDay('placedAt'), amount: { $sum: '$summary.total' }, orders: { $sum: 1 }, pieces: { $sum: '$quantity' } } },
@@ -58,6 +62,11 @@ export async function dashboard(config: Config, query: unknown, now = new Date()
       { $project: { _id: 0, name: '$latest.name', pieces: 1, amount: 1 } },
     ]),
     ProductModel.countDocuments({ status: 'active' }),
+    ProductModel.countDocuments({ status: { $ne: 'archived' } }),
+    OrderModel.aggregate<{ amount: number; pieces: number; orders: number }>([
+      { $match: { placedAt: todayRange } },
+      { $group: { _id: null, amount: { $sum: '$summary.total' }, pieces: { $sum: '$quantity' }, orders: { $sum: 1 } } },
+    ]),
     CustomerModel.estimatedDocumentCount(),
     CustomerModel.countDocuments({ createdAt: range }),
     recentOrders(),
@@ -68,6 +77,7 @@ export async function dashboard(config: Config, query: unknown, now = new Date()
   const refundsOf = new Map(refunds.map((r) => [r._id, r.amount]));
   const volume = sum(sales.map((s) => s.amount));
   const refunded = sum(refunds.map((r) => r.amount));
+  const todayTotals = todaySales[0] ?? { amount: 0, pieces: 0, orders: 0 };
   return {
     from,
     to,
@@ -78,6 +88,10 @@ export async function dashboard(config: Config, query: unknown, now = new Date()
     orders: sum(sales.map((s) => s.orders)),
     pieces: sum(sales.map((s) => s.pieces)),
     products,
+    totalProducts,
+    soldToday: todayTotals.amount,
+    soldTodayPieces: todayTotals.pieces,
+    soldTodayOrders: todayTotals.orders,
     customers,
     newCustomers,
     days: Array.from({ length: days }, (_, n) => {

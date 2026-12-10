@@ -41,7 +41,7 @@ export function Sidebar({
             alt=""
             className="size-9 shrink-0 rounded-full border border-gold/60 object-cover"
           />
-          <span className="min-w-0 truncate font-heading text-sm font-semibold text-white">
+          <span className="min-w-0 font-heading text-sm font-semibold leading-tight text-white">
             <StoreName /> <span className="font-normal text-gold">Admin</span>
           </span>
         </div>
@@ -71,8 +71,9 @@ export function Sidebar({
 function Group({ group, onNavigate }: { group: AdminNavGroup; onNavigate?: () => void }) {
   const { pathname } = useLocation();
   const active = group.items.some((item) => isWithin(pathname, item.href));
-  // Open until the user chooses otherwise, so every page is one click away.
-  const [open, setOpen] = useState(true);
+  // By default only the current page's group is open; a manual toggle then takes over.
+  const [override, setOverride] = useState<boolean | null>(null);
+  const open = override ?? active;
   const id = useId();
   return (
     <div className="mt-3">
@@ -80,7 +81,7 @@ function Group({ group, onNavigate }: { group: AdminNavGroup; onNavigate?: () =>
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen(!open)}
+        onClick={() => setOverride(!open)}
         className={cx('eyebrow flex min-h-10 w-full items-center justify-between rounded-lg px-3', active && 'text-white')}
       >
         {group.label}

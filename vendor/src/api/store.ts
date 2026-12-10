@@ -84,6 +84,8 @@ export interface RegistrationInput {
   phone: string;
   address: StoreAddress;
   description: string;
+  idToken?: string;
+  code?: string;
 }
 
 export interface ProfileInput {

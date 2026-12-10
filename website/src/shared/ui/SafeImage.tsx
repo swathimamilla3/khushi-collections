@@ -32,7 +32,7 @@ export function SafeImage({ src, alt, className, sizes = '100vw', eager = false,
         role={alt ? 'img' : undefined}
         aria-label={alt || undefined}
         className={cx(
-          'flex flex-col items-center justify-center gap-1.5 bg-[#F5EFE4] p-2 text-center text-brown/75 select-none',
+          '@container flex flex-col items-center justify-center gap-1.5 overflow-hidden bg-[#F5EFE4] p-2 text-center text-brown/75 select-none',
           className,
         )}
       >
@@ -40,9 +40,9 @@ export function SafeImage({ src, alt, className, sizes = '100vw', eager = false,
           src={`${import.meta.env.BASE_URL}images/brand-logo.webp`}
           alt=""
           aria-hidden
-          className="size-14 max-h-1/2 max-w-1/2 rounded-full border border-gold/45 object-cover opacity-80 shadow-xs"
+          className="size-14 max-h-[70%] max-w-[70%] rounded-full border border-gold/45 object-cover opacity-85 shadow-xs"
         />
-        <span className="hidden font-heading text-[10px] tracking-[0.18em] uppercase text-brown/70 sm:inline">
+        <span className="hidden font-heading text-[10px] tracking-[0.18em] uppercase text-brown/70 @[8rem]:inline">
           Khushi Collections
         </span>
       </span>

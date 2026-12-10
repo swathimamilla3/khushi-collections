@@ -840,6 +840,26 @@ export async function duplicateAdminProduct(id: string, note: Note = noNote) {
   return getAdminProduct(createdId);
 }
 
+const productStatusInput = z.object({
+  status: z.enum(STATUSES),
+  revision: z.number().int().min(0).optional(),
+});
+
+/** Set only a product's status (e.g. draft → active) without sending the whole product. */
+export async function setAdminProductStatus(id: string, input: unknown) {
+  const productId = validate(objectId, id);
+  const { status, revision } = validate(productStatusInput, input);
+  const filter = revision === undefined ? { _id: productId } : { _id: productId, revision };
+  const changed = await ProductModel.updateOne(filter, { $set: { status }, $inc: { revision: 1 } });
+  if (changed.matchedCount !== 1) {
+    if (revision !== undefined && (await ProductModel.exists({ _id: productId }))) {
+      throw new AppError(409, 'CONFLICT', 'This product was changed by someone else. Reload and try again.');
+    }
+    throw new AppError(404, 'PRODUCT_NOT_FOUND', 'The product does not exist');
+  }
+  return getAdminProduct(productId);
+}
+
 export async function archiveAdminProduct(id: string, input: unknown = {}, note: Note = noNote) {
   const productId = validate(objectId, id);
   const { revision } = validate(archiveInput, input);

@@ -76,10 +76,10 @@ function Numbers({ data }: { data: Dashboard }) {
   const money = (paise: number) => formatMoney(paise, data.currency);
   const whole = (n: number) => n.toLocaleString('en-IN');
   const tiles: [string, string, string][] = [
-    ['Sales volume', money(data.volume), `${whole(data.pieces)} pieces`],
-    ['Revenue', money(data.revenue), `after ${money(data.refunded)} refunds`],
+    ['Total amount', money(data.revenue), `${whole(data.pieces)} pieces in these days`],
+    ['Sold today', money(data.soldToday), `${whole(data.soldTodayPieces)} pieces · ${whole(data.soldTodayOrders)} orders`],
     ['Orders', whole(data.orders), 'paid in these days'],
-    ['Products', whole(data.products), 'in the shop now'],
+    ['Total products', whole(data.totalProducts), `${whole(data.products)} active in the shop`],
     ['Customers', whole(data.customers), `${whole(data.newCustomers)} new in these days`],
   ];
   const due = data.refundsDue;

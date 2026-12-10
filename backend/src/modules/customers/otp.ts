@@ -4,7 +4,7 @@ import { AppError } from '../../http/errors.js';
 import type { PhoneProof } from '../phone/phone.js';
 import { countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
 
-export type Purpose = 'sign-in' | 'delete-account';
+export type Purpose = 'sign-in' | 'delete-account' | 'vendor-register';
 
 interface Otp {
   _id: string;

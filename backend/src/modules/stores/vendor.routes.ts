@@ -22,12 +22,22 @@ import {
   vendorGetProduct,
   vendorListProducts,
   vendorUpdateProduct,
+  vendorUpdateProductStatus,
 } from '../catalogue/vendor-product.service.js';
 import { MAX_UPLOAD_BYTES } from '../media/image.js';
 import { uploadAdminMedia } from '../media/media.service.js';
+import { checkOtp, RESEND_SECONDS, sendOtp } from '../customers/otp.js';
 import { createUnavailableStorage, type StorageAdapter } from '../media/storage.js';
+import { phoneNumber, type PhoneProof } from '../phone/phone.js';
 import { clearLimit, clientKey, countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
 import { registerStore, storeForLogin, storeView, updateStoreProfile } from './store.service.js';
+import {
+  vendorDashboard,
+  vendorGetOrder,
+  vendorListOrders,
+  vendorUpdateOrderStatus,
+  vendorWallet,
+} from './vendor-portal.service.js';
 
 /** Checked for unknown emails too, so a wrong email takes as long as a wrong password. */
 let decoy: Promise<string> | undefined;
@@ -50,6 +60,7 @@ export function vendorRoutes(
   config: Config,
   storage: StorageAdapter = createUnavailableStorage(),
   logger?: Logger,
+  phoneProof: PhoneProof = { kind: 'none' },
 ): Router {
   const router = Router();
   router.use(noStore);
@@ -63,8 +74,31 @@ export function vendorRoutes(
     });
   });
 
+  router.post('/auth/send-otp', async (req, res) => {
+    if (phoneProof.kind !== 'code') {
+      throw new AppError(503, 'OTP_UNAVAILABLE', 'One-time code delivery is not configured');
+    }
+    const { phone } = validate(z.object({ phone: phoneNumber }), req.body);
+    await sendOtp(phoneProof, 'vendor-register', phone, clientKey(req));
+    res.json({ resendSeconds: RESEND_SECONDS });
+  });
+
   router.post('/auth/register', async (req, res) => {
     await enforce({ key: `vendor-register-ip:${clientKey(req)}`, max: 10, windowMs: HOUR });
+    if (phoneProof.kind === 'firebase') {
+      await enforce({ key: `firebase-ip:${clientKey(req)}`, max: 60, windowMs: HOUR });
+      const { phone, idToken } = validate(z.object({ phone: phoneNumber, idToken: z.string().min(1).max(8000) }), req.body);
+      const verifiedPhone = await phoneProof.verify(idToken);
+      if (verifiedPhone !== phone) {
+        throw new AppError(400, 'PHONE_MISMATCH', 'Verify the OTP for the same mobile number you entered');
+      }
+    } else if (phoneProof.kind === 'code') {
+      const { phone, code } = validate(
+        z.object({ phone: phoneNumber, code: z.string().trim().min(4).max(12) }),
+        req.body,
+      );
+      await checkOtp('vendor-register', phone, code, clientKey(req));
+    }
     const store = await registerStore(req.body);
     // Sign the new vendor in so they land on their (pending) dashboard.
     const { token, session } = await createSession('vendor', new Types.ObjectId(store.id));
@@ -99,6 +133,26 @@ export function vendorRoutes(
   router.put('/store', async (req, res) => {
     const updated = await updateStoreProfile(signedInVendor(res).store._id, req.body);
     res.json(updated);
+  });
+
+  router.get('/dashboard', async (req, res) => {
+    res.json(await vendorDashboard(signedInVendor(res).store._id, req.query));
+  });
+
+  router.get('/wallet', async (_req, res) => {
+    res.json(await vendorWallet(signedInVendor(res).store._id));
+  });
+
+  router.get('/orders', async (req, res) => {
+    res.json(await vendorListOrders(signedInVendor(res).store._id, req.query));
+  });
+
+  router.get('/orders/:number', async (req, res) => {
+    res.json(await vendorGetOrder(signedInVendor(res).store._id, String(req.params.number)));
+  });
+
+  router.put('/orders/:number/status', requireApprovedStore, async (req, res) => {
+    res.json(await vendorUpdateOrderStatus(signedInVendor(res).store._id, String(req.params.number), req.body));
   });
 
   // Read-only category list for the product editor. Categories are global, set by the admin.
@@ -149,6 +203,11 @@ export function vendorRoutes(
 
   products.post('/:id/archive', async (req, res) => {
     const product = await vendorArchiveProduct(signedInVendor(res).store._id, String(req.params.id), req.body);
+    res.json(product);
+  });
+
+  products.patch('/:id/status', async (req, res) => {
+    const product = await vendorUpdateProductStatus(signedInVendor(res).store._id, String(req.params.id), req.body);
     res.json(product);
   });
 

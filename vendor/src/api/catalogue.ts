@@ -265,6 +265,13 @@ export function archiveVendorProduct(id: string, revision?: number) {
   });
 }
 
+export function updateVendorProductStatus(id: string, status: ProductStatus) {
+  return apiRequest(`/vendor/products/${encodeURIComponent(id)}/status`, parseDetail, {
+    method: 'PATCH',
+    body: { status },
+  });
+}
+
 export function fetchVendorCategories(signal?: AbortSignal) {
   return apiRequest(
     '/vendor/categories',

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { z } from 'zod';
 import { unique } from '../../database/duplicates.js';
 import { AppError, validate } from '../../http/errors.js';
@@ -7,6 +7,9 @@ import { multilineText, requiredText, text } from '../../validation/text.js';
 import { adminEmail, adminPassword } from '../admins/admin.js';
 import { hashPassword } from '../admins/password.js';
 import { slugFrom } from '../catalogue/fields.js';
+import { ProductModel } from '../catalogue/product.model.js';
+import { OrderModel } from '../orders/order.model.js';
+import { dayOf, endOf, startOf } from '../operations/query.js';
 import {
   type Store,
   StoreModel,
@@ -32,11 +35,21 @@ export interface StoreView {
   status: StoreStatus;
   statusNote: string;
   commissionBps: number;
+  productCount?: number;
   revision: number;
   createdAt: string;
 }
 
-export function storeView(store: Store): StoreView {
+/** The admin's view of a store, which additionally reveals the readable sign-in password. */
+export interface AdminStoreView extends StoreView {
+  password: string;
+}
+
+export function adminStoreView(store: Store): AdminStoreView {
+  return { ...storeView(store), password: store.plainPassword ?? '' };
+}
+
+export function storeView(store: Store, productCount?: number): StoreView {
   return {
     id: store._id.toHexString(),
     name: store.name,
@@ -53,6 +66,7 @@ export function storeView(store: Store): StoreView {
     status: store.status,
     statusNote: store.statusNote,
     commissionBps: store.commissionBps,
+    ...(productCount !== undefined ? { productCount } : {}),
     revision: store.revision,
     createdAt: store.createdAt.toISOString(),
   };
@@ -82,6 +96,7 @@ export async function registerStore(input: unknown): Promise<StoreView> {
       description: data.description,
       email: data.email,
       passwordHash: await hashPassword(data.password),
+      plainPassword: data.password,
       phone: data.phone,
       address: data.address,
       status: 'pending',
@@ -153,13 +168,32 @@ export async function listStores(query: unknown = {}) {
     .skip((q.page - 1) * PAGE_SIZE)
     .limit(PAGE_SIZE)
     .lean();
-  return { stores: stores.map(storeView), total, page: q.page, pageSize: PAGE_SIZE };
+  const storeIds = stores.map((s) => s._id);
+  const counts = new Map<string, number>();
+  if (storeIds.length > 0) {
+    const rows = await ProductModel.aggregate<{ _id: Types.ObjectId; count: number }>([
+      { $match: { store: { $in: storeIds } } },
+      { $group: { _id: '$store', count: { $sum: 1 } } },
+    ]);
+    for (const row of rows) counts.set(row._id.toHexString(), row.count);
+  }
+  return {
+    stores: stores.map((s) => storeView(s, counts.get(s._id.toHexString()) ?? 0)),
+    total,
+    page: q.page,
+    pageSize: PAGE_SIZE,
+  };
 }
 
-export async function adminGetStore(id: string): Promise<StoreView> {
-  const store = await StoreModel.findById(id).lean();
+/** Admin lookups accept either the store's id or its slug, so URLs can read `/stores/<slug>`. */
+function byIdOrSlug(idOrSlug: string) {
+  return Types.ObjectId.isValid(idOrSlug) ? { _id: idOrSlug } : { slug: idOrSlug };
+}
+
+export async function adminGetStore(idOrSlug: string): Promise<AdminStoreView> {
+  const store = await StoreModel.findOne(byIdOrSlug(idOrSlug)).select('+plainPassword').lean();
   if (!store) throw new AppError(404, 'STORE_NOT_FOUND', 'The store does not exist');
-  return storeView(store);
+  return adminStoreView(store);
 }
 
 const adminCreateInput = z.object({
@@ -191,6 +225,7 @@ export async function adminCreateStore(input: unknown): Promise<StoreView> {
       description: data.description,
       email: data.email,
       passwordHash: await hashPassword(data.password),
+      plainPassword: data.password,
       phone: data.phone,
       address: data.address,
       status: 'approved',
@@ -234,5 +269,93 @@ export async function setStoreCommission(id: string, input: unknown): Promise<St
     { returnDocument: 'after' },
   ).lean();
   if (!updated) throw new AppError(404, 'STORE_NOT_FOUND', 'The store does not exist');
+  return storeView(updated);
+}
+
+const bannerInput = z.object({
+  bannerUrl: text(500).default(''),
+  bannerPublicId: text(200).nullable().default(null),
+  revision: z.coerce.number().int().min(0),
+});
+
+const passwordInput = z.object({
+  password: adminPassword,
+  revision: z.coerce.number().int().min(0),
+});
+
+/** An admin resets the store's (vendor's) sign-in password. */
+export async function adminSetStorePassword(id: string, input: unknown): Promise<AdminStoreView> {
+  const data = validate(passwordInput, input);
+  const updated = await StoreModel.findOneAndUpdate(
+    { _id: id, revision: data.revision },
+    { $set: { passwordHash: await hashPassword(data.password), plainPassword: data.password }, $inc: { revision: 1 } },
+    { returnDocument: 'after' },
+  )
+    .select('+plainPassword')
+    .lean();
+  if (!updated) {
+    if (await StoreModel.exists({ _id: id })) {
+      throw new AppError(409, 'CONFLICT', 'This store was changed elsewhere. Reload and try again.');
+    }
+    throw new AppError(404, 'STORE_NOT_FOUND', 'The store does not exist');
+  }
+  return adminStoreView(updated);
+}
+
+/** Sales attributed to a store's products, optionally within a day range. */
+async function storeLineSales(productIds: Types.ObjectId[], placedAt?: { $gte: Date; $lt: Date }) {
+  if (productIds.length === 0) return { amount: 0, pieces: 0, orders: 0 };
+  const match: Record<string, unknown> = { status: { $ne: 'cancelled' }, 'lines.product': { $in: productIds } };
+  if (placedAt) match.placedAt = placedAt;
+  const [result] = await OrderModel.aggregate<{ amount: number; pieces: number; orders: number }>([
+    { $match: match },
+    { $unwind: '$lines' },
+    { $match: { 'lines.product': { $in: productIds } } },
+    { $group: { _id: null, amount: { $sum: '$lines.lineTotal' }, pieces: { $sum: '$lines.quantity' }, orders: { $addToSet: '$_id' } } },
+    { $project: { _id: 0, amount: 1, pieces: 1, orders: { $size: '$orders' } } },
+  ]);
+  return result ?? { amount: 0, pieces: 0, orders: 0 };
+}
+
+/** A per-store summary for the admin store page: catalogue size and sales (all time and today). */
+export async function storeStats(id: string) {
+  if (!(await StoreModel.exists({ _id: id }))) {
+    throw new AppError(404, 'STORE_NOT_FOUND', 'The store does not exist');
+  }
+  const productIds = (await ProductModel.find({ store: id }, '_id').lean()).map((p) => p._id);
+  const today = dayOf(new Date());
+  const todayRange = { $gte: startOf(today), $lt: endOf(today) };
+  const [totalProducts, activeProducts, allTime, todaySales] = await Promise.all([
+    ProductModel.countDocuments({ store: id, status: { $ne: 'archived' } }),
+    ProductModel.countDocuments({ store: id, status: 'active' }),
+    storeLineSales(productIds),
+    storeLineSales(productIds, todayRange),
+  ]);
+  return {
+    totalProducts,
+    activeProducts,
+    soldAmount: allTime.amount,
+    soldPieces: allTime.pieces,
+    soldOrders: allTime.orders,
+    soldToday: todaySales.amount,
+    soldTodayPieces: todaySales.pieces,
+    soldTodayOrders: todaySales.orders,
+  };
+}
+
+/** An admin sets or clears the store's banner image. */
+export async function adminSetStoreBanner(id: string, input: unknown): Promise<StoreView> {
+  const data = validate(bannerInput, input);
+  const updated = await StoreModel.findOneAndUpdate(
+    { _id: id, revision: data.revision },
+    { $set: { bannerUrl: data.bannerUrl, bannerPublicId: data.bannerPublicId }, $inc: { revision: 1 } },
+    { returnDocument: 'after' },
+  ).lean();
+  if (!updated) {
+    if (await StoreModel.exists({ _id: id })) {
+      throw new AppError(409, 'CONFLICT', 'This store was changed elsewhere. Reload and try again.');
+    }
+    throw new AppError(404, 'STORE_NOT_FOUND', 'The store does not exist');
+  }
   return storeView(updated);
 }

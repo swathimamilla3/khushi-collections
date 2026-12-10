@@ -369,6 +369,10 @@ export interface Dashboard {
   orders: number;
   pieces: number;
   products: number;
+  totalProducts: number;
+  soldToday: number;
+  soldTodayPieces: number;
+  soldTodayOrders: number;
   customers: number;
   newCustomers: number;
   days: { day: string; orders: number; revenue: number }[];
@@ -382,6 +386,8 @@ export function parseDashboard(value: unknown): Dashboard {
   return {
     from: r.string('from'), to: r.string('to'), currency: r.string('currency'), volume: r.number('volume'), refunded: r.number('refunded'),
     revenue: r.number('revenue'), orders: r.number('orders'), pieces: r.number('pieces'), products: r.number('products'),
+    totalProducts: r.number('totalProducts'), soldToday: r.number('soldToday'), soldTodayPieces: r.number('soldTodayPieces'),
+    soldTodayOrders: r.number('soldTodayOrders'),
     customers: r.number('customers'), newCustomers: r.number('newCustomers'),
     days: r.list('days', (day) => {
       const d = new Reader(day);

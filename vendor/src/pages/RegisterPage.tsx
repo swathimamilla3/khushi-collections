@@ -1,15 +1,21 @@
 import { errorText } from '@shared/api/client';
+import { usePublicConfig } from '@shared/api/public-config';
 import { Button } from '@shared/ui/Button';
 import { Input, Textarea } from '@shared/ui/Field';
-import { Eye, EyeOff } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router';
+import { createVendorCodeSender, normalizeIndianPhone, type PhoneEvidence, type VendorCodeSender } from '../api/phone-otp';
 import { SignedOutPage } from '../layout/SignedOutPage';
 import { useVendorAuth, useVendorSession } from '../session';
 
 export function RegisterPage() {
   const session = useVendorSession();
   const { register } = useVendorAuth();
+  const publicConfig = usePublicConfig();
+  const signInConfig = publicConfig.data?.signIn ?? { provider: 'none' };
+  const otpRequired = signInConfig.provider !== 'none';
+
   const [form, setForm] = useState({
     name: '',
     company: '',
@@ -26,14 +32,84 @@ export function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
+  const [verifiedEvidence, setVerifiedEvidence] = useState<PhoneEvidence | null>(null);
+  const senderRef = useRef<VendorCodeSender | null>(null);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const id = window.setInterval(() => setResendIn((s) => (s <= 1 ? 0 : s - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [resendIn]);
+
   if (session.data?.store) return <Navigate to="/" replace />;
 
-  const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
-    setForm((f) => ({ ...f, [key]: e.target.value }));
+  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => {
+    const val = e.target.value;
+    setForm((f) => ({ ...f, [key]: val }));
+    if (key === 'phone') {
+      setOtpSent(false);
+      setOtpCode('');
+      setVerifiedEvidence(null);
+      senderRef.current = null;
+    }
+  };
+
+  const handleSendOtp = async () => {
+    const e164 = normalizeIndianPhone(form.phone);
+    if (!e164) {
+      setError('Enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+    const sender = createVendorCodeSender(signInConfig, e164);
+    if (!sender) return;
+    setOtpBusy(true);
+    setError('');
+    try {
+      const wait = await sender.send();
+      senderRef.current = sender;
+      setOtpSent(true);
+      setVerifiedEvidence(null);
+      setResendIn(wait);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!senderRef.current) {
+      setError('Please request an OTP first.');
+      return;
+    }
+    const trimmed = otpCode.trim();
+    if (trimmed.length < 4) {
+      setError('Enter the OTP sent to your mobile.');
+      return;
+    }
+    setOtpBusy(true);
+    setError('');
+    try {
+      const evidence = await senderRef.current.evidence(trimmed);
+      setVerifiedEvidence(evidence);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setOtpBusy(false);
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
+    if (otpRequired && !verifiedEvidence) {
+      setError('Please verify your mobile number with OTP before registering.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -45,6 +121,7 @@ export function RegisterPage() {
         phone: form.phone.trim(),
         address: { line: form.line.trim(), city: form.city.trim(), state: form.state.trim(), pin: form.pin.trim() },
         description: form.description.trim(),
+        ...(verifiedEvidence ?? {}),
       });
     } catch (err) {
       setError(errorText(err));
@@ -58,9 +135,63 @@ export function RegisterPage() {
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
         <Input label="Store name" placeholder="e.g. Lakshmi Silks" maxLength={120} value={form.name} onChange={set('name')} />
         <Input label="Company / legal name" placeholder="As on your GST / invoices" maxLength={160} value={form.company} onChange={set('company')} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="Email" type="email" autoComplete="username" placeholder="you@example.com" maxLength={254} value={form.email} onChange={set('email')} />
-          <Input label="Phone" type="tel" placeholder="10-digit mobile" maxLength={20} value={form.phone} onChange={set('phone')} />
+        <Input label="Email" type="email" autoComplete="username" placeholder="you@example.com" maxLength={254} value={form.email} onChange={set('email')} />
+
+        <div className="space-y-2">
+          <div className="flex items-end gap-2">
+            <div className="min-w-0 flex-1">
+              <Input
+                label="Phone"
+                type="tel"
+                placeholder="10-digit mobile"
+                maxLength={20}
+                value={form.phone}
+                onChange={set('phone')}
+              />
+            </div>
+            {otpRequired && (
+              <Button
+                type="button"
+                variant="secondary"
+                loading={otpBusy && !otpSent}
+                disabled={otpBusy || resendIn > 0}
+                onClick={() => void handleSendOtp()}
+              >
+                {resendIn > 0 ? `Resend (${resendIn}s)` : otpSent ? 'Resend OTP' : 'Send OTP'}
+              </Button>
+            )}
+          </div>
+
+          {otpRequired && otpSent && !verifiedEvidence && (
+            <div className="flex items-end gap-2 rounded-xl border border-admin-line bg-admin-page/50 p-3">
+              <div className="min-w-0 flex-1">
+                <Input
+                  label="Enter OTP"
+                  inputMode="numeric"
+                  placeholder="6-digit OTP"
+                  maxLength={12}
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value)}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="primary"
+                loading={otpBusy}
+                disabled={otpBusy}
+                onClick={() => void handleVerifyOtp()}
+              >
+                Verify OTP
+              </Button>
+            </div>
+          )}
+
+          {verifiedEvidence && (
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+              <CheckCircle2 aria-hidden className="size-4" />
+              Mobile number verified
+            </p>
+          )}
         </div>
         <Input
           label="Password"

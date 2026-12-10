@@ -1,5 +1,6 @@
 import { ApiError, errorText } from '@shared/api/client';
 import { SESSION_KEY } from '@shared/api/query-client';
+import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { Input, Textarea } from '@shared/ui/Field';
@@ -7,6 +8,7 @@ import { SafeImage } from '@shared/ui/SafeImage';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Camera, ShieldCheck } from 'lucide-react';
 import { type FormEvent, useId, useMemo, useState } from 'react';
 import { fetchStoreProfile, type Store, updateStoreProfile } from '../api/store';
 import { uploadVendorMedia } from '../api/catalogue';
@@ -132,8 +134,59 @@ function StoreProfileForm({ store }: { store: Store }) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="font-heading text-2xl font-semibold">Store profile</h1>
+    <div className="mx-auto max-w-4xl space-y-6">
+      {/* Live Storefront Preview Card */}
+      <div className="overflow-hidden rounded-2xl border border-[#E8DFD3] bg-white shadow-xs">
+        <div className="relative h-32 bg-gradient-to-r from-[#58152F] via-[#711D3D] to-[#3B0F22] sm:h-40">
+          {form.bannerUrl && (
+            <img src={form.bannerUrl} alt="Store banner preview" className="size-full object-cover" />
+          )}
+          <label
+            htmlFor={bannerInputId}
+            className="absolute top-3 right-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-black/50 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-black/70"
+          >
+            <Camera aria-hidden className="size-3.5" />
+            {uploading === 'banner' ? 'Uploading…' : 'Edit banner'}
+          </label>
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-4 px-5 pb-5">
+          <div className="relative z-10 -mt-10 flex items-end gap-4">
+            <div className="relative shrink-0">
+              {form.logoUrl ? (
+                <img
+                  src={form.logoUrl}
+                  alt=""
+                  className="size-20 rounded-2xl border-4 border-white bg-white object-cover shadow-md"
+                />
+              ) : (
+                <span className="flex size-20 items-center justify-center rounded-2xl border-4 border-white bg-[#58152F] font-heading text-2xl font-bold text-[#D6B44A] shadow-md">
+                  {(form.name || store.name).slice(0, 2).toUpperCase()}
+                </span>
+              )}
+              <label
+                htmlFor={logoInputId}
+                aria-label="Edit store logo"
+                title="Edit store logo"
+                className="absolute -right-1.5 -bottom-1.5 flex size-8 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#58152F] text-white shadow-sm transition hover:brightness-110"
+              >
+                <Camera aria-hidden className="size-3.5" />
+              </label>
+            </div>
+            <div className="pt-10">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-heading text-xl font-semibold text-[#181116]">{form.name || store.name}</h2>
+                <Badge tone={store.status === 'approved' ? 'gold' : 'muted'}>
+                  <ShieldCheck aria-hidden className="mr-1 inline size-3" />
+                  {store.status === 'approved' ? 'Verified Seller' : store.status}
+                </Badge>
+              </div>
+              <p className="text-xs text-[#5C515B]">
+                {[form.city, form.state].filter(Boolean).join(', ') || 'Storefront profile'} &middot; Commission {(store.commissionBps / 100).toFixed(1)}%
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <section className="space-y-4 rounded-2xl border border-admin-line bg-white p-5">
@@ -142,7 +195,14 @@ function StoreProfileForm({ store }: { store: Store }) {
             <Input label="Store name" maxLength={120} value={form.name} onChange={set('name')} />
             <Input label="Company / legal name" maxLength={160} value={form.company} onChange={set('company')} />
             <Input label="Phone" type="tel" maxLength={20} value={form.phone} onChange={set('phone')} />
-            <Input label="Email" value={store.email} readOnly hint="Contact an admin to change your email." />
+            <Input
+              label="Email"
+              value={store.email}
+              disabled
+              tabIndex={-1}
+              className="pointer-events-none cursor-not-allowed bg-[#FAF7F2] text-muted opacity-80"
+              hint="Contact an admin to change your email."
+            />
           </div>
           <Textarea label="About your store" rows={3} maxLength={500} value={form.description} onChange={set('description')} />
         </section>
