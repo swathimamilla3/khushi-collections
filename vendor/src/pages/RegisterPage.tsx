@@ -31,6 +31,7 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof typeof form | 'otp', string>>>({});
 
   const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -50,6 +51,7 @@ export function RegisterPage() {
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => {
     const val = e.target.value;
     setForm((f) => ({ ...f, [key]: val }));
+    setFieldErrors((fe) => (fe[key] || (key === 'phone' && fe.otp) ? { ...fe, [key]: undefined, ...(key === 'phone' ? { otp: undefined } : {}) } : fe));
     if (key === 'phone') {
       setOtpSent(false);
       setOtpCode('');
@@ -61,13 +63,14 @@ export function RegisterPage() {
   const handleSendOtp = async () => {
     const e164 = normalizeIndianPhone(form.phone);
     if (!e164) {
-      setError('Enter a valid 10-digit Indian mobile number.');
+      setFieldErrors((fe) => ({ ...fe, phone: 'Enter a valid 10-digit Indian mobile number.' }));
       return;
     }
     const sender = createVendorCodeSender(signInConfig, e164);
     if (!sender) return;
     setOtpBusy(true);
     setError('');
+    setFieldErrors((fe) => ({ ...fe, phone: undefined, otp: undefined }));
     try {
       const wait = await sender.send();
       senderRef.current = sender;
@@ -88,11 +91,12 @@ export function RegisterPage() {
     }
     const trimmed = otpCode.replace(/\s+/g, '');
     if (trimmed.length < 4) {
-      setError('Enter the OTP sent to your mobile.');
+      setFieldErrors((fe) => ({ ...fe, otp: 'Enter the 6-digit OTP sent to your mobile.' }));
       return;
     }
     setOtpBusy(true);
     setError('');
+    setFieldErrors((fe) => ({ ...fe, otp: undefined }));
     try {
       const evidence = await senderRef.current.evidence(trimmed);
       setVerifiedEvidence(evidence);
@@ -106,19 +110,31 @@ export function RegisterPage() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
-    if (!form.name.trim()) return setError('Enter your store name.');
-    if (!form.email.trim()) return setError('Enter your email address.');
-    if (form.password.length < 8) return setError('Password must be at least 8 characters.');
-    if (!form.line.trim() || !form.city.trim() || !form.state.trim()) {
-      return setError('Enter your full store address (line, city, and state).');
+    const nextErrors: Partial<Record<keyof typeof form | 'otp', string>> = {};
+    if (!form.name.trim()) nextErrors.name = 'Store name is required.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      nextErrors.email = 'Enter a valid email address.';
     }
+    if (!normalizeIndianPhone(form.phone)) {
+      nextErrors.phone = 'Enter a valid 10-digit Indian mobile number.';
+    } else if (otpRequired && !verifiedEvidence) {
+      nextErrors.otp = 'Please verify your mobile number with OTP.';
+    }
+    if (form.password.length < 8) {
+      nextErrors.password = 'Password must have at least 8 characters.';
+    }
+    if (!form.line.trim()) nextErrors.line = 'Address line is required.';
+    if (!form.city.trim()) nextErrors.city = 'City is required.';
+    if (!form.state.trim()) nextErrors.state = 'State is required.';
     if (!/^\d{6}$/.test(form.pin.trim())) {
-      return setError('Enter a valid 6-digit PIN code.');
+      nextErrors.pin = 'Enter a valid 6-digit PIN code.';
     }
-    if (otpRequired && !verifiedEvidence) {
-      setError('Please verify your mobile number with OTP before registering.');
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setError('Please fix the highlighted fields above.');
       return;
     }
+    setFieldErrors({});
     setBusy(true);
     setError('');
     try {
@@ -142,12 +158,12 @@ export function RegisterPage() {
   return (
     <SignedOutPage title="Register your store" subtitle="Create a seller account. An admin reviews and approves new stores before products go live.">
       <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
-        <Input label="Store name" placeholder="e.g. Lakshmi Silks" maxLength={120} value={form.name} onChange={set('name')} />
-        <Input label="Company / legal name" placeholder="As on your GST / invoices" maxLength={160} value={form.company} onChange={set('company')} />
-        <Input label="Email" type="email" autoComplete="username" placeholder="you@example.com" maxLength={254} value={form.email} onChange={set('email')} />
+        <Input label="Store name" placeholder="e.g. Lakshmi Silks" maxLength={120} value={form.name} onChange={set('name')} error={fieldErrors.name} />
+        <Input label="Company / legal name" placeholder="As on your GST / invoices" maxLength={160} value={form.company} onChange={set('company')} error={fieldErrors.company} />
+        <Input label="Email" type="email" autoComplete="username" placeholder="you@example.com" maxLength={254} value={form.email} onChange={set('email')} error={fieldErrors.email} />
 
         <div className="space-y-2">
-          <div className="flex items-end gap-2">
+          <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <Input
                 label="Phone"
@@ -156,23 +172,26 @@ export function RegisterPage() {
                 maxLength={20}
                 value={form.phone}
                 onChange={set('phone')}
+                error={fieldErrors.phone}
               />
             </div>
             {otpRequired && (
-              <Button
-                type="button"
-                variant="secondary"
-                loading={otpBusy && !otpSent}
-                disabled={otpBusy || resendIn > 0}
-                onClick={() => void handleSendOtp()}
-              >
-                {resendIn > 0 ? `Resend (${resendIn}s)` : otpSent ? 'Resend OTP' : 'Send OTP'}
-              </Button>
+              <div className="pt-6">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  loading={otpBusy && !otpSent}
+                  disabled={otpBusy || resendIn > 0}
+                  onClick={() => void handleSendOtp()}
+                >
+                  {resendIn > 0 ? `Resend (${resendIn}s)` : otpSent ? 'Resend OTP' : 'Send OTP'}
+                </Button>
+              </div>
             )}
           </div>
 
           {otpRequired && otpSent && !verifiedEvidence && (
-            <div className="flex items-end gap-2 rounded-xl border border-admin-line bg-admin-page/50 p-3">
+            <div className="flex items-start gap-2 rounded-xl border border-admin-line bg-admin-page/50 p-3">
               <div className="min-w-0 flex-1">
                 <Input
                   label="Enter OTP"
@@ -180,19 +199,31 @@ export function RegisterPage() {
                   placeholder="6-digit OTP"
                   maxLength={12}
                   value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value)}
+                  onChange={(e) => {
+                    setOtpCode(e.target.value);
+                    if (fieldErrors.otp) setFieldErrors((fe) => ({ ...fe, otp: undefined }));
+                  }}
+                  error={fieldErrors.otp}
                 />
               </div>
-              <Button
-                type="button"
-                variant="primary"
-                loading={otpBusy}
-                disabled={otpBusy}
-                onClick={() => void handleVerifyOtp()}
-              >
-                Verify OTP
-              </Button>
+              <div className="pt-6">
+                <Button
+                  type="button"
+                  variant="primary"
+                  loading={otpBusy}
+                  disabled={otpBusy}
+                  onClick={() => void handleVerifyOtp()}
+                >
+                  Verify OTP
+                </Button>
+              </div>
             </div>
+          )}
+
+          {fieldErrors.otp && !otpSent && (
+            <p role="alert" className="text-sm text-danger">
+              {fieldErrors.otp}
+            </p>
           )}
 
           {verifiedEvidence && (
@@ -210,6 +241,7 @@ export function RegisterPage() {
           maxLength={200}
           value={form.password}
           onChange={set('password')}
+          error={fieldErrors.password}
           trailing={
             <button
               type="button"
@@ -222,11 +254,11 @@ export function RegisterPage() {
             </button>
           }
         />
-        <Input label="Address line" placeholder="Shop / building, street" maxLength={200} value={form.line} onChange={set('line')} />
+        <Input label="Address line" placeholder="Shop / building, street" maxLength={200} value={form.line} onChange={set('line')} error={fieldErrors.line} />
         <div className="grid gap-4 sm:grid-cols-3">
-          <Input label="City" placeholder="City" maxLength={80} value={form.city} onChange={set('city')} />
-          <Input label="State" placeholder="State" maxLength={80} value={form.state} onChange={set('state')} />
-          <Input label="PIN" placeholder="6-digit" maxLength={10} value={form.pin} onChange={set('pin')} />
+          <Input label="City" placeholder="City" maxLength={80} value={form.city} onChange={set('city')} error={fieldErrors.city} />
+          <Input label="State" placeholder="State" maxLength={80} value={form.state} onChange={set('state')} error={fieldErrors.state} />
+          <Input label="PIN" placeholder="6-digit" maxLength={10} value={form.pin} onChange={set('pin')} error={fieldErrors.pin} />
         </div>
         <Textarea label="About your store (optional)" placeholder="A short description of what you sell" rows={3} maxLength={500} value={form.description} onChange={set('description')} />
         {error && (

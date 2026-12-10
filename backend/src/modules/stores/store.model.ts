@@ -1,6 +1,6 @@
 import { model, Schema, type Types } from 'mongoose';
 import { z } from 'zod';
-import { adminEmail, adminPassword } from '../admins/admin.js';
+import { adminEmail } from '../admins/admin.js';
 import { multilineText, requiredText, text } from '../../validation/text.js';
 
 export const STORE_STATUSES = ['pending', 'approved', 'suspended'] as const;
@@ -86,7 +86,7 @@ export const storeRegistrationInput = z.object({
   name: requiredText(120),
   company: text(160).default(''),
   email: adminEmail,
-  password: adminPassword,
+  password: z.string().min(8, 'must have at least 8 characters').max(200),
   phone: z.string().trim().regex(/^[0-9+][0-9 -]{7,19}$/, 'must be a valid phone number'),
   address: addressInput,
   description: multilineText(2000).default(''),
