@@ -337,6 +337,7 @@ export async function uploadAdminMedia(file: File): Promise<UploadedMedia> {
 export interface ProductListParams {
   search?: string;
   category?: string;
+  store?: string;
   status?: string;
   flag?: string;
   tag?: string;
@@ -352,6 +353,7 @@ export function fetchAdminProducts(params: ProductListParams, signal?: AbortSign
   const sp = new URLSearchParams();
   if (params.search) sp.set('search', params.search);
   if (params.category) sp.set('category', params.category);
+  if (params.store) sp.set('store', params.store);
   if (params.status) sp.set('status', params.status);
   if (params.flag) sp.set('flag', params.flag);
   if (params.tag) sp.set('tag', params.tag);

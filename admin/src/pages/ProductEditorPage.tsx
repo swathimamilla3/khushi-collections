@@ -11,7 +11,7 @@ import { useToast } from '@shared/ui/toast-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Plus, Trash2, X } from 'lucide-react';
 import { type FormEvent, useId, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   type AdminProductDetail,
   adjustAdminVariantStock,
@@ -203,7 +203,10 @@ function pickOptions(values: readonly string[], current: string, placeholder: st
 
 export function ProductEditorPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const isNew = !id;
+  // When creating a product for a specific store, its id is passed as ?store=<id>.
+  const storeId = isNew ? searchParams.get('store') : null;
 
   const productQuery = useQuery({
     queryKey: ['admin-product', id],
@@ -261,6 +264,7 @@ export function ProductEditorPage() {
     <ProductEditorForm
       key={isNew ? 'new' : `${productQuery.data!.id}-${generation}`}
       isNew={isNew}
+      storeId={storeId}
       initialProduct={isNew ? null : productQuery.data!}
       categories={categoriesQuery.data ?? []}
       attributes={attributesQuery.data ?? []}
@@ -271,14 +275,17 @@ export function ProductEditorPage() {
 
 interface EditorFormProps {
   isNew: boolean;
+  storeId: string | null;
   initialProduct: AdminProductDetail | null;
   categories: Awaited<ReturnType<typeof fetchAdminCategories>>;
   attributes: Awaited<ReturnType<typeof fetchAdminAttributes>>;
   onReload: () => void;
 }
 
-function ProductEditorForm({ isNew, initialProduct, categories, attributes, onReload }: EditorFormProps) {
+function ProductEditorForm({ isNew, storeId, initialProduct, categories, attributes, onReload }: EditorFormProps) {
   const navigate = useNavigate();
+  // Where "Back" and "Cancel" return to: the store's page when creating for a store, else the product list.
+  const backTo = storeId ? `/stores/${storeId}` : '/products';
   const toast = useToast();
   const client = useQueryClient();
   const galleryInputId = useId();
@@ -452,6 +459,7 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
         },
         status: form.status,
         variants: mappedVariants,
+        ...(isNew && storeId ? { store: storeId } : {}),
         ...(!isNew ? { revision } : {}),
       };
 
@@ -672,8 +680,8 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <Link to="/products" className="text-sm font-semibold text-button hover:underline">
-            ← Back to products
+          <Link to={backTo} className="text-sm font-semibold text-button hover:underline">
+            {storeId ? '← Back to store' : '← Back to products'}
           </Link>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold">
@@ -1395,7 +1403,7 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes, onRe
         )}
 
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <Link to="/products" className={buttonClass('secondary')}>
+          <Link to={backTo} className={buttonClass('secondary')}>
             Cancel
           </Link>
           <Button type="submit" loading={saveMutation.isPending}>

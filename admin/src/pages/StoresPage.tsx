@@ -9,13 +9,11 @@ import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
   type AdminStore,
   createAdminStore,
   fetchAdminStores,
-  setStoreCommission,
-  setStoreStatus,
   STORE_STATUS_FILTER,
   type StoreStatus,
 } from '../api/stores';
@@ -34,7 +32,6 @@ const STATUS_LABEL: Record<StoreStatus, string> = {
 
 export function StoresPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const toast = useToast();
   const client = useQueryClient();
 
   const status = searchParams.get('status') ?? '';
@@ -56,26 +53,6 @@ export function StoresPage() {
   const storesQuery = useQuery({
     queryKey: ['admin-stores', listParams],
     queryFn: ({ signal }) => fetchAdminStores(listParams, signal),
-  });
-
-  const statusMutation = useMutation({
-    mutationFn: ({ store, next, note }: { store: AdminStore; next: StoreStatus; note?: string }) =>
-      setStoreStatus(store.id, { status: next, note: note ?? '', revision: store.revision }),
-    onSuccess: (updated) => {
-      void client.invalidateQueries({ queryKey: ['admin-stores'] });
-      toast(`Store ${STATUS_LABEL[updated.status].toLowerCase()}.`, 'success');
-    },
-    onError: (err) => toast(errorText(err), 'error'),
-  });
-
-  const commissionMutation = useMutation({
-    mutationFn: ({ store, commissionBps }: { store: AdminStore; commissionBps: number }) =>
-      setStoreCommission(store.id, { commissionBps, revision: store.revision }),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ['admin-stores'] });
-      toast('Commission updated.', 'success');
-    },
-    onError: (err) => toast(errorText(err), 'error'),
   });
 
   const updateParam = (updates: Record<string, string>) => {
@@ -109,7 +86,7 @@ export function StoresPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Vendor stores</h1>
-          <p className="mt-1 text-sm text-muted">Create, approve, suspend stores, and set each store's commission.</p>
+          <p className="mt-1 text-sm text-muted">Create stores, then open one to manage it and its products.</p>
         </div>
         <Button onClick={() => setShowCreate((s) => !s)}>{showCreate ? 'Close' : 'Create store'}</Button>
       </div>
@@ -135,9 +112,9 @@ export function StoresPage() {
 
       {storesQuery.isPending ? (
         <div aria-busy="true" aria-label="Loading stores" className="space-y-3 rounded-2xl border border-admin-line bg-white p-4">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
         </div>
       ) : storesQuery.isError ? (
         <ErrorState
@@ -150,7 +127,7 @@ export function StoresPage() {
         <div className="rounded-2xl border border-admin-line bg-white p-6">
           <EmptyState
             title={hasFilters ? 'No matching stores' : 'No vendor stores yet'}
-            message={hasFilters ? 'Try clearing or adjusting your filters.' : 'Stores appear here when sellers register.'}
+            message={hasFilters ? 'Try clearing or adjusting your filters.' : 'Create a store, or wait for a seller to register.'}
           />
         </div>
       ) : (
@@ -162,18 +139,56 @@ export function StoresPage() {
             total={storesQuery.data.total}
             unit="stores"
           />
-          <div className="space-y-3">
-            {storesQuery.data.stores.map((store) => (
-              <StoreRow
-                key={store.id}
-                store={store}
-                statusBusy={statusMutation.isPending && statusMutation.variables?.store.id === store.id}
-                commissionBusy={commissionMutation.isPending && commissionMutation.variables?.store.id === store.id}
-                onStatus={(next, note) => statusMutation.mutate({ store, next, note })}
-                onCommission={(commissionBps) => commissionMutation.mutate({ store, commissionBps })}
-              />
-            ))}
+
+          <div className="overflow-x-auto rounded-2xl border border-admin-line bg-white">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="border-b border-admin-line bg-admin-page/60 text-xs uppercase tracking-wider text-muted">
+                <tr>
+                  <th className="px-4 py-3">Store</th>
+                  <th className="px-4 py-3">Contact</th>
+                  <th className="px-4 py-3">Location</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Commission</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-admin-line">
+                {storesQuery.data.stores.map((store) => (
+                  <tr key={store.id} className="hover:bg-admin-page/30">
+                    <td className="px-4 py-3">
+                      <Link to={`/stores/${store.id}`} className="font-semibold text-dark hover:underline">
+                        {store.name}
+                      </Link>
+                      {store.company && <p className="text-xs text-muted">{store.company}</p>}
+                    </td>
+                    <td className="px-4 py-3 text-muted">
+                      <p>{store.email}</p>
+                      <p className="text-xs">{store.phone || 'no phone'}</p>
+                    </td>
+                    <td className="px-4 py-3 text-muted">
+                      {store.address.city || '—'}
+                      {store.address.state ? `, ${store.address.state}` : ''}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge tone={STATUS_TONE[store.status]}>{STATUS_LABEL[store.status]}</Badge>
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">{(store.commissionBps / 100).toFixed(2)}%</td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end">
+                        <Link
+                          to={`/stores/${store.id}`}
+                          className="rounded-full border border-brown px-4 py-1.5 text-xs font-semibold text-button hover:bg-cream"
+                        >
+                          View
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+
           <Pagination
             page={storesQuery.data.page}
             pageCount={Math.max(1, Math.ceil(storesQuery.data.total / storesQuery.data.pageSize))}
@@ -301,86 +316,5 @@ function CreateStorePanel({ onClose, onCreated }: { onClose: () => void; onCreat
         </Button>
       </div>
     </form>
-  );
-}
-
-function StoreRow({
-  store,
-  statusBusy,
-  commissionBusy,
-  onStatus,
-  onCommission,
-}: {
-  store: AdminStore;
-  statusBusy: boolean;
-  commissionBusy: boolean;
-  onStatus: (next: StoreStatus, note?: string) => void;
-  onCommission: (commissionBps: number) => void;
-}) {
-  const [note, setNote] = useState('');
-  const [commissionPct, setCommissionPct] = useState(String(store.commissionBps / 100));
-  const commissionDirty = commissionPct.trim() !== String(store.commissionBps / 100);
-
-  const saveCommission = () => {
-    const pct = Number(commissionPct);
-    if (!Number.isFinite(pct) || pct < 0 || pct > 100) return;
-    onCommission(Math.round(pct * 100));
-  };
-
-  return (
-    <article className="space-y-3 rounded-2xl border border-admin-line bg-white p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-semibold text-dark">{store.name}</h2>
-            <Badge tone={STATUS_TONE[store.status]}>{STATUS_LABEL[store.status]}</Badge>
-          </div>
-          <p className="text-sm text-muted">
-            {store.company || '—'} · {store.email} · {store.phone || 'no phone'}
-          </p>
-          <p className="text-xs text-muted">
-            {store.address.city}
-            {store.address.state ? `, ${store.address.state}` : ''} {store.address.pin}
-          </p>
-          {store.statusNote && <p className="mt-1 text-xs text-muted">Note: {store.statusNote}</p>}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-end gap-3 border-t border-admin-line pt-3">
-        <div className="w-40">
-          <Input
-            label="Commission (%)"
-            type="number"
-            min="0"
-            max="100"
-            step="0.01"
-            value={commissionPct}
-            onChange={(e) => setCommissionPct(e.target.value)}
-          />
-        </div>
-        <Button variant="secondary" disabled={!commissionDirty} loading={commissionBusy} onClick={saveCommission}>
-          Save commission
-        </Button>
-
-        <div className="min-w-0 flex-1 sm:max-w-xs">
-          <Input label="Reason / note (optional)" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Shown to the vendor" />
-        </div>
-        {store.status !== 'approved' && (
-          <Button loading={statusBusy} onClick={() => onStatus('approved', note)}>
-            Approve
-          </Button>
-        )}
-        {store.status === 'approved' && (
-          <Button variant="secondary" loading={statusBusy} onClick={() => onStatus('suspended', note)}>
-            Suspend
-          </Button>
-        )}
-        {store.status === 'suspended' && (
-          <Button variant="secondary" loading={statusBusy} onClick={() => onStatus('pending', note)}>
-            Move to pending
-          </Button>
-        )}
-      </div>
-    </article>
   );
 }

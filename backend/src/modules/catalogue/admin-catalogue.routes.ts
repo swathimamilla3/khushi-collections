@@ -22,7 +22,10 @@ export function adminCatalogueRoutes(storage: StorageAdapter, logger?: Logger): 
     res.json(await listAdminProducts(req.query));
   });
   router.post('/products', async (req, res) => {
-    const created = await createAdminProduct(req.body, storage, noteBy(res));
+    // An admin may create a product on behalf of a store by passing its id.
+    const rawStore = (req.body as { store?: unknown })?.store;
+    const store = typeof rawStore === 'string' && /^[a-f\d]{24}$/i.test(rawStore) ? rawStore : null;
+    const created = await createAdminProduct(req.body, storage, noteBy(res), store);
     res.status(201).json(created);
   });
   router.get('/products/:id', async (req, res) => {
