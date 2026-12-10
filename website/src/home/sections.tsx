@@ -25,7 +25,7 @@ import {
   Truck,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { HomeData, HomeRow, Story } from '../api/home';
 import { toCard } from '../catalogue/card';
@@ -181,6 +181,8 @@ function extractPromoCode(promoText: string): string | null {
 
 export function Categories({ data, ...retry }: { data: Present<'categories'> } & Retry) {
   const [copied, setCopied] = useState(false);
+  const trackRef = useRef<HTMLUListElement>(null);
+  const pausedRef = useRef(false);
   const promoCode = data.promoText ? extractPromoCode(data.promoText) : null;
   const promoHeadline = data.promoText
     ? data.promoText.replace(/\s*[|•·]?\s*code\s*[:-]\s*[A-Z0-9_-]+/i, '').trim()
@@ -197,6 +199,24 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
       // Clipboard may be unavailable in non-HTTPS or test environments.
     }
   };
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el || data.items.length === 0) return;
+    let rafId = 0;
+    let direction = 1;
+    const step = () => {
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      if (window.innerWidth >= 640 && !pausedRef.current && maxScroll > 4) {
+        el.scrollLeft += 0.55 * direction;
+        if (el.scrollLeft >= maxScroll - 1) direction = -1;
+        else if (el.scrollLeft <= 0) direction = 1;
+      }
+      rafId = window.requestAnimationFrame(step);
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [data.items.length]);
 
   return (
     <section className="reveal page-container py-6 md:py-10">
@@ -252,45 +272,49 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
       {data.failed ? (
         <Failed what="Categories" {...retry} />
       ) : (
-        <ul className="flex flex-wrap justify-center gap-4">
+        <ul
+          ref={trackRef}
+          onMouseEnter={() => {
+            pausedRef.current = true;
+          }}
+          onMouseLeave={() => {
+            pausedRef.current = false;
+          }}
+          onFocus={() => {
+            pausedRef.current = true;
+          }}
+          onBlur={() => {
+            pausedRef.current = false;
+          }}
+          className="grid grid-cols-2 gap-3 sm:flex sm:items-start sm:gap-5 sm:overflow-x-auto sm:px-1 sm:py-2 sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden"
+        >
           {data.items.map((category, idx) => {
-            const imgAnim = [
-              'transition-transform duration-500 ease-out group-hover:scale-110',
-              'transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-2',
-              'transition-transform duration-500 ease-out group-hover:scale-110 group-hover:translate-x-1.5',
-              'transition-transform duration-500 ease-out group-hover:scale-110 group-hover:rotate-2',
-            ][idx % 4];
-            const cardAnim = [
-              'hover:-translate-y-1.5 hover:shadow-xl',
-              'hover:-translate-y-1 hover:shadow-xl',
-              'hover:scale-[1.02] hover:shadow-xl',
-              'hover:-translate-y-1.5 hover:shadow-xl',
-            ][idx % 4];
+            const stagger = idx % 2 === 0 ? 'sm:mt-8' : 'sm:mb-8';
             return (
               <li
                 key={category.slug}
-                className="reveal w-[calc(50%-0.5rem)] sm:w-[calc(33.333%-0.7rem)] lg:w-[calc(25%-0.75rem)] xl:w-[calc(20%-0.8rem)]"
+                className={cx(
+                  'reveal sm:w-48 sm:shrink-0 lg:w-52',
+                  stagger,
+                )}
                 style={{ animationDelay: `${idx * 80}ms` }}
               >
                 <Link
                   to={categoryPath(category.slug)}
-                  className={cx(
-                    'group relative block h-full rounded-[1.4rem] bg-gradient-to-br from-[#f4dc8e] via-[#c7952c] to-[#f4dc8e] p-[2.5px] shadow-soft transition-all duration-300',
-                    cardAnim,
-                  )}
+                  className="group relative block rounded-2xl bg-gradient-to-br from-[#f4dc8e] via-[#c7952c] to-[#f4dc8e] p-[2px] shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl sm:rounded-3xl"
                 >
-                  <span className="relative block aspect-4/5 overflow-hidden rounded-[calc(1.4rem-2.5px)] bg-[#140a10]">
+                  <span className="relative block aspect-4/5 overflow-hidden rounded-[calc(1rem-2px)] bg-[#140a10] sm:aspect-[9/14] sm:rounded-[calc(1.5rem-2px)]">
                     <SafeImage
                       src={category.image}
                       alt=""
-                      sizes="(min-width: 80rem) 20vw, (min-width: 64rem) 25vw, 50vw"
-                      className={cx('size-full object-cover object-top', imgAnim)}
+                      sizes="(min-width: 64rem) 208px, (min-width: 40rem) 192px, 160px"
+                      className="size-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-110"
                     />
                     <span
                       aria-hidden
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/90 via-black/55 to-transparent"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/90 via-black/45 to-transparent"
                     />
-                    <span className="absolute inset-x-3 bottom-3 flex flex-col items-start text-left">
+                    <span className="absolute inset-x-3.5 bottom-3.5 flex flex-col items-start text-left">
                       <span className="font-heading text-sm font-bold tracking-wide text-white drop-shadow-sm wrap-anywhere sm:text-base">
                         {category.name}
                       </span>
@@ -300,7 +324,7 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
                         </span>
                       )}
                       {category.badge && (
-                        <span className="mt-2 inline-block max-w-full self-center truncate rounded-full bg-gold px-3 py-1 text-[11px] font-bold tracking-wider text-button uppercase shadow sm:text-xs">
+                        <span className="mt-2 inline-block max-w-full truncate rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-button uppercase shadow sm:text-[11px]">
                           {category.badge}
                         </span>
                       )}

@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react';
 import type { ButtonHTMLAttributes } from 'react';
 import { cx } from '../cx';
 
@@ -21,7 +22,7 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
 }
 
-export function Button({ variant, loading = false, disabled, className, type, onClick, ...rest }: Props) {
+export function Button({ variant, loading = false, disabled, className, type, onClick, children, ...rest }: Props) {
   return (
     <button
       {...rest}
@@ -35,6 +36,9 @@ export function Button({ variant, loading = false, disabled, className, type, on
         else onClick?.(event);
       }}
       className={cx(buttonClass(variant), 'disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60', className)}
-    />
+    >
+      {loading && <Loader2 aria-hidden className="size-4 shrink-0 animate-spin" />}
+      {children}
+    </button>
   );
 }

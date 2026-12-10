@@ -87,6 +87,7 @@ export interface ProductDetail {
   price: number;
   mrp: number;
   taxRate: number;
+  flags: string[];
   tags: string[];
   status: ProductStatus;
   revision: number;
@@ -202,6 +203,7 @@ function parseDetail(data: unknown): ProductDetail {
     price: r.number('price'),
     mrp: r.number('mrp'),
     taxRate: typeof (data as Record<string, unknown>).taxRate === 'number' ? ((data as Record<string, unknown>).taxRate as number) : 0,
+    flags: Array.isArray((data as Record<string, unknown>).flags) ? r.list('flags', asString) : [],
     tags: r.list('tags', asString),
     status: asStatus(r.string('status')),
     revision: r.number('revision'),
@@ -274,10 +276,28 @@ export function updateVendorProductStatus(id: string, status: ProductStatus) {
   });
 }
 
+export interface VendorAttribute {
+  id: string;
+  name: string;
+  values: string[];
+}
+
 export function fetchVendorCategories(signal?: AbortSignal) {
   return apiRequest(
     '/vendor/categories',
     (data) => new Reader(data).list('items', parseCategory),
+    signal ? { signal } : {},
+  );
+}
+
+export function fetchVendorAttributes(signal?: AbortSignal) {
+  return apiRequest(
+    '/vendor/attributes',
+    (data) =>
+      new Reader(data).list('items', (item) => {
+        const r = new Reader(item);
+        return { id: r.string('id'), name: r.string('name'), values: r.list('values', asString) };
+      }),
     signal ? { signal } : {},
   );
 }

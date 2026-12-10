@@ -247,6 +247,7 @@ export function ProductsPage() {
             <table className="w-full border-collapse text-left text-sm">
               <thead className="border-b border-admin-line bg-admin-page/60 text-xs uppercase tracking-wider text-muted">
                 <tr>
+                  <th className="px-4 py-3">S.No</th>
                   <th className="px-4 py-3">Product</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Price</th>
@@ -255,8 +256,11 @@ export function ProductsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-admin-line">
-                {productsQuery.data.items.map((item) => (
+                {productsQuery.data.items.map((item, idx) => (
                   <tr key={item.id} className="hover:bg-admin-page/30">
+                    <td className="px-4 py-3 text-muted tabular-nums">
+                      {(productsQuery.data.page - 1) * productsQuery.data.pageSize + idx + 1}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <SafeImage

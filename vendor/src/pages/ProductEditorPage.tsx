@@ -1,4 +1,10 @@
 import { ApiError, errorText } from '@shared/api/client';
+import {
+  buildOptionList,
+  DEFAULT_COLOURS,
+  DEFAULT_SIZES,
+  hexForColour,
+} from '@shared/catalogue/variant-options';
 import { formatMoney } from '@shared/money';
 import { Badge } from '@shared/ui/Badge';
 import { Button, buttonClass } from '@shared/ui/Button';
@@ -9,11 +15,12 @@ import { SafeImage } from '@shared/ui/SafeImage';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2, X } from 'lucide-react';
 import { type FormEvent, useId, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   createVendorProduct,
+  fetchVendorAttributes,
   fetchVendorCategories,
   fetchVendorProduct,
   paiseToRupeesInput,
@@ -58,9 +65,20 @@ interface ProductFormState {
   price: string;
   taxRate: string;
   status: ProductStatus;
+  flags: string[];
+  tags: string[];
   images: ImageFormItem[];
   variants: VariantFormItem[];
 }
+
+const FLAG_OPTIONS = [
+  { value: 'festive', label: 'Festive' },
+  { value: 'trending', label: 'Trending' },
+  { value: 'bestseller', label: 'Bestseller' },
+  { value: 'new-arrival', label: 'New Arrival' },
+  { value: 'weekend-sale', label: 'Weekend Sale' },
+  { value: 'regular', label: 'Regular' },
+] as const;
 
 function emptyVariant(key: string): VariantFormItem {
   return { key, colourName: '', colourHex: '#8C6246', size: '', mrp: '', price: '', loadedStock: 0, stockDelta: '0', initialStock: '5' };
@@ -80,6 +98,8 @@ function emptyProductForm(): ProductFormState {
     price: '',
     taxRate: '5',
     status: 'active',
+    flags: [],
+    tags: [],
     images: [],
     variants: [emptyVariant('new-0')],
   };
@@ -99,6 +119,8 @@ function formFromProduct(p: ProductDetail): ProductFormState {
     price: paiseToRupeesInput(p.price),
     taxRate: String(p.taxRate ?? 0),
     status: p.status,
+    flags: p.flags ?? [],
+    tags: p.tags ?? [],
     images: p.images.map((img) => ({ url: img.url, alt: img.alt, ...(img.publicId ? { publicId: img.publicId } : {}) })),
     variants: p.variants.map((v) => ({
       key: v.id,
@@ -133,12 +155,6 @@ const FABRIC_OPTIONS = [
 const ZARI_OPTIONS = ['No zari', 'Gold zari', 'Silver zari', 'Copper zari', 'Half-fine zari', 'Pure zari', 'Tissue zari'] as const;
 const SAREE_LENGTH_OPTIONS = ['5.5 Meters', '6.2 Meters (with blouse)', '6.5 Meters', '9 Meters'] as const;
 const BLOUSE_LENGTH_OPTIONS = ['No blouse', '0.8 Meter', '1 Meter'] as const;
-const TAX_OPTIONS = [
-  { value: '0', label: '0% (Exempt / Store default)' },
-  { value: '5', label: '5% GST' },
-  { value: '12', label: '12% GST' },
-  { value: '18', label: '18% GST' },
-] as const;
 
 function pickOptions(values: readonly string[], current: string, placeholder: string) {
   const list = current.trim() && !values.includes(current) ? [current, ...values] : values;
@@ -159,6 +175,11 @@ export function ProductEditorPage() {
   const categoriesQuery = useQuery({
     queryKey: ['vendor-categories'],
     queryFn: ({ signal }) => fetchVendorCategories(signal),
+  });
+
+  const attributesQuery = useQuery({
+    queryKey: ['vendor-attributes'],
+    queryFn: ({ signal }) => fetchVendorAttributes(signal),
   });
 
   if (!isNew && productQuery.isPending) {
@@ -200,6 +221,7 @@ export function ProductEditorPage() {
       isNew={isNew}
       initialProduct={isNew ? null : productQuery.data!}
       categories={categoriesQuery.data ?? []}
+      attributes={attributesQuery.data ?? []}
     />
   );
 }
@@ -208,9 +230,10 @@ interface EditorFormProps {
   isNew: boolean;
   initialProduct: ProductDetail | null;
   categories: Awaited<ReturnType<typeof fetchVendorCategories>>;
+  attributes: Awaited<ReturnType<typeof fetchVendorAttributes>>;
 }
 
-function ProductEditorForm({ isNew, initialProduct, categories }: EditorFormProps) {
+function ProductEditorForm({ isNew, initialProduct, categories, attributes }: EditorFormProps) {
   const navigate = useNavigate();
   const base = useVendorBase();
   const toast = useToast();
@@ -227,6 +250,16 @@ function ProductEditorForm({ isNew, initialProduct, categories }: EditorFormProp
   const [saveError, setSaveError] = useState('');
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [galleryError, setGalleryError] = useState('');
+  const [tagDraft, setTagDraft] = useState('');
+
+  const colourAttrValues = useMemo(
+    () => attributes.filter((a) => /colou?r/i.test(a.name)).flatMap((a) => a.values),
+    [attributes],
+  );
+  const sizeAttrValues = useMemo(
+    () => attributes.filter((a) => /size/i.test(a.name)).flatMap((a) => a.values),
+    [attributes],
+  );
 
   const listingPrice = useMemo(() => {
     const priced = form.variants.flatMap((v) => {
@@ -303,6 +336,8 @@ function ProductEditorForm({ isNew, initialProduct, categories }: EditorFormProp
           description: form.description.replace(/\s+/g, ' ').trim().slice(0, 320),
         },
         status: form.status,
+        flags: form.flags,
+        tags: form.tags,
         variants: mappedVariants,
         ...(!isNew ? { revision } : {}),
       };
@@ -405,12 +440,6 @@ function ProductEditorForm({ isNew, initialProduct, categories }: EditorFormProp
               value={form.category}
               onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
               options={categoryOptions}
-            />
-            <Select
-              label="Tax (GST)"
-              value={form.taxRate}
-              onChange={(e) => setForm((f) => ({ ...f, taxRate: e.target.value }))}
-              options={TAX_OPTIONS}
             />
           </div>
           <Textarea
@@ -543,8 +572,24 @@ function ProductEditorForm({ isNew, initialProduct, categories }: EditorFormProp
                     </button>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <Input label="Colour" placeholder="e.g. Red" value={v.colourName} onChange={(e) => updateVariant(idx, { colourName: e.target.value })} />
-                    <Input label="Size" placeholder="e.g. Free Size" value={v.size} onChange={(e) => updateVariant(idx, { size: e.target.value })} />
+                    <Select
+                      label="Colour"
+                      value={v.colourName}
+                      options={buildOptionList(DEFAULT_COLOURS, colourAttrValues, v.colourName, 'Select colour')}
+                      onChange={(e) => {
+                        const colourName = e.target.value;
+                        updateVariant(idx, {
+                          colourName,
+                          colourHex: colourName ? hexForColour(colourName, v.colourHex) : v.colourHex,
+                        });
+                      }}
+                    />
+                    <Select
+                      label="Size"
+                      value={v.size}
+                      options={buildOptionList(DEFAULT_SIZES, sizeAttrValues, v.size, 'Select size')}
+                      onChange={(e) => updateVariant(idx, { size: e.target.value })}
+                    />
                     <Input label="MRP (₹)" type="number" min="1" step="0.01" placeholder="Blank = same as above" value={v.mrp} onChange={(e) => updateVariant(idx, { mrp: e.target.value })} />
                     <Input label="Selling price (₹)" type="number" min="1" step="0.01" placeholder="Blank = same as above" value={v.price} onChange={(e) => updateVariant(idx, { price: e.target.value })} />
                     {v.id ? (
@@ -562,6 +607,83 @@ function ProductEditorForm({ isNew, initialProduct, categories }: EditorFormProp
                 </div>
               );
             })}
+          </div>
+        </section>
+
+        <section className="space-y-4 rounded-2xl border border-admin-line bg-white p-5">
+          <h2 className="font-heading text-lg font-semibold">Flags &amp; tags</h2>
+          <div className="flex flex-wrap gap-4">
+            {FLAG_OPTIONS.map((opt) => (
+              <Checkbox
+                key={opt.value}
+                label={opt.label}
+                checked={form.flags.includes(opt.value)}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    flags: e.target.checked
+                      ? [...f.flags, opt.value]
+                      : f.flags.filter((x) => x !== opt.value),
+                  }))
+                }
+              />
+            ))}
+          </div>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-0 flex-1 sm:max-w-xs">
+                <Input
+                  label="Tags"
+                  placeholder="Add a tag"
+                  maxLength={40}
+                  value={tagDraft}
+                  onChange={(e) => setTagDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const t = tagDraft.trim();
+                      if (t && !form.tags.includes(t)) {
+                        setForm((f) => ({ ...f, tags: [...f.tags, t] }));
+                      }
+                      setTagDraft('');
+                    }
+                  }}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  const t = tagDraft.trim();
+                  if (t && !form.tags.includes(t)) {
+                    setForm((f) => ({ ...f, tags: [...f.tags, t] }));
+                  }
+                  setTagDraft('');
+                }}
+              >
+                Add tag
+              </Button>
+            </div>
+            {form.tags.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {form.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-1 rounded-full border border-admin-line bg-cream px-3 py-1 text-xs font-medium text-dark"
+                  >
+                    {tag}
+                    <button
+                      type="button"
+                      aria-label={`Remove tag ${tag}`}
+                      onClick={() => setForm((f) => ({ ...f, tags: f.tags.filter((x) => x !== tag) }))}
+                      className="text-muted hover:text-danger"
+                    >
+                      <X aria-hidden className="size-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 

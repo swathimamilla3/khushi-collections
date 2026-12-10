@@ -1,4 +1,10 @@
 import { ApiError, errorText } from '@shared/api/client';
+import {
+  buildOptionList,
+  DEFAULT_COLOURS,
+  DEFAULT_SIZES,
+  hexForColour,
+} from '@shared/catalogue/variant-options';
 import { formatMoney } from '@shared/money';
 import { Badge } from '@shared/ui/Badge';
 import { Button, buttonClass } from '@shared/ui/Button';
@@ -1241,18 +1247,21 @@ function ProductEditorForm({ isNew, storeId, initialProduct, categories, attribu
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <Input
+                    <Select
                       label={`Variant ${idx + 1} colour`}
-                      placeholder="e.g. Red"
                       value={v.colourName}
-                      onChange={(e) =>
+                      options={buildOptionList(DEFAULT_COLOURS, colourAttrValues, v.colourName, 'Select colour')}
+                      onChange={(e) => {
+                        const colourName = e.target.value;
                         setForm((f) => ({
                           ...f,
                           variants: f.variants.map((item, i) =>
-                            i === idx ? { ...item, colourName: e.target.value } : item,
+                            i === idx
+                              ? { ...item, colourName, colourHex: colourName ? hexForColour(colourName, item.colourHex) : item.colourHex }
+                              : item,
                           ),
-                        }))
-                      }
+                        }));
+                      }}
                     />
                     <Input
                       label={`Variant ${idx + 1} colour hex`}
@@ -1266,10 +1275,10 @@ function ProductEditorForm({ isNew, storeId, initialProduct, categories, attribu
                         }))
                       }
                     />
-                    <Input
+                    <Select
                       label={`Variant ${idx + 1} size`}
-                      placeholder="e.g. Free Size"
                       value={v.size}
+                      options={buildOptionList(DEFAULT_SIZES, sizeAttrValues, v.size, 'Select size')}
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,

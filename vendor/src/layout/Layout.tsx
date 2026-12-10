@@ -1,6 +1,6 @@
 import { cx } from '@shared/cx';
 import { PageLoading } from '@shared/ui/PageLoading';
-import { useQuery } from '@tanstack/react-query';
+import { useIsFetching, useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
   BarChart3,
@@ -56,6 +56,7 @@ function pageTitleFor(pathname: string, slug: string): string {
 
 export function Layout({ store, signOut }: { store: Store; signOut: () => Promise<void> }) {
   const { pathname } = useLocation();
+  const isFetching = useIsFetching() > 0;
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -430,9 +431,17 @@ export function Layout({ store, signOut }: { store: Store; signOut: () => Promis
           </div>
         </header>
 
+        {isFetching && (
+          <div aria-hidden className="h-0.5 w-full overflow-hidden bg-[#E8DFD3]/60">
+            <div className="h-full w-1/2 animate-pulse bg-gradient-to-r from-[#58152F] via-[#D6B44A] to-[#58152F]" />
+          </div>
+        )}
+
         <main id="main" className="flex-1 p-4 sm:p-6 lg:p-8">
           <Suspense fallback={<PageLoading />}>
-            <Outlet />
+            <div key={pathname} className="animate-[fadeIn_180ms_ease-out]">
+              <Outlet />
+            </div>
           </Suspense>
         </main>
       </div>

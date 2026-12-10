@@ -267,7 +267,7 @@ export function RegisterPage() {
           </p>
         )}
         <Button type="submit" loading={busy} className="w-full justify-center">
-          Register store
+          {busy ? 'Registering store…' : 'Register store'}
         </Button>
         <p className="text-center text-sm text-muted">
           Already registered?{' '}

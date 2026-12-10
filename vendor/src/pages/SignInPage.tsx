@@ -73,7 +73,7 @@ export function SignInPage() {
           </p>
         )}
         <Button type="submit" loading={busy} className="w-full justify-center">
-          Sign in
+          {busy ? 'Signing in…' : 'Sign in'}
         </Button>
         <p className="text-center text-sm text-muted">
           New seller?{' '}
