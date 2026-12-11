@@ -16,6 +16,8 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import {
   type AdminProductListItem,
   type ProductStatus,
+  archiveAdminProduct,
+  deleteAdminProduct,
   fetchAdminProducts,
   setAdminProductStatus,
   uploadAdminMedia,
@@ -116,6 +118,93 @@ function ProductStatusCell({ item, storeId }: { item: AdminProductListItem; stor
       >
         <Pencil aria-hidden className="size-3.5" />
       </button>
+    </div>
+  );
+}
+
+function ProductActions({ item, storeId }: { item: AdminProductListItem; storeId: string }) {
+  const client = useQueryClient();
+  const toast = useToast();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  const invalidate = () => {
+    void client.invalidateQueries({ queryKey: ['admin-products'] });
+    void client.invalidateQueries({ queryKey: ['admin-store-stats', storeId] });
+  };
+
+  const archiveMutation = useMutation({
+    mutationFn: () => archiveAdminProduct(item.id, item.revision),
+    onSuccess: () => {
+      invalidate();
+      toast('Product archived.', 'success');
+    },
+    onError: (err) => toast(errorText(err), 'error'),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteAdminProduct(item.id),
+    onSuccess: (res) => {
+      invalidate();
+      toast(
+        res.action === 'deleted'
+          ? 'Product deleted.'
+          : 'Product has orders, so it was archived instead of deleted.',
+        'success',
+      );
+      setConfirmingDelete(false);
+    },
+    onError: (err) => toast(errorText(err), 'error'),
+  });
+
+  const busy = archiveMutation.isPending || deleteMutation.isPending;
+
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-1.5">
+      <Link
+        to={`/products/${item.id}`}
+        className="rounded-full border border-brown px-3 py-1.5 text-xs font-semibold text-button hover:bg-cream"
+      >
+        Edit
+      </Link>
+      {item.status !== 'archived' && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => archiveMutation.mutate()}
+          className="rounded-full border border-admin-line px-3 py-1.5 text-xs font-semibold text-dark hover:bg-cream disabled:opacity-60"
+        >
+          {archiveMutation.isPending ? 'Archiving…' : 'Archive'}
+        </button>
+      )}
+      {confirmingDelete ? (
+        <span className="inline-flex items-center gap-1">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => deleteMutation.mutate()}
+            className="rounded-full bg-danger px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-60"
+          >
+            {deleteMutation.isPending ? 'Deleting…' : 'Confirm delete'}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setConfirmingDelete(false)}
+            className="rounded-full border border-admin-line px-2.5 py-1.5 text-xs text-muted hover:bg-cream disabled:opacity-60"
+          >
+            Cancel
+          </button>
+        </span>
+      ) : (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setConfirmingDelete(true)}
+          className="rounded-full border border-danger/50 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger/10 disabled:opacity-60"
+        >
+          Delete
+        </button>
+      )}
     </div>
   );
 }
@@ -332,7 +421,7 @@ function StoreDetail({ store }: { store: AdminStore }) {
     if (targetPage <= 1) next.delete('page');
     else next.set('page', String(targetPage));
     const qs = next.toString();
-    return qs ? `/stores/${store.id}?${qs}` : `/stores/${store.id}`;
+    return qs ? `/stores/${store.slug}?${qs}` : `/stores/${store.slug}`;
   };
 
   const hasFilters = Boolean(search || status);
@@ -630,14 +719,7 @@ function StoreDetail({ store }: { store: AdminStore }) {
                         <span>{item.totalStock}</span> <span className="text-xs text-muted">({item.variantCount})</span>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex justify-end">
-                          <Link
-                            to={`/products/${item.id}`}
-                            className="rounded-full border border-brown px-4 py-1.5 text-xs font-semibold text-button hover:bg-cream"
-                          >
-                            Edit
-                          </Link>
-                        </div>
+                        <ProductActions item={item} storeId={store.id} />
                       </td>
                     </tr>
                   ))}

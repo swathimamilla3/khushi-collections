@@ -242,6 +242,23 @@ img {
   animation: glow-pulse 3.6s ease-in-out infinite;
 }
 
+/* Draws the eye to the floating bag with a gentle zoom that pulses, then rests. */
+@keyframes cart-zoom {
+  0%,
+  55%,
+  100% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.14);
+  }
+}
+@utility cart-zoom {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: cart-zoom 2.6s ease-in-out infinite;
+  }
+}
+
 @keyframes banner-sheen {
   0% {
     background-position: 150% 0;

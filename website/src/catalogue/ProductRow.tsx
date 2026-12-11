@@ -5,17 +5,50 @@ import { ProductCard } from '@shared/ui/ProductCard';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight } from 'lucide-react';
+import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { productRowQuery } from '../api/products';
 import { LeafFlourish, railSubtitle } from '../home/sections';
 import { toCard } from './card';
 import { filtersPath, NO_FILTERS } from './filters';
 
+/**
+ * A stable, seeded shuffle: the same seed always yields the same order (so a rail
+ * does not reshuffle on every render), while different seeds give different orders.
+ */
+function seededShuffle<T>(list: readonly T[], seed: string): T[] {
+  let h = 1779033703 ^ seed.length;
+  for (let i = 0; i < seed.length; i++) {
+    h = Math.imul(h ^ seed.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  let a = (h ^= h >>> 16) >>> 0;
+  const rand = () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = arr[i]!;
+    arr[i] = arr[j]!;
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
 /** A row of products with one flag. Disappears when there is nothing to show. */
 export function ProductRow({ title, flag, excludeId }: { title: string; flag: string; excludeId?: string }) {
   const { data, isError, refetch } = useQuery(productRowQuery(flag));
   const currency = usePublicConfig().data?.currency;
-  const items = data?.items.filter((p) => p.id !== excludeId).slice(0, 8);
+  // Shuffle per flag so rails that share products still look distinct.
+  const items = useMemo(() => {
+    if (!data) return undefined;
+    const pool = data.items.filter((p) => p.id !== excludeId);
+    return seededShuffle(pool, flag).slice(0, 8);
+  }, [data, excludeId, flag]);
   if (items?.length === 0) return null;
   const subtitle = railSubtitle(flag);
   return (

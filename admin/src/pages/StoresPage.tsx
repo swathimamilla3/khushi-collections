@@ -143,59 +143,59 @@ export function StoresPage() {
           />
 
           <div className="overflow-x-auto rounded-2xl border border-admin-line bg-white">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-admin-line bg-admin-page/60 text-xs uppercase tracking-wider text-muted">
+            <table className="w-full border-collapse text-left text-[13px]">
+              <thead className="border-b border-admin-line bg-admin-page/60 text-[11px] uppercase tracking-wide text-muted">
                 <tr>
-                  <th className="px-4 py-3 text-right">#</th>
-                  <th className="px-4 py-3">Store</th>
-                  <th className="px-4 py-3">Contact</th>
-                  <th className="px-4 py-3">Location</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Products</th>
-                  <th className="px-4 py-3 text-right">Commission</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-2 py-2.5 text-right">#</th>
+                  <th className="px-2.5 py-2.5">Store</th>
+                  <th className="px-2.5 py-2.5">Contact</th>
+                  <th className="px-2.5 py-2.5">Location</th>
+                  <th className="px-2.5 py-2.5">Status</th>
+                  <th className="px-2 py-2.5 text-right">Products</th>
+                  <th className="px-2 py-2.5 text-right">Commission</th>
+                  <th className="px-2.5 py-2.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-admin-line">
                 {storesQuery.data.stores.map((store, i) => (
                   <tr key={store.id} className="hover:bg-admin-page/30">
-                    <td className="px-4 py-3 text-right text-muted tabular-nums">
+                    <td className="px-2 py-2.5 text-right text-muted tabular-nums">
                       {(storesQuery.data.page - 1) * storesQuery.data.pageSize + i + 1}
                     </td>
-                    <td className="px-4 py-3">
-                      <Link to={`/stores/${store.id}`} className="flex items-center gap-3 font-semibold text-dark hover:underline">
+                    <td className="px-2.5 py-2.5">
+                      <Link to={`/stores/${store.slug}`} className="flex items-center gap-2.5 font-semibold text-dark hover:underline">
                         {store.logoUrl ? (
                           <img
                             src={store.logoUrl}
                             alt={`${store.name} logo`}
-                            className="size-9 shrink-0 rounded-lg border border-admin-line object-cover"
+                            className="size-8 shrink-0 rounded-lg border border-admin-line object-cover"
                           />
                         ) : (
-                          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-admin-line bg-[#58152F] text-xs font-bold text-[#D6B44A]">
+                          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-admin-line bg-[#58152F] text-[11px] font-bold text-[#D6B44A]">
                             {store.name.slice(0, 2).toUpperCase()}
                           </span>
                         )}
-                        <span>{store.name}</span>
+                        <span className="min-w-0 break-words">{store.name}</span>
                       </Link>
                     </td>
-                    <td className="px-4 py-3 text-muted">
-                      <p className="text-xs">{store.email}</p>
+                    <td className="px-2.5 py-2.5 text-muted">
+                      <p className="text-xs break-all">{store.email}</p>
                       <p className="text-[11px]">{store.phone || 'no phone'}</p>
                     </td>
-                    <td className="px-4 py-3 text-muted">
+                    <td className="px-2.5 py-2.5 text-muted">
                       {store.address.city || '—'}
                       {store.address.state ? `, ${store.address.state}` : ''}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-2.5 py-2.5">
                       <StoreStatusCell store={store} />
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums">{store.productCount}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{(store.commissionBps / 100).toFixed(2)}%</td>
-                    <td className="px-4 py-3">
+                    <td className="px-2 py-2.5 text-right font-semibold tabular-nums">{store.productCount}</td>
+                    <td className="px-2 py-2.5 text-right tabular-nums">{(store.commissionBps / 100).toFixed(2)}%</td>
+                    <td className="px-2.5 py-2.5">
                       <div className="flex justify-end">
                         <Link
-                          to={`/stores/${store.id}`}
-                          className="rounded-full border border-brown px-4 py-1.5 text-xs font-semibold text-button hover:bg-cream"
+                          to={`/stores/${store.slug}`}
+                          className="rounded-full border border-brown px-3 py-1.5 text-xs font-semibold text-button hover:bg-cream"
                         >
                           View
                         </Link>

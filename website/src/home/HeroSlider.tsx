@@ -1,7 +1,6 @@
 import { cx } from '@shared/cx';
-import { IconButton } from '@shared/ui/IconButton';
 import { SafeImage } from '@shared/ui/SafeImage';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Slide } from '../api/home';
 import { SmartLink } from './SmartLink';
@@ -25,7 +24,6 @@ function subscribeVisibility(changed: () => void) {
 }
 
 const SLIDE_ANIMS = ['fade-over', 'hero-anim-glide', 'hero-anim-rise', 'hero-anim-zoom'] as const;
-const control = 'border-0 bg-button/70 text-white backdrop-blur-md hover:bg-button';
 
 export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
   // A slide is asked for (wanted), then shown once its picture is there. The one before stays underneath.
@@ -229,19 +227,6 @@ export function HeroSlider({ slides }: { slides: readonly Slide[] }) {
                 )}
               />
             ))}
-          </div>
-          {/* Side arrows on large screens. */}
-          <div className="pointer-events-none absolute inset-x-3 top-1/2 z-2 hidden -translate-y-1/2 items-center justify-between lg:flex lg:px-4">
-            <IconButton
-              label="Previous slide"
-              className={cx(control, 'pointer-events-auto')}
-              onClick={() => show(target - 1)}
-            >
-              <ChevronLeft aria-hidden className="size-5" />
-            </IconButton>
-            <IconButton label="Next slide" className={cx(control, 'pointer-events-auto')} onClick={() => show(target + 1)}>
-              <ChevronRight aria-hidden className="size-5" />
-            </IconButton>
           </div>
         </>
       )}

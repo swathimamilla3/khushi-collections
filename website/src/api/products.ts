@@ -161,7 +161,8 @@ export const productListQuery = (query: string) =>
   });
 
 export const productRowQuery = (flag: string) => {
-  const query = new URLSearchParams({ flag, pageSize: '9' }).toString();
+  // Pull a wider pool than we show so each rail can shuffle to a distinct order.
+  const query = new URLSearchParams({ flag, pageSize: '24' }).toString();
   return queryOptions({
     queryKey: ['products', query],
     queryFn: ({ signal }) => fetchPage(query, signal),

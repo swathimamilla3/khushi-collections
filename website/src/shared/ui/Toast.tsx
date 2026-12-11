@@ -4,7 +4,7 @@ import { cx } from '../cx';
 import { IconButton } from './IconButton';
 import { type ShowToast, ToastContext, type ToastTone } from './toast-context';
 
-const VISIBLE_MS = 6_000;
+const VISIBLE_MS = 2_500;
 
 interface ToastItem {
   id: number;

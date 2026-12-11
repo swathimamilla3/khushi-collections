@@ -1,6 +1,6 @@
 import { cx } from '@shared/cx';
 import { useQueryClient } from '@tanstack/react-query';
-import { Heart, ShoppingBag, Star } from 'lucide-react';
+import { Check, Heart, ShoppingBag, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { productQuery } from '../../api/products';
@@ -36,6 +36,7 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
   const cardRef = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined');
   const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState(false);
   const queryClient = useQueryClient();
   const cartActions = useCartActions();
   const { ids, toggle, busy: wishBusy } = useWishlist();
@@ -60,6 +61,7 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
       if (problem) {
         toast(problem, 'error');
       } else {
+        setAdded(true);
         toast(`Added ${detail.name} to your bag.`);
       }
     } catch {
@@ -118,9 +120,9 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
           {product.badges?.map((badge) => <Badge key={badge}>{badge}</Badge>)}
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-1 p-3 sm:p-5">
+      <div className="flex flex-1 flex-col gap-0.5 p-2.5 sm:p-3">
         {product.fabric && <p className="eyebrow text-brown">{product.fabric}</p>}
-        <h3 className="font-medium wrap-anywhere">
+        <h3 className="text-sm leading-snug font-medium wrap-anywhere">
           <Link to={product.href} className="after:absolute after:inset-0 after:rounded-card">
             {product.name}
           </Link>
@@ -135,31 +137,34 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
             </span>
           </p>
         )}
-        <div className="mt-auto space-y-2.5 pt-2">
+        <div className="mt-auto space-y-1.5 pt-1">
           <Price price={product.price} mrp={product.mrp} currency={product.currency} />
           <div className="relative z-10 flex items-center gap-1.5 sm:gap-2">
-            {product.slug && (
-              <button
-                type="button"
-                disabled={!product.inStock || adding}
-                onClick={() => void quickAdd()}
-                className={cx(
-                  'inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border px-2 py-2.5 text-xs font-semibold whitespace-nowrap transition sm:px-3',
-                  product.inStock
-                    ? 'border-button bg-button text-white hover:brightness-110 disabled:opacity-60'
-                    : 'cursor-not-allowed border-line bg-cream text-muted',
-                )}
-              >
-                <ShoppingBag aria-hidden className="size-3.5" />
-                {adding ? 'Adding…' : product.inStock ? 'Add to Bag' : 'Sold out'}
-              </button>
-            )}
-            <Link
-              to={product.href}
-              className="hidden shrink-0 items-center justify-center rounded-full border border-line px-2.5 py-2 text-[11px] font-semibold whitespace-nowrap text-brown hover:border-brown sm:inline-flex sm:px-3 sm:text-xs"
-            >
-              Details
-            </Link>
+            {product.slug &&
+              (added ? (
+                <Link
+                  to="/cart"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-button bg-transparent px-2 py-2 text-xs font-semibold whitespace-nowrap text-button transition hover:bg-button/5 sm:px-3"
+                >
+                  <Check aria-hidden className="size-3.5" />
+                  View Cart
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!product.inStock || adding}
+                  onClick={() => void quickAdd()}
+                  className={cx(
+                    'inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border px-2 py-2 text-xs font-semibold whitespace-nowrap transition sm:px-3',
+                    product.inStock
+                      ? 'border-button bg-button text-white hover:brightness-110 disabled:opacity-60'
+                      : 'cursor-not-allowed border-line bg-cream text-muted',
+                  )}
+                >
+                  <ShoppingBag aria-hidden className="size-3.5" />
+                  {adding ? 'Adding…' : product.inStock ? 'Add to Bag' : 'Sold out'}
+                </button>
+              ))}
           </div>
         </div>
       </div>

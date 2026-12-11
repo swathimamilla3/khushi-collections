@@ -11,6 +11,7 @@ import { categoryPath, claimCategory } from './category.service.js';
 import { assetUrl, money, multilineText, objectId, requiredText, sku, slug, slugFrom, text } from './fields.js';
 import { isProductInOrder } from './order-usage.js';
 import { ADD_ONS, FLAGS, type Product, ProductModel, SkuModel, STATUSES, type Variant, VariantModel } from './product.model.js';
+import { StoreModel } from '../stores/store.model.js';
 
 const optionalPublicId = text(200)
   .optional()
@@ -269,6 +270,7 @@ export async function listAdminProducts(query: unknown = {}) {
             slug: 1,
             sku: 1,
             category: 1,
+            store: 1,
             price: 1,
             mrp: 1,
             status: 1,
@@ -292,6 +294,7 @@ export async function listAdminProducts(query: unknown = {}) {
     slug: string;
     sku: string;
     category: Types.ObjectId | null;
+    store: Types.ObjectId | null;
     price: number;
     mrp: number;
     status: (typeof STATUSES)[number];
@@ -320,6 +323,10 @@ export async function listAdminProducts(query: unknown = {}) {
     categoryIds.length > 0 ? await CategoryModel.find({ _id: { $in: categoryIds } }, 'name').lean() : [];
   const categoryMap = new Map(categories.map((c) => [c._id.toHexString(), c.name]));
 
+  const storeIds = [...new Set(rawItems.map((p) => p.store).filter((id): id is Types.ObjectId => id !== null))];
+  const stores = storeIds.length > 0 ? await StoreModel.find({ _id: { $in: storeIds } }, 'name slug').lean() : [];
+  const storeMap = new Map(stores.map((s) => [s._id.toHexString(), { name: s.name, slug: s.slug }]));
+
   return {
     items: rawItems.map((p) => ({
       id: p._id.toHexString(),
@@ -328,6 +335,9 @@ export async function listAdminProducts(query: unknown = {}) {
       sku: p.sku,
       category: p.category?.toHexString() ?? null,
       categoryName: p.category ? (categoryMap.get(p.category.toHexString()) ?? null) : null,
+      store: p.store?.toHexString() ?? null,
+      storeName: p.store ? (storeMap.get(p.store.toHexString())?.name ?? null) : null,
+      storeSlug: p.store ? (storeMap.get(p.store.toHexString())?.slug ?? null) : null,
       price: p.price,
       mrp: p.mrp,
       status: p.status,

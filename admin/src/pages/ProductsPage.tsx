@@ -377,6 +377,16 @@ export function ProductsPage() {
                     <p className="text-xs text-muted">
                       SKU: {item.sku} {item.categoryName ? `· ${item.categoryName}` : ''}
                     </p>
+                    <p className="text-xs text-muted">
+                      Store:{' '}
+                      {item.storeName ? (
+                        <Link to={`/stores/${item.storeSlug ?? item.store}`} className="font-semibold text-button hover:underline">
+                          {item.storeName}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold">Khushi Collections</span>
+                      )}
+                    </p>
                     <p className="text-sm font-semibold">
                       {formatMoney(item.price)} · Stock: {item.totalStock} ({item.variantCount}{' '}
                       {item.variantCount === 1 ? 'variant' : 'variants'})
@@ -447,6 +457,19 @@ export function ProductsPage() {
                             {item.name}
                           </Link>
                           <p className="text-xs text-muted">SKU: {item.sku}</p>
+                          <p className="text-xs text-muted">
+                            Store:{' '}
+                            {item.storeName ? (
+                              <Link
+                                to={`/stores/${item.storeSlug ?? item.store}`}
+                                className="font-semibold text-button hover:underline"
+                              >
+                                {item.storeName}
+                              </Link>
+                            ) : (
+                              <span className="font-semibold">Khushi Collections</span>
+                            )}
+                          </p>
                         </div>
                       </div>
                     </td>

@@ -51,7 +51,7 @@ export function PriorityNav({ items }: { items: readonly NavItem[] }) {
           </span>
         </div>
       </div>
-      <ul className="flex" style={{ gap: GAP }}>
+      <ul className="flex justify-center" style={{ gap: GAP }}>
         {items.slice(0, count).map((item) => (
           <li key={item.href}>
             <Link to={item.href} className={item.accent ? accentClass : linkClass}>

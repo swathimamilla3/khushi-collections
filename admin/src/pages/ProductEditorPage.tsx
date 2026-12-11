@@ -484,6 +484,9 @@ function ProductEditorForm({ isNew, storeId, initialProduct, categories, attribu
       toast(isNew ? 'Product created.' : 'Product saved.', 'success');
       if (isNew) {
         void navigate(`/products/${saved.id}`, { replace: true });
+      } else {
+        // After saving an existing product, return to where Cancel would go (the product list / store).
+        void navigate(backTo);
       }
     },
     onError: (err) => {

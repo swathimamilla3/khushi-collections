@@ -72,6 +72,9 @@ export interface AdminProductListItem {
   sku: string;
   category: string | null;
   categoryName: string | null;
+  store: string | null;
+  storeName: string | null;
+  storeSlug: string | null;
   price: number;
   mrp: number;
   status: ProductStatus;
@@ -221,6 +224,9 @@ function parseProductListItem(data: unknown): AdminProductListItem {
     sku: r.string('sku'),
     category: r.nullable('category', asString),
     categoryName: r.nullable('categoryName', asString),
+    store: r.nullable('store', asString),
+    storeName: r.nullable('storeName', asString),
+    storeSlug: r.nullable('storeSlug', asString),
     price: r.number('price'),
     mrp: r.number('mrp'),
     status: asStatus(r.string('status')),

@@ -5,6 +5,7 @@ import type { RouteObject } from 'react-router';
 import { Layout } from './layout/Layout';
 import { AccountLayout } from './account/AccountLayout';
 import { HomePage } from './pages/HomePage';
+import { ChristmasHomePage } from './pages/ChristmasHomePage';
 import { ProductPage } from './pages/ProductPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -43,6 +44,7 @@ export const routes: RouteObject[] = [
         errorElement: <RouteError />,
         children: [
           { index: true, element: <HomePage /> },
+          { path: 'homepage-christmas', element: <ChristmasHomePage /> },
           { path: 'products', element: <ProductsPage /> },
           { path: 'product/:slug', element: <ProductPage /> },
           { path: 'cart', element: <CartPage /> },

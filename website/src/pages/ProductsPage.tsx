@@ -5,7 +5,6 @@ import { Button, buttonClass } from '@shared/ui/Button';
 import { Drawer } from '@shared/ui/Dialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { ErrorState } from '@shared/ui/ErrorState';
-import { Select } from '@shared/ui/Field';
 import { Pagination } from '@shared/ui/Pagination';
 import { ProductCard } from '@shared/ui/ProductCard';
 import { Skeleton } from '@shared/ui/Skeleton';
@@ -16,7 +15,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { isNotFound, productListQuery } from '../api/products';
 import { toCard } from '../catalogue/card';
 import { FilterPanel } from '../catalogue/FilterPanel';
-import { apiQuery, type Filters, filtersPath, FLAGS, NO_FILTERS, readFilters, SORTS } from '../catalogue/filters';
+import { apiQuery, type Filters, filtersPath, FLAGS, NO_FILTERS, readFilters } from '../catalogue/filters';
+import { SortMenu } from '../catalogue/SortMenu';
 import { usePageTitle } from '../page-title';
 import { categoryPath, paths } from '../route-map';
 import { type CategoryNode, useStoreData } from '../store-data';
@@ -101,14 +101,7 @@ export function ProductsPage() {
           <Button variant="secondary" className="lg:hidden" onClick={() => setDrawerOpen(true)}>
             <SlidersHorizontal aria-hidden className="size-4" /> Filters
           </Button>
-          <Select
-            label="Sort by"
-            options={SORTS}
-            value={filters.sort}
-            onChange={(event) =>
-              change({ sort: SORTS.find((s) => s.value === event.target.value)?.value ?? 'newest' })
-            }
-          />
+          <SortMenu value={filters.sort} onChange={(sort) => change({ sort })} />
         </div>
       </div>
       <div className="mt-6 gap-8 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
@@ -161,8 +154,8 @@ export function ProductsPage() {
               />
             )
           ) : !data ? (
-            <div role="status" aria-label="Loading products" className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
-              {[0, 1, 2, 3, 4, 5].map((n) => (
+            <div role="status" aria-label="Loading products" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
                 <Skeleton key={n} className="aspect-2/3 rounded-card" />
               ))}
             </div>
@@ -189,7 +182,7 @@ export function ProductsPage() {
               <h2 className="sr-only">Products</h2>
               <ul
                 className={cx(
-                  'grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3',
+                  'grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5',
                   isPlaceholderData && 'opacity-60',
                 )}
               >
