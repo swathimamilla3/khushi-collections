@@ -1,7 +1,6 @@
 import { PageLoading } from '@shared/ui/PageLoading';
 import { errorText } from '@shared/api/client';
 import { cx } from '@shared/cx';
-import { Button } from '@shared/ui/Button';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
@@ -56,36 +55,62 @@ export function AccountLayout() {
   }
   if (!customer) return leaving ? null : <AskToSignIn heading="My account" title="Sign in to see your account" message="Your profile, addresses and orders are shown here." />;
   return (
-    <div className="page-container pt-8 pb-28">
-      <h1 className="text-3xl font-semibold print:hidden">My account</h1>
-      <p className="mt-1 text-muted wrap-anywhere print:hidden">
-        {customer.name && `${customer.name} · `}
-        {showPhone(customer.phone)}
-      </p>
-      <div className="mt-6 grid gap-8 lg:grid-cols-[14rem_minmax(0,1fr)] print:mt-0 print:block">
-        <div className="print:hidden">
-          <nav aria-label="Account" className="flex flex-wrap gap-2 lg:flex-col">
-            {links.map(({ label, href }) => (
-              <NavLink
-                key={href}
-                to={href}
-                end={href === paths.account}
-                className={({ isActive }) =>
-                  cx('flex min-h-11 items-center rounded-full px-5', isActive ? 'bg-button text-white' : 'bg-white hover:bg-black/5')
-                }
-              >
-                {label}
-              </NavLink>
-            ))}
-          </nav>
+    <div className="page-container pt-5 pb-28 sm:pt-8">
+      <header className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#45122a] via-[#5a1834] to-[#7c3f58] px-5 py-6 text-white shadow-soft sm:px-8 sm:py-7 print:hidden">
+        <div aria-hidden className="pointer-events-none absolute -top-16 -right-8 size-48 rounded-full bg-gold/25 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-20 -left-10 size-48 rounded-full bg-white/5 blur-3xl" />
+        <div className="relative flex items-center gap-4">
+          <Avatar customer={customer} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[0.7rem] font-medium tracking-[0.22em] text-gold uppercase">My account</p>
+            <h1 className="truncate text-2xl font-semibold sm:text-3xl">{customer.name || 'Welcome'}</h1>
+            <p className="mt-0.5 truncate text-sm text-white/70">{showPhone(customer.phone)}</p>
+          </div>
+        </div>
+        <nav aria-label="Account" className="relative mt-6 flex flex-wrap gap-2">
+          {links.map(({ label, href }) => (
+            <NavLink
+              key={href}
+              to={href}
+              end={href === paths.account}
+              className={({ isActive }) =>
+                cx(
+                  'flex min-h-10 items-center rounded-full px-5 text-sm font-medium transition',
+                  isActive ? 'bg-white text-button shadow-sm' : 'bg-white/10 text-white hover:bg-white/20',
+                )
+              }
+            >
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="relative mt-4 flex flex-wrap gap-2">
           <SignOut leave={leave} />
         </div>
-        <div className="min-w-0">
-          <Suspense fallback={<PageLoading />}>
-            <Outlet context={{ customer, leave } satisfies AccountContext} />
-          </Suspense>
-        </div>
+      </header>
+      <div className="mt-6 min-w-0 print:mt-0">
+        <Suspense fallback={<PageLoading />}>
+          <Outlet context={{ customer, leave } satisfies AccountContext} />
+        </Suspense>
       </div>
+    </div>
+  );
+}
+
+function Avatar({ customer }: { customer: NonNullable<ReturnType<typeof useSession>['data']>['customer'] }) {
+  const initials = (customer?.name ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('');
+  return (
+    <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-white/15 text-xl font-semibold text-white ring-2 ring-gold/60 ring-offset-2 ring-offset-[#5a1834] sm:size-[4.5rem]">
+      {customer?.hasPhoto ? (
+        <img src="/api/v1/account/photo" alt="" className="size-full object-cover" />
+      ) : (
+        <span aria-hidden>{initials || '♥'}</span>
+      )}
     </div>
   );
 }
@@ -106,14 +131,11 @@ function SignOut({ leave }: { leave: () => Promise<void> }) {
       void update.check();
     }
   };
+  const cls =
+    'inline-flex min-h-9 items-center rounded-full border border-white/35 bg-white/10 px-4 text-sm font-medium text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60';
   return (
-    <div className="mt-4 flex flex-wrap gap-2 lg:flex-col lg:items-start">
-      <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
-        Sign out
-      </Button>
-      <Button variant="secondary" disabled={busy} onClick={() => void run(true)}>
-        Sign out everywhere
-      </Button>
-    </div>
+    <button type="button" disabled={busy} onClick={() => void run(false)} className={cls}>
+      Sign out
+    </button>
   );
 }

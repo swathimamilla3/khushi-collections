@@ -1,9 +1,11 @@
 import { apiRequest, errorText, noContent } from '@shared/api/client';
 import { usePublicConfig } from '@shared/api/public-config';
+import { SafeImage } from '@shared/ui/SafeImage';
 import { Button } from '@shared/ui/Button';
 import { Input } from '@shared/ui/Field';
 import { useToast } from '@shared/ui/toast-context';
-import { useState } from 'react';
+import { Pencil } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { useAccount } from './account-context';
 import { type CodeSender, createCodeSender } from './code-sender';
 import { CodeForm } from './CodeForm';
@@ -11,7 +13,7 @@ import { FocusFirst } from './FocusFirst';
 import { showPhone } from './phone';
 import { PhotoField } from './PhotoField';
 import { ProfileForm } from './ProfileForm';
-import { useSessionUpdate } from './session';
+import { type Customer, useSessionUpdate } from './session';
 import { useWindow } from './window-context';
 
 const card = 'rounded-3xl bg-white p-5 shadow-soft sm:p-8';
@@ -19,25 +21,81 @@ const card = 'rounded-3xl bg-white p-5 shadow-soft sm:p-8';
 export function ProfilePage() {
   const { customer, leave } = useAccount();
   const toast = useToast();
+  const [editing, setEditing] = useState(false);
   return (
     <div className="space-y-8">
       <section aria-labelledby="profile" className={card}>
-        <h2 id="profile" className="mb-4 text-xl font-semibold">
-          Profile
-        </h2>
-        <PhotoField customer={customer} />
-        <div className="my-4">
-          <Input label="Phone" value={showPhone(customer.phone)} readOnly hint="The phone number cannot be changed." />
+        <div className="mb-5 flex items-center justify-between gap-4">
+          <h2 id="profile" className="text-xl font-semibold">
+            Profile
+          </h2>
+          {!editing && (
+            <Button variant="secondary" className="min-h-9 gap-1.5 px-4 py-1.5 text-sm" onClick={() => setEditing(true)}>
+              <Pencil aria-hidden className="size-4" />
+              Edit
+            </Button>
+          )}
         </div>
-        <ProfileForm
-          // Starts again when the sign-in window behind which it waited has set the first name.
-          key={`${customer.phone} ${customer.name === ''}`}
-          customer={customer}
-          submitLabel="Save profile"
-          onSaved={() => toast('Your profile was saved.')}
-        />
+        {editing ? (
+          <>
+            <PhotoField customer={customer} />
+            <div className="my-4">
+              <Input label="Phone" value={showPhone(customer.phone)} readOnly hint="The phone number cannot be changed." />
+            </div>
+            <ProfileForm
+              // Starts again when the sign-in window behind which it waited has set the first name.
+              key={`${customer.phone} ${customer.name === ''}`}
+              customer={customer}
+              submitLabel="Save profile"
+              onSaved={() => {
+                toast('Your profile was saved.');
+                setEditing(false);
+              }}
+              onCancel={() => setEditing(false)}
+            />
+          </>
+        ) : (
+          <ProfileView customer={customer} />
+        )}
       </section>
       <DeleteAccount phone={customer.phone} leave={leave} />
+    </div>
+  );
+}
+
+function ProfileView({ customer }: { customer: Customer }) {
+  const genderLabel = customer.gender ? customer.gender.charAt(0).toUpperCase() + customer.gender.slice(1) : null;
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-cream ring-1 ring-line">
+          {customer.hasPhoto ? (
+            <SafeImage src="/api/v1/account/photo" alt="Your profile" className="size-full object-cover" />
+          ) : (
+            <span aria-hidden className="text-xl font-semibold text-brown">
+              {(customer.name.trim()[0] ?? '♥').toUpperCase()}
+            </span>
+          )}
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-lg font-semibold">{customer.name || 'Add your name'}</p>
+          <p className="truncate text-sm text-muted">{showPhone(customer.phone)}</p>
+        </div>
+      </div>
+      <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+        <Detail label="Email">{customer.email || <span className="text-muted">Not added</span>}</Detail>
+        <Detail label="Age">{customer.age ?? <span className="text-muted">Not added</span>}</Detail>
+        <Detail label="Gender">{genderLabel ?? <span className="text-muted">Not added</span>}</Detail>
+      </dl>
+    </div>
+  );
+}
+
+function Detail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium tracking-wide text-muted uppercase">{label}</dt>
+      <dd className="mt-1 wrap-anywhere">{children}</dd>
     </div>
   );
 }

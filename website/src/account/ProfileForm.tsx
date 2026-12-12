@@ -8,6 +8,8 @@ interface Props {
   customer: Customer;
   submitLabel: string;
   onSaved: () => void;
+  /** When given, a Cancel button is shown beside the submit button. */
+  onCancel?: () => void;
   /** Shown between the fields and the button. */
   extra?: ReactNode;
 }
@@ -19,7 +21,7 @@ const genderOptions = [
 
 type Errors = Partial<Record<'name' | 'email' | 'age', string>>;
 
-export function ProfileForm({ customer, submitLabel, onSaved, extra }: Props) {
+export function ProfileForm({ customer, submitLabel, onSaved, onCancel, extra }: Props) {
   const update = useSessionUpdate();
   const [name, setName] = useState(customer.name);
   const [email, setEmail] = useState(customer.email);
@@ -69,9 +71,16 @@ export function ProfileForm({ customer, submitLabel, onSaved, extra }: Props) {
           {failure}
         </p>
       )}
-      <Button type="submit" loading={busy}>
-        {submitLabel}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" loading={busy}>
+          {submitLabel}
+        </Button>
+        {onCancel && (
+          <Button type="button" variant="secondary" disabled={busy} onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
     </form>
   );
 }
