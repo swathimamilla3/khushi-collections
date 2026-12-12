@@ -4,7 +4,7 @@ import { cx } from '../cx';
 import { IconButton } from './IconButton';
 import { type ShowToast, ToastContext, type ToastTone } from './toast-context';
 
-const VISIBLE_MS = 2_500;
+const VISIBLE_MS = 1_800;
 
 interface ToastItem {
   id: number;
@@ -29,7 +29,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         role="status"
-        className="pointer-events-none fixed inset-x-4 bottom-[calc(1rem+var(--bottom-bar,0px))] z-40 flex flex-col items-center gap-2"
+        className="pointer-events-none fixed top-4 right-4 left-4 z-50 flex flex-col items-end gap-2 sm:left-auto"
       >
         {items.map((item) => (
           <ToastCard key={item.id} item={item} onDismiss={dismiss} />
@@ -54,7 +54,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: numbe
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
       className={cx(
-        'on-dark pointer-events-auto flex max-w-md items-center gap-3 rounded-3xl py-2 pr-2 pl-5 text-white shadow-soft',
+        'on-dark pop-enter pointer-events-auto flex max-w-md items-center gap-3 rounded-3xl py-2 pr-2 pl-5 text-white shadow-soft',
         item.tone === 'error' ? 'bg-danger' : 'bg-success',
       )}
     >
