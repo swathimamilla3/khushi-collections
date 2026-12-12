@@ -128,6 +128,7 @@ describe('the pricing service', () => {
     // 2 x (100010 + 5000) + 50000
     expect(cart.summary).toEqual({
       mrpTotal: 350_000, savings: 99_980, addOnTotal: 10_000, subtotal: 260_020, discount: 26_002,
+      discountLines: [{ key: 'coupon', label: 'Coupon', amount: 26_002 }], walletBalance: 0, walletApplied: 0,
       tax: { label: 'GST', rate: 500, amount: 13_001 }, shipping: null, total: 247_019,
     });
     expect(cart.quantity).toBe(3);
@@ -138,6 +139,28 @@ describe('the pricing service', () => {
     const choices = [{ variantId, quantity: 3, addOns: [] }];
     expect((await priceCart(choices, { fulfilment: { type: 'delivery', methodCost: 4_000 } })).summary).toMatchObject({ shipping: 12_000, total: 312_000 });
     expect((await priceCart(choices, { fulfilment: { type: 'rapido' } })).summary).toMatchObject({ shipping: 0, total: 300_000 });
+  });
+
+  it('stacks year-end, member and wallet discounts', async () => {
+    await saveSettings({ promotions: { memberRate: 1500, yearEndSlabs: [{ spend: 599_900, save: 140_000 }] } });
+    const { variantId } = await product({ price: 300_000, mrp: 300_000, stock: 10 });
+    // subtotal 600_000 reaches the slab; member 15% = 90_000; wallet caps at 20% of the 370_000 total.
+    const summary = (await priceCart([{ variantId, quantity: 2, addOns: [] }], { member: true, wallet: { balance: 100_000, use: true } })).summary;
+    expect(summary.discountLines).toEqual([
+      { key: 'year-end', label: 'Year End Sale', amount: 140_000 },
+      { key: 'member', label: 'Member discount (15%)', amount: 90_000 },
+    ]);
+    expect(summary.discount).toBe(230_000);
+    expect(summary.walletBalance).toBe(100_000);
+    expect(summary.walletApplied).toBe(74_000);
+    expect(summary.total).toBe(296_000);
+  });
+
+  it('keeps the member discount off until settings enable it', async () => {
+    const { variantId } = await product({ price: 300_000, mrp: 300_000, stock: 10 });
+    const summary = (await priceCart([{ variantId, quantity: 2, addOns: [] }], { member: true })).summary;
+    expect(summary.discount).toBe(0);
+    expect(summary.discountLines).toEqual([]);
   });
 
   it('works inside a transaction', async () => {

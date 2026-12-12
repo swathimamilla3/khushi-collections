@@ -31,6 +31,10 @@ export interface OrderSummary {
   addOnTotal: number;
   subtotal: number;
   discount: number;
+  /** A breakdown of the automatic discounts (Year End Sale, member, coupon) that make up `discount`. */
+  discountLines?: { key: string; label: string; amount: number }[];
+  /** Khushi Wallet coins spent on this order, in paise. */
+  walletApplied?: number;
   tax: { label: string; rate: number; amount: number } | null;
   shipping: number;
   total: number;
@@ -124,6 +128,8 @@ const schema = new Schema<Order>(
     quantity: number,
     summary: {
       mrpTotal: number, savings: number, addOnTotal: number, subtotal: number, discount: number,
+      discountLines: { type: [new Schema({ key: String, label: String, amount: Number }, { _id: false })], default: undefined },
+      walletApplied: { type: Number, default: 0 },
       tax: { type: new Schema({ label: string, rate: number, amount: number }, { _id: false }), default: null },
       shipping: number, total: number,
     },

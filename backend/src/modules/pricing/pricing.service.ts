@@ -3,7 +3,7 @@ import { offeredAddOns } from '../catalogue/add-ons.js';
 import { type AddOn, ProductModel, VariantModel } from '../catalogue/product.model.js';
 import { approvedStoreMatch } from '../catalogue/store-visibility.js';
 import { type AddOnFees, pricingSettings } from '../settings/settings.js';
-import { type CouponTerms, discountFor, type Fulfilment, shippingFor, taxFor, totalFor } from './rules.js';
+import { autoDiscounts, type CouponTerms, discountFor, type Fulfilment, shippingFor, taxFor, totalFor, walletRedeemable } from './rules.js';
 
 /** What a customer may say about a line. Prices are never part of it. */
 export interface LineChoice {
@@ -76,10 +76,17 @@ export interface PriceOptions {
   held?: ReadonlyMap<string, number>;
   /** Decides about the coupon when the subtotal is known. */
   coupon?: (subtotal: number) => Promise<CouponTerms | null> | CouponTerms | null;
+  /** Signed-in customers get the silent 15% member discount. */
+  member?: boolean;
+  /** Khushi Wallet redemption: the balance available, and whether the customer chose to spend it. */
+  wallet?: { balance: number; use: boolean };
 }
 
 /** The only place that prices a cart, for the cart page, checkout and orders. */
-export async function priceCart(choices: readonly LineChoice[], { fulfilment, session, coupon, held = new Map() }: PriceOptions = {}) {
+export async function priceCart(
+  choices: readonly LineChoice[],
+  { fulfilment, session, coupon, held = new Map(), member = false, wallet }: PriceOptions = {},
+) {
   const db = session ?? null;
   // One after the other: a transaction cannot run two operations at once.
   const settings = await pricingSettings(db);
@@ -98,9 +105,13 @@ export async function priceCart(choices: readonly LineChoice[], { fulfilment, se
     mrpTotal += (line.item?.mrp ?? 0) * line.counted;
   }
   const terms = (await coupon?.(subtotal)) ?? null;
-  const discount = terms ? discountFor(subtotal, terms) : 0;
+  const couponDiscount = terms ? discountFor(subtotal, terms) : 0;
+  const { lines: discountLines, total: discount } = autoDiscounts(subtotal, couponDiscount, member, settings.promotions);
   const tax = taxFor(subtotal, settings.tax);
   const shipping = fulfilment ? shippingFor(fulfilment, quantity) : null;
+  const preWalletTotal = totalFor({ subtotal, tax, shipping: shipping ?? 0, discount });
+  const walletBalance = wallet?.balance ?? 0;
+  const walletApplied = wallet?.use ? walletRedeemable(preWalletTotal, walletBalance) : 0;
   return {
     lines,
     quantity,
@@ -110,9 +121,12 @@ export async function priceCart(choices: readonly LineChoice[], { fulfilment, se
       addOnTotal: subtotal - itemTotal,
       subtotal,
       discount,
+      discountLines,
+      walletBalance,
+      walletApplied,
       tax: settings.tax.enabled ? { label: settings.tax.label, rate: settings.tax.rate, amount: tax } : null,
       shipping,
-      total: totalFor({ subtotal, tax, shipping: shipping ?? 0, discount }),
+      total: preWalletTotal - walletApplied,
     },
   };
 }

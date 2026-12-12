@@ -151,5 +151,6 @@ export function useCartActions() {
       }
     },
     removeCoupon: (): Outcome => (phone ? server('DELETE', '/coupon') : local(() => guestCoupon.set(null))),
+    setUseWallet: (use: boolean): Outcome => (phone ? server('PUT', '/wallet', { use }) : Promise.resolve(null)),
   };
 }

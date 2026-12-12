@@ -14,6 +14,8 @@ export interface Cart {
   _id: Types.ObjectId;
   lines: CartLine[];
   coupon: string | null;
+  /** Whether the customer chose to spend their Khushi Wallet coins on this order. */
+  useWallet: boolean;
 }
 
 const schema = new Schema<Cart>(
@@ -29,6 +31,7 @@ const schema = new Schema<Cart>(
       },
     ],
     coupon: { type: String, default: null },
+    useWallet: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

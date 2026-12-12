@@ -1,6 +1,7 @@
 import type { ClientSession, Types } from 'mongoose';
 import { ProductModel, VariantModel } from '../catalogue/product.model.js';
 import { releaseCoupon } from '../coupons/coupon.service.js';
+import { releaseWallet } from '../wallet/wallet.checkout.js';
 import { type EmailKind, type Order, OrderEmailModel, type OrderLine, OrderModel, type PaymentStatus, type Status } from './order.model.js';
 
 type Pieces = Pick<OrderLine, 'variant' | 'quantity'>;
@@ -57,6 +58,7 @@ export async function endReservation(
   if (ended.modifiedCount !== 1) return false;
   await giveStockBack(session, order.lines);
   await releaseCoupon(session, order._id);
+  await releaseWallet(session, order._id);
   return true;
 }
 

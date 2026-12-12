@@ -4,7 +4,7 @@ import { noStore, requireCustomer, signedInCustomer } from '../auth/guards.js';
 import { publicCoupons } from '../coupons/coupon.service.js';
 import { clientKey } from '../rate-limit/rate-limit.js';
 import {
-  acceptPrices, addLine, applyCoupon, mergeGuest, priceGuestCart, readCart, removeCoupon, removeLine, setLine,
+  acceptPrices, addLine, applyCoupon, mergeGuest, priceGuestCart, readCart, removeCoupon, removeLine, setLine, setUseWallet,
 } from './cart.service.js';
 import { addWish, readWishlist, removeWish, wishedProducts } from './wishlist.service.js';
 
@@ -44,6 +44,10 @@ export function cartRoutes(config: Config): Router {
   });
   router.delete('/coupon', async (_req, res) => {
     await removeCoupon(buyer(res));
+    res.json(await readCart(buyer(res)));
+  });
+  router.put('/wallet', async (req, res) => {
+    await setUseWallet(buyer(res), req.body);
     res.json(await readCart(buyer(res)));
   });
   router.post('/merge', async (req, res) => {

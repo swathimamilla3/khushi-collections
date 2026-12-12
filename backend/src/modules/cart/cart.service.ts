@@ -12,6 +12,7 @@ import { onCustomerDeletion } from '../customers/customer.service.js';
 import { heldBy } from '../orders/held.js';
 import { type LineChoice, priceCart, type PriceOptions } from '../pricing/pricing.service.js';
 import { HOUR } from '../rate-limit/rate-limit.js';
+import { getWallet } from '../wallet/wallet.service.js';
 import { type Cart, type CartLine, CartModel, MergeClaimModel } from './cart.model.js';
 import { MAX_WISHES, mergeWishes } from './wishlist.service.js';
 
@@ -69,22 +70,29 @@ export async function readCart(buyer: Buyer) {
   const cart = await CartModel.findById(buyer._id).lean();
   const lines = cart?.lines ?? [];
   const code = cart?.coupon ?? null;
+  const wallet = await getWallet(buyer._id);
   // Accepted before, so checking it again is not a guess.
   const result = await priced(choicesOf(lines), code, (subtotal) => checkCoupon({ code: code ?? '', subtotal, buyer }), {
     held: await heldBy(buyer._id),
+    member: true,
+    wallet: { balance: wallet.balance, use: cart?.useWallet ?? false },
   });
   const seen = new Map(lines.map((l) => [idOf(l), l.seen]));
-  return { ...result, lines: result.lines.map((line) => ({ ...line, seen: seen.get(line.variantId) ?? null })) };
+  return {
+    ...result,
+    useWallet: cart?.useWallet ?? false,
+    lines: result.lines.map((line) => ({ ...line, seen: seen.get(line.variantId) ?? null })),
+  };
 }
 
 /** Loads, changes and saves the cart as one step, after and before every other change of this customer. */
 function changeCart(buyer: Buyer, change: (cart: Cart, session: ClientSession) => Promise<void> | void): Promise<void> {
   return changeCustomerData(buyer._id, async (session) => {
     const found = await CartModel.findById(buyer._id).session(session).lean();
-    const cart: Cart = found ?? { _id: buyer._id, lines: [], coupon: null };
+    const cart: Cart = found ?? { _id: buyer._id, lines: [], coupon: null, useWallet: false };
     await change(cart, session);
-    const { lines, coupon } = cart;
-    await CartModel.replaceOne({ _id: buyer._id }, { lines, coupon }, { upsert: true, session });
+    const { lines, coupon, useWallet } = cart;
+    await CartModel.replaceOne({ _id: buyer._id }, { lines, coupon, useWallet }, { upsert: true, session });
   });
 }
 
@@ -162,6 +170,14 @@ export async function applyCoupon(buyer: Buyer, input: unknown): Promise<void> {
 export async function removeCoupon(buyer: Buyer): Promise<void> {
   await changeCart(buyer, (cart) => {
     cart.coupon = null;
+  });
+}
+
+/** The customer turns spending their Khushi Wallet coins on this order on or off. */
+export async function setUseWallet(buyer: Buyer, input: unknown): Promise<void> {
+  const { use } = validate(z.object({ use: z.boolean() }), input);
+  await changeCart(buyer, (cart) => {
+    cart.useWallet = use;
   });
 }
 

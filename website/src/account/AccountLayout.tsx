@@ -56,7 +56,7 @@ export function AccountLayout() {
   }
   if (!customer) return leaving ? null : <AskToSignIn heading="My account" title="Sign in to see your account" message="Your profile, addresses and orders are shown here." />;
   return (
-    <div className="page-container py-8">
+    <div className="page-container pt-8 pb-28">
       <h1 className="text-3xl font-semibold print:hidden">My account</h1>
       <p className="mt-1 text-muted wrap-anywhere print:hidden">
         {customer.name && `${customer.name} · `}

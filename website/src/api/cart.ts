@@ -36,12 +36,23 @@ export interface CartCoupon {
   problem: { code: string; message: string } | null;
 }
 
+export interface DiscountLine {
+  key: string;
+  label: string;
+  amount: number;
+}
+
 export interface CartSummary {
   mrpTotal: number;
   savings: number;
   addOnTotal: number;
   subtotal: number;
   discount: number;
+  /** Breakdown of the automatic discounts (Year End Sale, member, coupon) that make up `discount`. */
+  discountLines: DiscountLine[];
+  /** Khushi Wallet balance available (paise), and how much of it is applied to this order. */
+  walletBalance: number;
+  walletApplied: number;
   tax: { label: string; rate: number; amount: number } | null;
   shipping: number | null;
   total: number;
@@ -53,6 +64,8 @@ export interface Cart {
   quantity: number;
   summary: CartSummary;
   coupon: CartCoupon | null;
+  /** Whether the customer chose to spend their wallet coins. */
+  useWallet: boolean;
 }
 
 const asNumber = (value: unknown): number => {
@@ -104,29 +117,50 @@ function parseCoupon(value: unknown): CartCoupon {
   };
 }
 
+export function parseSummaryObject(s: Reader): CartSummary {
+  return {
+    mrpTotal: s.number('mrpTotal'),
+    savings: s.number('savings'),
+    addOnTotal: s.number('addOnTotal'),
+    subtotal: s.number('subtotal'),
+    discount: s.number('discount'),
+    discountLines: s.nullable('discountLines', (v) => (Array.isArray(v) ? v.map(parseDiscountLine) : [])) ?? [],
+    walletBalance: s.nullable('walletBalance', asNumber) ?? 0,
+    walletApplied: s.nullable('walletApplied', asNumber) ?? 0,
+    total: s.number('total'),
+    shipping: s.nullable('shipping', asNumber),
+    tax: s.nullable('tax', (tax) => {
+      const t = new Reader(tax);
+      return { label: t.string('label'), rate: t.number('rate'), amount: t.number('amount') };
+    }),
+  };
+}
+
+function parseDiscountLine(value: unknown): DiscountLine {
+  const r = new Reader(value);
+  return { key: r.string('key'), label: r.string('label'), amount: r.number('amount') };
+}
+
 export function parseCart(value: unknown): Cart {
   const r = new Reader(value);
   return {
     lines: r.list('lines', parseLine),
     quantity: r.number('quantity'),
-    summary: r.object('summary', (s) => ({
-      mrpTotal: s.number('mrpTotal'), savings: s.number('savings'), addOnTotal: s.number('addOnTotal'),
-      subtotal: s.number('subtotal'), discount: s.number('discount'), total: s.number('total'),
-      shipping: s.nullable('shipping', asNumber),
-      tax: s.nullable('tax', (tax) => {
-        const t = new Reader(tax);
-        return { label: t.string('label'), rate: t.number('rate'), amount: t.number('amount') };
-      }),
-    })),
+    summary: r.object('summary', parseSummaryObject),
     coupon: r.nullable('coupon', parseCoupon),
+    useWallet: r.nullable('useWallet', (v) => v === true) ?? false,
   };
 }
 
 export const EMPTY_CART: Cart = {
   lines: [],
   quantity: 0,
-  summary: { mrpTotal: 0, savings: 0, addOnTotal: 0, subtotal: 0, discount: 0, tax: null, shipping: null, total: 0 },
+  summary: {
+    mrpTotal: 0, savings: 0, addOnTotal: 0, subtotal: 0, discount: 0, discountLines: [],
+    walletBalance: 0, walletApplied: 0, tax: null, shipping: null, total: 0,
+  },
   coupon: null,
+  useWallet: false,
 };
 
 export interface PublicCoupon {

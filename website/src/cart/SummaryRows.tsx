@@ -13,9 +13,16 @@ export function SummaryRows({ summary, coupon, currency }: Props) {
   if (summary.savings > 0) rows.push(['Savings', `−${money(summary.savings)}`]);
   if (summary.addOnTotal > 0) rows.push(['Add-ons', money(summary.addOnTotal)]);
   rows.push(['Subtotal', money(summary.subtotal)]);
-  if (summary.discount > 0) rows.push([`Coupon ${coupon ?? ''}`, `−${money(summary.discount)}`]);
+  for (const line of summary.discountLines) {
+    const label = line.key === 'coupon' && coupon ? `Coupon ${coupon}` : line.label;
+    rows.push([label, `−${money(line.amount)}`]);
+  }
+  if (summary.discountLines.length === 0 && summary.discount > 0) {
+    rows.push([`Coupon ${coupon ?? ''}`.trim(), `−${money(summary.discount)}`]);
+  }
   if (summary.tax) rows.push([`${summary.tax.label} (${summary.tax.rate / 100}%)`, money(summary.tax.amount)]);
   rows.push(['Shipping', summary.shipping === null ? 'Calculated at checkout' : money(summary.shipping)]);
+  if (summary.walletApplied > 0) rows.push(['Khushi Wallet', `−${money(summary.walletApplied)}`]);
   return (
     <dl className="mt-4 space-y-2">
       {rows.map(([label, value]) => (

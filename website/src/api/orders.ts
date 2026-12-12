@@ -1,5 +1,5 @@
 import { asString, Reader, unexpected } from '@shared/api/parse';
-import { type CartCoupon, type CartLine, type CartSummary, parseCart } from './cart';
+import { type CartCoupon, type CartLine, type CartSummary, parseCart, parseSummaryObject } from './cart';
 
 export const STATUS_LABELS = {
   new: 'New Order Received',
@@ -166,14 +166,7 @@ export function parseOrder(value: unknown): Order {
     canPay: r.boolean('canPay'),
     lines: r.list('lines', parseOrderLine),
     quantity: r.number('quantity'),
-    summary: r.object('summary', (s) => ({
-      mrpTotal: s.number('mrpTotal'), savings: s.number('savings'), addOnTotal: s.number('addOnTotal'),
-      subtotal: s.number('subtotal'), discount: s.number('discount'), shipping: s.number('shipping'), total: s.number('total'),
-      tax: s.nullable('tax', (tax) => {
-        const t = new Reader(tax);
-        return { label: t.string('label'), rate: t.number('rate'), amount: t.number('amount') };
-      }),
-    })),
+    summary: r.object('summary', parseSummaryObject),
     currency: r.string('currency'),
     coupon: r.nullable('coupon', asString),
     fulfilment: r.object('fulfilment', (f) => ({ type: f.string('type'), name: f.string('name'), time: f.string('time') })),

@@ -26,6 +26,7 @@ export function CartSummary({ cart, currency, updating }: Props) {
         Summary
       </h2>
       <SummaryRows summary={cart.summary} coupon={cart.coupon?.code ?? null} currency={currency} />
+      <WalletToggle cart={cart} currency={currency} />
       <CouponForm cart={cart} currency={currency} />
       {cart.quantity > 0 ? (
         <Link to={paths.checkout} className={`mt-6 w-full ${buttonClass()}`}>
@@ -38,6 +39,44 @@ export function CartSummary({ cart, currency, updating }: Props) {
         Continue shopping
       </Link>
     </section>
+  );
+}
+
+export function WalletToggle({ cart, currency }: { cart: Cart; currency?: string }) {
+  const actions = useCartActions();
+  const [busy, setBusy] = useState(false);
+  const { walletBalance, walletApplied } = cart.summary;
+  if (walletBalance <= 0) return null;
+  const toggle = async () => {
+    if (busy) return;
+    setBusy(true);
+    await actions.setUseWallet(!cart.useWallet);
+    setBusy(false);
+  };
+  return (
+    <div className="mt-5 border-t border-line pt-4">
+      <label className="flex cursor-pointer items-center justify-between gap-3">
+        <span className="min-w-0">
+          <span className="font-semibold">Use Khushi Wallet</span>
+          <span className="block text-sm text-muted">
+            {formatMoney(walletBalance, currency)} available · up to 20% of the order
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          checked={cart.useWallet}
+          disabled={busy}
+          onChange={() => void toggle()}
+          className="size-5 shrink-0 accent-button"
+          aria-label="Use Khushi Wallet coins on this order"
+        />
+      </label>
+      {cart.useWallet && walletApplied > 0 && (
+        <p className="mt-1 text-sm font-semibold text-emerald-700">
+          −{formatMoney(walletApplied, currency)} applied from your wallet coins.
+        </p>
+      )}
+    </div>
   );
 }
 

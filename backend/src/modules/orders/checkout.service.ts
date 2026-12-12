@@ -18,6 +18,8 @@ import { countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
 import { serviceCities } from '../settings/settings.js';
 import { activeMethod, activeMethods } from '../shipping/shipping.js';
 import { StoreModel } from '../stores/store.model.js';
+import { getWallet } from '../wallet/wallet.service.js';
+import { commitWallet, reserveWallet } from '../wallet/wallet.checkout.js';
 import { heldBy } from './held.js';
 import { type Order, OrderModel } from './order.model.js';
 import { emptyCart } from './settle.js';
@@ -78,11 +80,12 @@ async function prepare(customer: Customer, input: z.infer<typeof quoteInput>, se
   const code = cart?.coupon ?? null;
   const inSession = session ? { session } : {};
   const held = await heldBy(customer._id, session);
+  const wallet = await getWallet(customer._id);
   const { lines, quantity, summary, coupon } = await priced(
     choicesOf(cart?.lines ?? []),
     code,
     (subtotal) => checkCoupon({ code: code ?? '', subtotal, buyer: customer, ...inSession }),
-    { fulfilment: rule, held, ...inSession },
+    { fulfilment: rule, held, member: true, wallet: { balance: wallet.balance, use: cart?.useWallet ?? false }, ...inSession },
   );
   const applied = coupon && !coupon.problem ? coupon.code : null;
   const agreed = [
@@ -211,6 +214,9 @@ export async function placeOrder(
     if (now.applied) {
       await reserveCoupon(session, { order: _id, code: now.applied, subtotal: now.summary.subtotal, buyer: customer });
     }
+    if ((now.summary.walletApplied ?? 0) > 0) {
+      await reserveWallet(session, { order: _id, customer: customer._id, amount: now.summary.walletApplied ?? 0 });
+    }
     const isCod = data.paymentMethod === 'cod';
     const [created] = await OrderModel.create(
       [{
@@ -232,6 +238,7 @@ export async function placeOrder(
     const saved = created.toObject();
     if (isCod) {
       if (now.applied) await commitCoupon(session, _id);
+      if ((now.summary.walletApplied ?? 0) > 0) await commitWallet(session, _id);
       await countSales(session, lines, 1);
       await emptyCart(session, saved);
       await queueEmail(session, _id, 'placed');

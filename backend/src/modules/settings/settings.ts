@@ -37,6 +37,13 @@ const settingsInput = z.object({
   favicon: picture.default(null),
   addOnFees: z.object({ fallPico: fee.default(null), underskirt: fee.default(null) }).prefault({}),
   tax: z.object({ enabled: z.boolean().default(false), label: text(30).default('Tax'), rate: rate.default(0) }).prefault({}),
+  /** Promotional discounts, all off by default. memberRate 0 disables the signed-in member discount. */
+  promotions: z
+    .object({
+      memberRate: rate.default(0),
+      yearEndSlabs: z.array(z.object({ spend: z.number().int().min(0), save: z.number().int().min(0) })).max(10).default([]),
+    })
+    .prefault({}),
   serviceCities: cities.default(() => [...DEFAULT_CITIES]),
 });
 
@@ -70,6 +77,10 @@ const schema = new Schema<SettingsDocument>(
     favicon: pictureField,
     addOnFees: { fallPico: { type: Number, default: null }, underskirt: { type: Number, default: null } },
     tax: { enabled: { type: Boolean, default: false }, label: { type: String, default: 'Tax' }, rate: { type: Number, default: 0 } },
+    promotions: {
+      memberRate: { type: Number, default: 0 },
+      yearEndSlabs: { type: [new Schema({ spend: Number, save: Number }, { _id: false })], default: [] },
+    },
     serviceCities: { type: [String], default: undefined },
     /** Grows with every change, so that nobody overwrites what they have not seen. */
     revision: Number,
@@ -191,11 +202,12 @@ export const isSettingsPicture = (publicId: string) =>
   });
 
 /** What prices depend on. */
-export async function pricingSettings(session: ClientSession | null = null): Promise<Pick<StoreSettings, 'addOnFees' | 'tax'>> {
-  const s = await SettingsModel.findById(SETTINGS_ID, 'addOnFees tax').session(session).lean();
+export async function pricingSettings(session: ClientSession | null = null): Promise<Pick<StoreSettings, 'addOnFees' | 'tax' | 'promotions'>> {
+  const s = await SettingsModel.findById(SETTINGS_ID, 'addOnFees tax promotions').session(session).lean();
   return {
     addOnFees: { fallPico: s?.addOnFees?.fallPico ?? null, underskirt: s?.addOnFees?.underskirt ?? null },
     tax: { enabled: s?.tax?.enabled ?? false, label: s?.tax?.label || 'Tax', rate: s?.tax?.rate ?? 0 },
+    promotions: { memberRate: s?.promotions?.memberRate ?? 0, yearEndSlabs: s?.promotions?.yearEndSlabs ?? [] },
   };
 }
 

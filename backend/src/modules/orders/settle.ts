@@ -1,6 +1,7 @@
 import mongoose, { type ClientSession } from 'mongoose';
 import { CartModel } from '../cart/cart.model.js';
 import { commitCoupon, otherUses, recordUse } from '../coupons/coupon.service.js';
+import { commitWallet, recordWalletSpend, returnWallet } from '../wallet/wallet.checkout.js';
 import { CustomerModel } from '../customers/customer.model.js';
 import { GatewayError, type GatewayPayment, type PaymentGateway } from '../payments/gateway.js';
 import { type Payment, PaymentModel, type RefundReason, RefundModel } from '../payments/payment.model.js';
@@ -135,6 +136,12 @@ async function fulfil(session: ClientSession, order: Order, payment: string): Pr
   );
   await PaymentModel.updateOne({ _id: payment }, { $set: { settled: true, refundDue: null } }, { session });
   if (order.coupon) await commitCoupon(session, order._id);
+  const walletAmount = order.summary.walletApplied ?? 0;
+  if (walletAmount > 0 && order.customer) {
+    // Late: the reservation had ended and the coins were given back, so take them again.
+    if (late) await recordWalletSpend(session, { order: order._id, customer: order.customer, amount: walletAmount });
+    else await commitWallet(session, order._id);
+  }
   await countSales(session, order.lines, 1);
   await emptyCart(session, order);
   await queueEmail(session, order._id, 'placed');
@@ -177,6 +184,7 @@ export async function moneyReturned(session: ClientSession, payment: string): Pr
     { $set: { paymentStatus: 'refunded' }, $push: { history: entry(order.status, 'refunded') } },
     { session },
   );
+  await returnWallet(session, order._id);
   await queueEmail(session, order._id, 'refunded');
 }
 
