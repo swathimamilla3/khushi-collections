@@ -65,6 +65,12 @@ export function HomePage() {
       {/* The one main heading: shown only when no slide introduces the store. */}
       <Welcome hidden={data.slides.length > 0} />
       {hasGoods && <ChristmasBanner />}
+      {data.categories && data.categories.items.length > 0 && (
+        <SectionBoundary>
+          <CategoryTicker items={data.categories.items} />
+        </SectionBoundary>
+      )}
+      {hasGoods && <YearEndSale />}
       {hasGoods && <TrustStrip />}
       {data.prices && hasGoods && (
         <SectionBoundary>
@@ -78,11 +84,6 @@ export function HomePage() {
           <div className="max-md:hidden lg:hidden">
             <HeroSlider slides={data.slides} />
           </div>
-        </SectionBoundary>
-      )}
-      {data.categories && data.categories.items.length > 0 && (
-        <SectionBoundary>
-          <CategoryTicker items={data.categories.items} />
         </SectionBoundary>
       )}
       {data.categories && (
@@ -110,6 +111,24 @@ function ChristmasBanner() {
         height={724}
         fetchPriority="high"
         className="block aspect-[1200/320] w-full object-cover object-top"
+      />
+    </Link>
+  );
+}
+
+function YearEndSale() {
+  return (
+    <Link
+      to="/products?flag=festive"
+      aria-label="Year End Sale — Shop More, Save More. Shop for ₹5,999 and pay only ₹4,599. Shop the deals."
+      className="block"
+    >
+      <img
+        src="/images/year-end-sale.png"
+        alt="Year End Sale — Shop More, Save More. Shop for ₹1,999 pay ₹1,699, ₹2,999 pay ₹2,399, ₹3,999 pay ₹2,999, ₹5,999 pay ₹4,599."
+        width={2172}
+        height={724}
+        className="block aspect-[2172/724] w-full object-cover"
       />
     </Link>
   );

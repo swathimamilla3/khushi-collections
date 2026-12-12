@@ -9,7 +9,7 @@ import { type FormEvent, useState } from 'react';
 import { type CodeSender, createCodeSender } from './code-sender';
 import { CodeForm } from './CodeForm';
 import { FocusFirst } from './FocusFirst';
-import { showPhone, tenDigits } from './phone';
+import { normalizeMobileInput, showPhone, tenDigits } from './phone';
 import { PhotoField } from './PhotoField';
 import { ProfileForm } from './ProfileForm';
 import { type Customer, GENDERS, parseCustomerBody, parseSession, useSession, useSessionUpdate } from './session';
@@ -254,7 +254,7 @@ export function SignInHero({
           <span aria-hidden className="h-px w-5 bg-gold/60" />
         </span>
       </div>
-      <h2 className="mt-5 font-heading text-3xl font-bold">{title}</h2>
+      <h2 className="mt-5 font-heading text-[clamp(1.1rem,5.2vw,1.875rem)] font-bold whitespace-nowrap">{title}</h2>
       <p className="mt-1.5 text-sm text-white/80">{subtitle}</p>
     </div>
   );
@@ -308,7 +308,7 @@ function LoginForm({
           }
           leadingPadding="pl-22"
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => onChange(normalizeMobileInput(event.target.value))}
           error={error}
         />
       </FocusFirst>
@@ -410,7 +410,7 @@ function SignUpForm({
         }
         leadingPadding="pl-22"
         value={phoneValue}
-        onChange={(e) => onPhoneChange(e.target.value)}
+        onChange={(e) => onPhoneChange(normalizeMobileInput(e.target.value))}
         error={errors.phone}
       />
       <Input

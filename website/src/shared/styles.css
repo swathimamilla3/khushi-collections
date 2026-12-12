@@ -259,6 +259,41 @@ img {
   }
 }
 
+/* A Christmas gift that drops from the top of the screen to the bottom, swaying as it goes. */
+@keyframes gift-fall {
+  0% {
+    transform: translateY(-16vh) rotate(-10deg);
+    opacity: 0;
+  }
+  7% {
+    opacity: 1;
+  }
+  93% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(106vh) rotate(12deg);
+    opacity: 0;
+  }
+}
+@utility gift-fall {
+  animation: gift-fall var(--gift-duration, 8s) linear forwards;
+}
+@keyframes gift-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(4deg);
+  }
+}
+@utility gift-bob {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: gift-bob 2.2s ease-in-out infinite;
+  }
+}
+
 @keyframes banner-sheen {
   0% {
     background-position: 150% 0;

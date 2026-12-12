@@ -8,7 +8,8 @@ import { SafeImage } from '@shared/ui/SafeImage';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, ShieldCheck } from 'lucide-react';
+import { normalizeMobileInput } from '@shared/phone';
+import { Camera, CheckCircle2, Circle, Landmark, ShieldCheck } from 'lucide-react';
 import { type FormEvent, useId, useMemo, useState } from 'react';
 import { fetchStoreProfile, type Store, updateStoreProfile } from '../api/store';
 import { uploadVendorMedia } from '../api/catalogue';
@@ -26,6 +27,13 @@ interface ProfileFormState {
   logoPublicId: string;
   bannerUrl: string;
   bannerPublicId: string;
+  accountName: string;
+  bankName: string;
+  accountNumber: string;
+  ifsc: string;
+  pan: string;
+  gst: string;
+  aadhaar: string;
 }
 
 function formFromStore(s: Store): ProfileFormState {
@@ -42,6 +50,13 @@ function formFromStore(s: Store): ProfileFormState {
     logoPublicId: s.logoPublicId ?? '',
     bannerUrl: s.bannerUrl,
     bannerPublicId: s.bannerPublicId ?? '',
+    accountName: s.payout.accountName,
+    bankName: s.payout.bankName,
+    accountNumber: s.payout.accountNumber,
+    ifsc: s.payout.ifsc,
+    pan: s.payout.pan,
+    gst: s.payout.gst,
+    aadhaar: s.payout.aadhaar,
   };
 }
 
@@ -82,8 +97,27 @@ function StoreProfileForm({ store }: { store: Store }) {
   const baseline = useMemo(() => JSON.stringify(formFromStore(store)), [store]);
   const dirty = JSON.stringify(form) !== baseline;
 
+  const filled = (v: string) => v.trim().length > 0;
+  const addressDone = filled(form.line) && filled(form.city) && filled(form.state) && /^\d{6}$/.test(form.pin.trim());
+  const bankDone =
+    filled(form.accountName) &&
+    /^\d{9,18}$/.test(form.accountNumber.trim()) &&
+    /^[A-Za-z]{4}0[A-Za-z0-9]{6}$/.test(form.ifsc.trim());
+  const checklist = [
+    { label: 'Store logo', done: filled(form.logoUrl), req: 'Required' },
+    { label: 'Business address & PIN', done: addressDone, req: 'Required' },
+    { label: 'Bank account details', done: bankDone, req: 'Before payouts' },
+    { label: 'PAN details', done: filled(form.pan), req: 'Tax compliance' },
+    { label: 'Store banner', done: filled(form.bannerUrl), req: 'Optional' },
+    { label: 'About your store', done: filled(form.description), req: 'Optional' },
+    { label: 'GST number', done: filled(form.gst), req: 'If applicable' },
+    { label: 'Aadhaar verification', done: filled(form.aadhaar), req: 'If required' },
+  ];
+  const doneCount = checklist.filter((c) => c.done).length;
+  const progress = Math.round((doneCount / checklist.length) * 100);
+
   const set = (key: keyof ProfileFormState) => (e: { target: { value: string } }) =>
-    setForm((f) => ({ ...f, [key]: e.target.value }));
+    setForm((f) => ({ ...f, [key]: key === 'phone' ? normalizeMobileInput(e.target.value) : e.target.value }));
 
   const uploadImage = async (which: 'logo' | 'banner', files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -112,6 +146,15 @@ function StoreProfileForm({ store }: { store: Store }) {
         company: form.company.trim(),
         phone: form.phone.trim(),
         address: { line: form.line.trim(), city: form.city.trim(), state: form.state.trim(), pin: form.pin.trim() },
+        payout: {
+          accountName: form.accountName.trim(),
+          bankName: form.bankName.trim(),
+          accountNumber: form.accountNumber.trim(),
+          ifsc: form.ifsc.trim().toUpperCase(),
+          pan: form.pan.trim().toUpperCase(),
+          gst: form.gst.trim().toUpperCase(),
+          aadhaar: form.aadhaar.trim(),
+        },
         description: form.description.trim(),
         logoUrl: form.logoUrl,
         ...(form.logoPublicId ? { logoPublicId: form.logoPublicId } : {}),
@@ -186,6 +229,32 @@ function StoreProfileForm({ store }: { store: Store }) {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Onboarding checklist */}
+      <div className="rounded-2xl border border-admin-line bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-heading text-lg font-semibold">Complete your store profile</h2>
+          <span className="text-sm font-semibold text-[#58152F]">
+            {doneCount}/{checklist.length} done
+          </span>
+        </div>
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#F1E8DD]">
+          <div className="h-full rounded-full bg-gradient-to-r from-[#58152F] to-[#9A2B52] transition-[width]" style={{ width: `${progress}%` }} />
+        </div>
+        <ul className="mt-4 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+          {checklist.map((item) => (
+            <li key={item.label} className="flex items-center gap-2.5 text-sm">
+              {item.done ? (
+                <CheckCircle2 aria-hidden className="size-4.5 shrink-0 text-emerald-600" />
+              ) : (
+                <Circle aria-hidden className="size-4.5 shrink-0 text-[#C9BBA8]" />
+              )}
+              <span className={item.done ? 'text-[#181116]' : 'text-[#5C515B]'}>{item.label}</span>
+              <span className="ml-auto rounded-full bg-[#FAF4EC] px-2 py-0.5 text-[11px] font-medium text-[#8A6D2F]">{item.req}</span>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -266,6 +335,51 @@ function StoreProfileForm({ store }: { store: Store }) {
           {store.status !== 'approved' && (
             <p className="text-sm text-muted">Photo uploads unlock once an admin approves your store.</p>
           )}
+        </section>
+
+        <section className="space-y-4 rounded-2xl border border-admin-line bg-white p-5">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-[#F7EFE3] text-[#58152F]">
+              <Landmark aria-hidden className="size-4.5" />
+            </span>
+            <div>
+              <h2 className="font-heading text-lg font-semibold">Payout &amp; tax details</h2>
+              <p className="text-sm text-muted">
+                Used to pay out your earnings and for tax compliance. Visible only to you and kept private.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-4 rounded-xl bg-[#FBF7F1] p-4">
+            <p className="text-sm font-semibold text-[#58152F]">Bank account (required before payouts)</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input label="Account holder name" maxLength={120} value={form.accountName} onChange={set('accountName')} />
+              <Input label="Bank name" maxLength={120} value={form.bankName} onChange={set('bankName')} />
+              <Input
+                label="Account number"
+                inputMode="numeric"
+                maxLength={18}
+                value={form.accountNumber}
+                onChange={set('accountNumber')}
+                hint="9–18 digits"
+              />
+              <Input
+                label="IFSC code"
+                maxLength={11}
+                value={form.ifsc}
+                onChange={set('ifsc')}
+                className="uppercase"
+                hint="e.g. HDFC0001234"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Input label="PAN" maxLength={10} value={form.pan} onChange={set('pan')} className="uppercase" hint="e.g. ABCDE1234F" />
+            <Input label="GST number (if applicable)" maxLength={15} value={form.gst} onChange={set('gst')} className="uppercase" hint="15-character GSTIN" />
+            <Input label="Aadhaar (if required)" inputMode="numeric" maxLength={12} value={form.aadhaar} onChange={set('aadhaar')} hint="12 digits" />
+          </div>
+          <p className="text-xs text-muted">Leave any field blank if it does not apply. We validate the format only when a field is filled in.</p>
         </section>
 
         {saveError && (

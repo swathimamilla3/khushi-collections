@@ -5,3 +5,5 @@ export function tenDigits(input: string): string | null {
 }
 
 export const showPhone = (phone: string) => phone.replace(/^\+91(\d{5})(\d{5})$/, '+91 $1 $2');
+
+export { normalizeMobileInput } from '@shared/phone';

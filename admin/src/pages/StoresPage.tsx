@@ -4,6 +4,7 @@ import { Button } from '@shared/ui/Button';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { Input, Select, Textarea } from '@shared/ui/Field';
+import { normalizeMobileInput } from '@shared/phone';
 import { PageSummary, Pagination } from '@shared/ui/Pagination';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
@@ -301,7 +302,8 @@ function CreateStorePanel({ onClose, onCreated }: { onClose: () => void; onCreat
   });
   const [password, setPassword] = useState(generatePassword);
   const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
-  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
+    setForm((f) => ({ ...f, [key]: key === 'phone' ? normalizeMobileInput(e.target.value) : e.target.value }));
 
   const mutation = useMutation({
     mutationFn: () =>

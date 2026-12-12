@@ -32,7 +32,7 @@ import { createUnavailableStorage, type StorageAdapter } from '../media/storage.
 import { phoneNumber, type PhoneProof } from '../phone/phone.js';
 import { clearLimit, clientKey, countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
 import { storeRegistrationInput } from './store.model.js';
-import { registerStore, storeForLogin, storeView, updateStoreProfile } from './store.service.js';
+import { registerStore, storeForLogin, updateStoreProfile, vendorStoreView } from './store.service.js';
 import {
   vendorDashboard,
   vendorGetOrder,
@@ -71,7 +71,7 @@ export function vendorRoutes(
   router.get('/auth/session', async (req, res) => {
     const current = await currentVendor(config, req, res);
     res.json({
-      store: current ? storeView(current.store) : null,
+      store: current ? vendorStoreView(current.store) : null,
       csrfToken: current?.session.csrfToken ?? null,
     });
   });
@@ -120,7 +120,7 @@ export function vendorRoutes(
     if (before) await endSession(before.session._id);
     const { token, session } = await createSession('vendor', store._id);
     setSessionCookie(config, 'vendor', res, token, session);
-    res.json({ store: storeView(store), csrfToken: session.csrfToken });
+    res.json({ store: vendorStoreView(store), csrfToken: session.csrfToken });
   });
 
   // Everything below needs a signed-in store (pending stores may still see their dashboard).
@@ -133,7 +133,7 @@ export function vendorRoutes(
   });
 
   router.get('/store', (_req, res) => {
-    res.json(storeView(signedInVendor(res).store));
+    res.json(vendorStoreView(signedInVendor(res).store));
   });
 
   router.put('/store', async (req, res) => {

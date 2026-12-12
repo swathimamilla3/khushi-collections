@@ -4,7 +4,7 @@ import { Input } from '@shared/ui/Field';
 import { useMutation } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { OrderHistory } from '../account/OrderHistory';
-import { tenDigits } from '../account/phone';
+import { normalizeMobileInput, tenDigits } from '../account/phone';
 import { parseTracked, STATUS_LABELS } from '../api/orders';
 import { usePageTitle } from '../page-title';
 
@@ -38,7 +38,7 @@ export function TrackOrderPage() {
       <p className="mt-2 text-muted">Use the order number and the phone number of the order.</p>
       <form noValidate onSubmit={submit} className="mt-6 space-y-4 rounded-3xl bg-white p-5 shadow-soft">
         <Input label="Order number" autoComplete="off" autoCapitalize="characters" maxLength={20} value={number} onChange={(e) => setNumber(e.target.value)} error={errors.number} />
-        <Input label="Phone" type="tel" autoComplete="tel" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} />
+        <Input label="Phone" type="tel" autoComplete="tel" maxLength={20} value={phone} onChange={(e) => setPhone(normalizeMobileInput(e.target.value))} error={errors.phone} />
         {track.isError && (
           <p role="alert" className="text-danger">
             {errorText(track.error)}

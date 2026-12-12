@@ -4,7 +4,7 @@ import { Checkbox, Input, Select, Textarea } from '@shared/ui/Field';
 import { type FormEvent, useState } from 'react';
 import { type Address, type AddressInput, STATES, useSaveAddress } from './addresses';
 import { LocateButton } from './LocateButton';
-import { tenDigits } from './phone';
+import { normalizeMobileInput, tenDigits } from './phone';
 
 interface Props {
   customer: { phone: string; name: string };
@@ -76,7 +76,14 @@ export function AddressForm({ customer, address, canLocate = false, onSaved }: P
         />
       )}
       <Input label="Recipient" autoComplete="name" maxLength={80} {...field('recipient')} />
-      <Input label="Phone" type="tel" autoComplete="tel" maxLength={20} {...field('phone')} />
+      <Input
+        label="Phone"
+        type="tel"
+        autoComplete="tel"
+        maxLength={20}
+        value={input.phone}
+        onChange={(event) => setInput({ ...input, phone: normalizeMobileInput(event.target.value) })}
+      />
       <Textarea label="Address" autoComplete="street-address" rows={3} maxLength={300} {...field('address')} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="City" autoComplete="address-level2" maxLength={80} {...field('city')} />

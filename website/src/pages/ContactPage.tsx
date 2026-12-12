@@ -2,6 +2,7 @@ import { errorText } from '@shared/api/client';
 import { Breadcrumb } from '@shared/ui/Breadcrumb';
 import { Button } from '@shared/ui/Button';
 import { Input, Textarea } from '@shared/ui/Field';
+import { normalizeMobileInput } from '@shared/phone';
 import { useMutation } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { submitSupportTicket } from '../api/content';
@@ -148,7 +149,7 @@ export function ContactPage() {
               type="tel"
               maxLength={20}
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(normalizeMobileInput(e.target.value))}
             />
             <Input
               name="subject"

@@ -14,6 +14,7 @@ import { dayOf, endOf, startOf } from '../operations/query.js';
 import {
   type Store,
   StoreModel,
+  type StorePayout,
   type StoreStatus,
   storeProfileInput,
   storeRegistrationInput,
@@ -37,11 +38,13 @@ export interface StoreView {
   statusNote: string;
   commissionBps: number;
   productCount?: number;
+  /** Bank / tax details — included only in the vendor's own view, never the admin or public one. */
+  payout?: StorePayout;
   revision: number;
   createdAt: string;
 }
 
-/** Admin view of a store (never exposes passwords). */
+/** Admin view of a store (never exposes passwords or payout/tax details). */
 export type AdminStoreView = StoreView;
 
 export function adminStoreView(store: Store): AdminStoreView {
@@ -69,6 +72,21 @@ export function storeView(store: Store, productCount?: number): StoreView {
     revision: store.revision,
     createdAt: store.createdAt.toISOString(),
   };
+}
+
+const emptyPayout: StorePayout = {
+  accountName: '',
+  bankName: '',
+  accountNumber: '',
+  ifsc: '',
+  pan: '',
+  gst: '',
+  aadhaar: '',
+};
+
+/** The vendor's own view of their store: adds their private payout & tax details. */
+export function vendorStoreView(store: Store, productCount?: number): StoreView {
+  return { ...storeView(store, productCount), payout: { ...emptyPayout, ...store.payout } };
 }
 
 /** Builds a slug from the name that no other store uses. */
@@ -123,6 +141,7 @@ export async function updateStoreProfile(id: Types.ObjectId | string, input: unk
         company: data.company,
         phone: data.phone,
         address: data.address,
+        payout: data.payout,
         description: data.description,
         logoUrl: data.logoUrl,
         logoPublicId: data.logoPublicId ?? null,
@@ -139,7 +158,7 @@ export async function updateStoreProfile(id: Types.ObjectId | string, input: unk
     }
     throw new AppError(404, 'STORE_NOT_FOUND', 'The store does not exist');
   }
-  return storeView(updated);
+  return vendorStoreView(updated);
 }
 
 // ---- Admin management ----

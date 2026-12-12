@@ -10,6 +10,26 @@ export interface StoreAddress {
   pin: string;
 }
 
+export interface StorePayout {
+  accountName: string;
+  bankName: string;
+  accountNumber: string;
+  ifsc: string;
+  pan: string;
+  gst: string;
+  aadhaar: string;
+}
+
+export const emptyPayout: StorePayout = {
+  accountName: '',
+  bankName: '',
+  accountNumber: '',
+  ifsc: '',
+  pan: '',
+  gst: '',
+  aadhaar: '',
+};
+
 export interface Store {
   id: string;
   name: string;
@@ -19,6 +39,7 @@ export interface Store {
   email: string;
   phone: string;
   address: StoreAddress;
+  payout: StorePayout;
   logoUrl: string;
   logoPublicId: string | null;
   bannerUrl: string;
@@ -44,6 +65,18 @@ export function parseStore(data: unknown): Store {
     state: a.string('state'),
     pin: a.string('pin'),
   }));
+  const rawPayout = (data as Record<string, unknown>).payout;
+  const p = isRecord(rawPayout) ? rawPayout : {};
+  const payoutField = (key: keyof StorePayout) => (typeof p[key] === 'string' ? (p[key] as string) : '');
+  const payout: StorePayout = {
+    accountName: payoutField('accountName'),
+    bankName: payoutField('bankName'),
+    accountNumber: payoutField('accountNumber'),
+    ifsc: payoutField('ifsc'),
+    pan: payoutField('pan'),
+    gst: payoutField('gst'),
+    aadhaar: payoutField('aadhaar'),
+  };
   return {
     id: reader.string('id'),
     name: reader.string('name'),
@@ -53,6 +86,7 @@ export function parseStore(data: unknown): Store {
     email: reader.string('email'),
     phone: reader.string('phone'),
     address,
+    payout,
     logoUrl: reader.string('logoUrl'),
     logoPublicId: reader.nullable('logoPublicId', asString),
     bannerUrl: reader.string('bannerUrl'),
@@ -93,6 +127,7 @@ export interface ProfileInput {
   company: string;
   phone: string;
   address: StoreAddress;
+  payout: StorePayout;
   description: string;
   logoUrl: string;
   logoPublicId?: string;

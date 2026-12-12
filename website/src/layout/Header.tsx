@@ -1,7 +1,11 @@
 import { IconButton, iconButtonClass } from '@shared/ui/IconButton';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { StoreWordmark } from '@shared/ui/StoreName';
-import { Heart, Menu, Search, ShoppingBag, Store, User } from 'lucide-react';
+import { Coins, Heart, Menu, Search, ShoppingBag, Store, User } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { formatMoney } from '@shared/money';
+import { walletQuery } from '../api/wallet';
+import { useSession } from '../account/session';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { AccountLink } from '../account/AccountLink';
@@ -59,6 +63,7 @@ export function Header({ data }: { data: StoreData }) {
           <Store aria-hidden className="size-3.5" />
           Register Store
         </a>
+        <WalletChip />
         <AccountLink label="Account" className={iconButtonClass}>
           <User aria-hidden />
         </AccountLink>
@@ -89,6 +94,24 @@ export function Header({ data }: { data: StoreData }) {
       </nav>
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} data={data} />
     </header>
+  );
+}
+
+/** A small Khushi Wallet balance pill, shown to signed-in customers. */
+function WalletChip() {
+  const session = useSession();
+  const signedIn = Boolean(session.data?.customer);
+  const wallet = useQuery({ ...walletQuery, enabled: signedIn });
+  if (!signedIn || !wallet.data) return null;
+  return (
+    <Link
+      to={paths.account}
+      aria-label={`Khushi Wallet balance ${formatMoney(wallet.data.balance)}`}
+      className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-gold/50 bg-gold/10 px-3 py-1.5 text-xs font-semibold text-button transition hover:bg-gold/20 sm:inline-flex"
+    >
+      <Coins aria-hidden className="size-3.5 text-gold-deep" />
+      {formatMoney(wallet.data.balance)}
+    </Link>
   );
 }
 

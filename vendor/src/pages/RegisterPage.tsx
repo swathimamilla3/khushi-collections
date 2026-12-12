@@ -5,6 +5,7 @@ import { Input, Textarea } from '@shared/ui/Field';
 import { CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router';
+import { normalizeMobileInput } from '@shared/phone';
 import { createVendorCodeSender, normalizeIndianPhone, type PhoneEvidence, type VendorCodeSender } from '../api/phone-otp';
 import { SignedOutPage } from '../layout/SignedOutPage';
 import { useVendorAuth, useVendorSession } from '../session';
@@ -49,7 +50,7 @@ export function RegisterPage() {
   if (session.data?.store) return <Navigate to="/" replace />;
 
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => {
-    const val = e.target.value;
+    const val = key === 'phone' ? normalizeMobileInput(e.target.value) : e.target.value;
     setForm((f) => ({ ...f, [key]: val }));
     setFieldErrors((fe) => (fe[key] || (key === 'phone' && fe.otp) ? { ...fe, [key]: undefined, ...(key === 'phone' ? { otp: undefined } : {}) } : fe));
     if (key === 'phone') {
