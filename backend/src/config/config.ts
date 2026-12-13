@@ -81,8 +81,9 @@ const schema = z.object({
   RAZORPAY_KEY_ID: z.string().regex(/^rzp_(test|live)_[A-Za-z0-9]+$/, 'must be a Razorpay key id').optional(),
   RAZORPAY_KEY_SECRET: z.string().max(200).optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().max(200).optional(),
-  LOCATION_PROVIDER: z.enum(['mock', 'url', 'none']).optional(),
+  LOCATION_PROVIDER: z.enum(['mock', 'url', 'google', 'none']).optional(),
   LOCATION_URL: z.url({ protocol: /^https$/, error: 'must be an https URL' }).optional(),
+  GOOGLE_MAPS_API_KEY: z.string().min(1).max(200).optional(),
   STORAGE_PROVIDER: z.enum(['mock', 'cloudinary', 'none']).optional(),
   CLOUDINARY_URL: z
     .string()
@@ -114,6 +115,27 @@ function chooseProvider<T extends string>(
   }
   if (asked) return asked;
   if (missing.length === 0) return real;
+  return isProduction ? 'none' : 'mock';
+}
+
+/**
+ * The reverse-geocoder used to fill an address from a position. 'google' (Google Geocoding API,
+ * key stays on the server) is preferred when GOOGLE_MAPS_API_KEY is set, else a Nominatim-like
+ * LOCATION_URL, else off (a local mock in development).
+ */
+function chooseLocation(
+  asked: 'mock' | 'url' | 'google' | 'none' | undefined,
+  googleKey: string | undefined,
+  locationUrl: string | undefined,
+  isProduction: boolean,
+  problems: string[],
+): 'mock' | 'url' | 'google' | 'none' {
+  if (asked === 'mock' && isProduction) problems.push('LOCATION_PROVIDER=mock is not allowed in production');
+  if (asked === 'google' && !googleKey) problems.push('GOOGLE_MAPS_API_KEY is required for LOCATION_PROVIDER=google');
+  if (asked === 'url' && !locationUrl) problems.push('LOCATION_URL is required for LOCATION_PROVIDER=url');
+  if (asked) return asked;
+  if (googleKey) return 'google';
+  if (locationUrl) return 'url';
   return isProduction ? 'none' : 'mock';
 }
 
@@ -190,7 +212,7 @@ export function loadConfig(
     problems.push('RAZORPAY_KEY_ID: a live key is allowed in production only');
   }
   if (paymentProvider === 'razorpay' && v.STORE_CURRENCY !== 'INR') problems.push('STORE_CURRENCY must be INR with Razorpay');
-  const locationProvider = chooseProvider('LOCATION_PROVIDER', v.LOCATION_PROVIDER, 'url', { LOCATION_URL: v.LOCATION_URL }, isProduction, problems);
+  const locationProvider = chooseLocation(v.LOCATION_PROVIDER, v.GOOGLE_MAPS_API_KEY, v.LOCATION_URL, isProduction, problems);
   const storageProvider = chooseProvider('STORAGE_PROVIDER', v.STORAGE_PROVIDER, 'cloudinary', storageKeys, isProduction, problems);
   if (problems.length > 0) throw new ConfigError(problems);
   const cloudinary = v.CLOUDINARY_URL ? parseCloudinaryUrl(v.CLOUDINARY_URL) : null;
@@ -228,7 +250,7 @@ export function loadConfig(
         webhookSecret: v.RAZORPAY_WEBHOOK_SECRET ?? '',
       },
     },
-    location: { provider: locationProvider, url: v.LOCATION_URL ?? '' },
+    location: { provider: locationProvider, url: v.LOCATION_URL ?? '', apiKey: v.GOOGLE_MAPS_API_KEY ?? '' },
     storage: {
       provider: storageProvider,
       folder: v.STORAGE_FOLDER ?? `store-${v.NODE_ENV}`,

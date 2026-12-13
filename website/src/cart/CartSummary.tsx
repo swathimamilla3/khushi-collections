@@ -4,7 +4,7 @@ import { formatMoney } from '@shared/money';
 import { Button, buttonClass } from '@shared/ui/Button';
 import { Input } from '@shared/ui/Field';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown } from 'lucide-react';
+import { ArrowRight, ChevronDown, Lock, Tag, Wallet } from 'lucide-react';
 import { type FormEvent, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useWindow } from '../account/window-context';
@@ -21,23 +21,35 @@ interface Props {
 
 export function CartSummary({ cart, currency, updating }: Props) {
   return (
-    <section aria-labelledby="summary" aria-busy={updating} className="mt-8 h-fit rounded-3xl bg-white p-5 shadow-soft lg:sticky lg:top-36 lg:mt-0">
-      <h2 id="summary" className="text-xl font-semibold">
-        Summary
-      </h2>
-      <SummaryRows summary={cart.summary} coupon={cart.coupon?.code ?? null} currency={currency} />
-      <WalletToggle cart={cart} currency={currency} />
-      <CouponForm cart={cart} currency={currency} />
-      {cart.quantity > 0 ? (
-        <Link to={paths.checkout} className={`mt-6 w-full ${buttonClass()}`}>
-          Checkout
+    <section
+      aria-labelledby="summary"
+      aria-busy={updating}
+      className="mt-8 h-fit overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-line/70 lg:sticky lg:top-36 lg:mt-0"
+    >
+      <header className="relative flex items-center gap-2.5 overflow-hidden bg-gradient-to-r from-[#5a1834] to-[#7c3f58] px-5 py-4 text-white">
+        <Tag aria-hidden className="size-5 text-gold" />
+        <h2 id="summary" className="text-lg font-semibold">
+          Order Summary
+        </h2>
+        <span aria-hidden className="pointer-events-none absolute -top-6 -right-4 size-24 rounded-full bg-gold/15 blur-2xl" />
+      </header>
+      <div className="p-5">
+        <SummaryRows summary={cart.summary} coupon={cart.coupon?.code ?? null} currency={currency} />
+        <WalletToggle cart={cart} currency={currency} />
+        <CouponForm cart={cart} currency={currency} />
+        {cart.quantity > 0 ? (
+          <Link to={paths.checkout} className={`mt-5 w-full gap-2 ${buttonClass()}`}>
+            <Lock aria-hidden className="size-4" />
+            Checkout Now
+            <ArrowRight aria-hidden className="size-4" />
+          </Link>
+        ) : (
+          <p className="mt-5 text-muted">Nothing in your bag can be bought at the moment.</p>
+        )}
+        <Link to={paths.products} className="mt-2 flex min-h-11 items-center justify-center underline">
+          Continue shopping
         </Link>
-      ) : (
-        <p className="mt-6 text-muted">Nothing in your bag can be bought at the moment.</p>
-      )}
-      <Link to={paths.products} className="mt-2 flex min-h-11 items-center justify-center underline">
-        Continue shopping
-      </Link>
+      </div>
     </section>
   );
 }
@@ -54,12 +66,15 @@ export function WalletToggle({ cart, currency }: { cart: Cart; currency?: string
     setBusy(false);
   };
   return (
-    <div className="mt-5 border-t border-line pt-4">
+    <div className="mt-4 rounded-2xl bg-cream px-4 py-3 ring-1 ring-gold/30">
       <label className="flex cursor-pointer items-center justify-between gap-3">
-        <span className="min-w-0">
-          <span className="font-semibold">Use Khushi Wallet</span>
-          <span className="block text-sm text-muted">
-            {formatMoney(walletBalance, currency)} available · up to 20% of the order
+        <span className="flex min-w-0 items-start gap-2.5">
+          <Wallet aria-hidden className="mt-0.5 size-5 shrink-0 text-button" />
+          <span className="min-w-0">
+            <span className="font-semibold">Use Khushi Wallet</span>
+            <span className="block text-sm text-muted">
+              {formatMoney(walletBalance, currency)} available · up to 20% of the order
+            </span>
           </span>
         </span>
         <input
@@ -72,7 +87,7 @@ export function WalletToggle({ cart, currency }: { cart: Cart; currency?: string
         />
       </label>
       {cart.useWallet && walletApplied > 0 && (
-        <p className="mt-1 text-sm font-semibold text-emerald-700">
+        <p className="mt-1.5 text-sm font-semibold text-emerald-700">
           −{formatMoney(walletApplied, currency)} applied from your wallet coins.
         </p>
       )}
@@ -124,24 +139,32 @@ function CouponForm({ cart, currency }: { cart: Cart; currency?: string }) {
 
   if (cart.coupon) {
     const { coupon } = cart;
+    const saved = cart.summary.discountLines.find((line) => line.key === 'coupon')?.amount ?? 0;
     return (
-      <div ref={box} tabIndex={-1} className="mt-5 border-t border-line pt-4 outline-none">
-        <p className="wrap-anywhere">
-          Coupon <span className="font-semibold">{coupon.code}</span>
-          {coupon.problem ? '' : ' is applied.'}
-        </p>
+      <div ref={box} tabIndex={-1} className="mt-4 rounded-2xl bg-pink-50 px-4 py-3 outline-none">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="wrap-anywhere">
+              Coupon <span className="font-semibold">{coupon.code}</span>
+              {coupon.problem ? '' : ' is applied.'}
+            </p>
+            {!coupon.problem && saved > 0 && (
+              <p className="text-sm font-semibold text-emerald-700">You save {formatMoney(saved, currency)}</p>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-wrap justify-end gap-2">
+            {coupon.problem?.code === 'SIGN_IN' && <Button onClick={signIn}>Sign in</Button>}
+            <Button variant="secondary" loading={busy} onClick={() => void run(actions.removeCoupon)} className="!min-h-9 !px-4 text-sm">
+              Remove
+            </Button>
+          </div>
+        </div>
         {coupon.problem && (
-          <p role="status" className="text-sm font-semibold text-danger">
+          <p role="status" className="mt-1 text-sm font-semibold text-danger">
             {coupon.problem.message}
             {coupon.problem.code === 'MINIMUM' && `: it starts at ${formatMoney(coupon.minOrder, currency)}`}.
           </p>
         )}
-        <div className="mt-2 flex flex-wrap gap-2">
-          {coupon.problem?.code === 'SIGN_IN' && <Button onClick={signIn}>Sign in</Button>}
-          <Button variant="secondary" loading={busy} onClick={() => void run(actions.removeCoupon)}>
-            Remove coupon
-          </Button>
-        </div>
         {error && (
           <p role="alert" className="mt-1 text-sm text-danger">
             {error}

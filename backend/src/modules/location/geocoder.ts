@@ -55,8 +55,54 @@ const lookup = (base: string): Geocoder['find'] => async ({ latitude, longitude 
   };
 };
 
+/** Google Geocoding API (developers.google.com/maps/documentation/geocoding). Key stays on the server. */
+const googleAnswer = z.object({
+  status: z.string(),
+  results: z
+    .array(
+      z.object({
+        address_components: z.array(z.object({ long_name: z.string(), short_name: z.string(), types: z.array(z.string()) })),
+      }),
+    )
+    .default([]),
+});
+
+const googleLookup = (apiKey: string): Geocoder['find'] => async ({ latitude, longitude }) => {
+  const url = new URL('https://maps.googleapis.com/maps/api/geocode/json');
+  for (const [key, value] of Object.entries({ latlng: `${latitude},${longitude}`, language: 'en', region: 'in', key: apiKey })) {
+    url.searchParams.set(key, value);
+  }
+  let data: unknown;
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+    if (!response.ok) throw failed();
+    data = await response.json();
+  } catch {
+    throw failed();
+  }
+  const parsed = googleAnswer.safeParse(data);
+  if (!parsed.success || parsed.data.status !== 'OK' || parsed.data.results.length === 0) throw failed();
+  // The first result is the most specific. Pull each field from the component whose type matches.
+  const components = parsed.data.results[0]!.address_components;
+  const of = (type: string) => components.find((c) => c.types.includes(type))?.long_name ?? '';
+  const streetNumber = of('street_number');
+  const route = of('route');
+  const area = of('sublocality_level_1') || of('sublocality') || of('neighborhood');
+  const city = of('locality') || of('postal_town') || of('administrative_area_level_2');
+  const pin = of('postal_code').replace(/\s/g, '');
+  const state = of('administrative_area_level_1').trim().toLowerCase();
+  return {
+    address: [[streetNumber, route].filter(Boolean).join(' '), area].filter(Boolean).join(', ').slice(0, 300),
+    city: city.slice(0, 80),
+    state: STATES.find((s) => s.toLowerCase() === state) ?? '',
+    pin: /^[1-9]\d{5}$/.test(pin) ? pin : '',
+  };
+};
+
 export function createGeocoder({ location }: Config): Geocoder {
   switch (location.provider) {
+    case 'google':
+      return { available: true, find: googleLookup(location.apiKey) };
     case 'url':
       return { available: true, find: lookup(location.url) };
     case 'mock':

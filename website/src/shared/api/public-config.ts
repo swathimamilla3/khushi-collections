@@ -6,6 +6,7 @@ export interface PublicConfig {
   storeName: string;
   currency: string;
   signIn: SignInConfig;
+  canLocate: boolean;
 }
 
 export interface FirebaseKeys {
@@ -33,7 +34,7 @@ function parseSignIn(data: unknown): SignInConfig {
 
 function parsePublicConfig(data: unknown): PublicConfig {
   if (isRecord(data) && typeof data.storeName === 'string' && typeof data.currency === 'string') {
-    return { storeName: data.storeName, currency: data.currency, signIn: parseSignIn(data.signIn) };
+    return { storeName: data.storeName, currency: data.currency, signIn: parseSignIn(data.signIn), canLocate: data.canLocate === true };
   }
   throw new ApiError(200, 'UNEXPECTED_RESPONSE', 'The server returned an unexpected response');
 }

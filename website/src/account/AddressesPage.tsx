@@ -1,4 +1,5 @@
 import { errorText } from '@shared/api/client';
+import { usePublicConfig } from '@shared/api/public-config';
 import { Badge } from '@shared/ui/Badge';
 import { Button } from '@shared/ui/Button';
 import { Modal } from '@shared/ui/Dialog';
@@ -14,6 +15,7 @@ import { showPhone } from './phone';
 
 export function AddressesPage() {
   const { customer } = useAccount();
+  const config = usePublicConfig();
   const addresses = useAddresses(customer.phone);
   const makeDefault = useSaveAddress(customer.phone);
   const remove = useRemoveAddress(customer.phone);
@@ -104,6 +106,7 @@ export function AddressesPage() {
         <AddressForm
           customer={customer}
           address={editing === 'new' ? null : editing}
+          canLocate={config.data?.canLocate ?? false}
           onSaved={() => {
             setEditing(null);
             toast('The address was saved.');
