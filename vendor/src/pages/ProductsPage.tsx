@@ -14,6 +14,7 @@ import { ExternalLink, Pencil, X } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
+  deleteVendorProduct,
   fetchVendorProduct,
   fetchVendorProducts,
   PRODUCT_STATUSES,
@@ -30,7 +31,7 @@ const STATUS_TONE: Record<ProductStatus, 'gold' | 'dark' | 'muted'> = {
 };
 
 const STATUS_FILTER_OPTIONS = [
-  { value: '', label: 'All (excludes archived)' },
+  { value: '', label: 'All statuses' },
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive' },
   { value: 'draft', label: 'Draft' },
@@ -72,6 +73,24 @@ export function ProductsPage() {
 
   const [editingStatusId, setEditingStatusId] = useState<string | null>(null);
   const [viewProductId, setViewProductId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteVendorProduct(id),
+    onSuccess: (res) => {
+      setDeleteTarget(null);
+      client.removeQueries({ queryKey: ['vendor-product', res.id] });
+      void client.invalidateQueries({ queryKey: ['vendor-products'] });
+      void client.invalidateQueries({ queryKey: ['vendor-dashboard'] });
+      toast(
+        res.action === 'archived'
+          ? 'Product has existing orders and was archived.'
+          : 'Product deleted.',
+        'success',
+      );
+    },
+    onError: (err) => toast(errorText(err), 'error'),
+  });
 
   const statusMutation = useMutation({
     mutationFn: ({ id, nextStatus }: { id: string; nextStatus: ProductStatus }) =>
@@ -112,9 +131,9 @@ export function ProductsPage() {
   const hasFilters = Boolean(search || status);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-heading text-2xl font-semibold">My products</h1>
+    <div className="space-y-3 sm:space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+        <h1 className="font-heading text-xl font-semibold sm:text-2xl">My products</h1>
         {approved && (
           <Link to={`${base}/products/new`} className={buttonClass('primary')}>
             Add product
@@ -122,15 +141,17 @@ export function ProductsPage() {
         )}
       </div>
 
-      <form onSubmit={applyFilters} className="space-y-3 rounded-2xl border border-admin-line bg-white p-3" aria-label="Filter products">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Input label="Search" placeholder="Name or SKU" value={draftSearch} onChange={(e) => setDraftSearch(e.target.value)} />
+      <form onSubmit={applyFilters} className="rounded-2xl border border-admin-line bg-white p-2.5 sm:p-3" aria-label="Filter products">
+        <div className="grid grid-cols-[1fr_auto] items-end gap-2 sm:grid-cols-2 sm:gap-3">
+          <div className="col-span-2 sm:col-span-1">
+            <Input label="Search" placeholder="Name or SKU" value={draftSearch} onChange={(e) => setDraftSearch(e.target.value)} />
+          </div>
           <Select label="Status" value={status} onChange={(e) => updateParam({ status: e.target.value })} options={STATUS_FILTER_OPTIONS} />
-        </div>
-        <div className="flex justify-end">
-          <Button type="submit" variant="primary">
-            Apply
-          </Button>
+          <div className="sm:col-span-2 sm:flex sm:justify-end">
+            <Button type="submit" variant="primary">
+              Apply
+            </Button>
+          </div>
         </div>
       </form>
 
@@ -252,6 +273,13 @@ export function ProductsPage() {
                   >
                     View
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget({ id: item.id, name: item.name })}
+                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-danger/50 px-5 py-2 text-sm font-semibold text-danger transition hover:bg-danger/10"
+                  >
+                    Delete
+                  </button>
                 </div>
               </article>
             ))}
@@ -339,6 +367,13 @@ export function ProductsPage() {
                         >
                           View
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget({ id: item.id, name: item.name })}
+                          className="rounded-full border border-danger/50 px-3 py-1.5 text-xs font-semibold text-danger hover:bg-danger/10"
+                        >
+                          Delete
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -358,6 +393,50 @@ export function ProductsPage() {
           storefrontBase={storefrontBase}
           onClose={() => setViewProductId(null)}
         />
+      )}
+
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-product-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          onClick={() => {
+            if (!deleteMutation.isPending) setDeleteTarget(null);
+          }}
+        >
+          <div
+            className="pop-enter w-full max-w-md rounded-2xl border border-admin-line bg-white p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="delete-product-title" className="font-heading text-lg font-semibold text-dark">
+              Delete product?
+            </h2>
+            <p className="mt-2 text-sm text-muted">
+              Are you sure you want to delete <span className="font-semibold text-dark">{deleteTarget.name}</span>?
+              Products linked to existing orders will be archived instead.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={deleteMutation.isPending}
+                onClick={() => setDeleteTarget(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                className="bg-danger hover:bg-danger/90"
+                loading={deleteMutation.isPending}
+                onClick={() => deleteMutation.mutate(deleteTarget.id)}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

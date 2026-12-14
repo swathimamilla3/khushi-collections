@@ -276,6 +276,19 @@ export function updateVendorProductStatus(id: string, status: ProductStatus) {
   });
 }
 
+export function deleteVendorProduct(id: string) {
+  return apiRequest(
+    `/vendor/products/${encodeURIComponent(id)}`,
+    (data) => {
+      const r = new Reader(data);
+      const action = r.string('action');
+      if (action !== 'archived' && action !== 'deleted') throw unexpected();
+      return { action: action as 'archived' | 'deleted', id: r.string('id') };
+    },
+    { method: 'DELETE' },
+  );
+}
+
 export interface VendorAttribute {
   id: string;
   name: string;
@@ -288,6 +301,10 @@ export function fetchVendorCategories(signal?: AbortSignal) {
     (data) => new Reader(data).list('items', parseCategory),
     signal ? { signal } : {},
   );
+}
+
+export function createVendorCategory(body: { name: string; level: 'main' | 'sub'; parent: string | null }) {
+  return apiRequest('/vendor/categories', parseCategory, { method: 'POST', body });
 }
 
 export function fetchVendorAttributes(signal?: AbortSignal) {

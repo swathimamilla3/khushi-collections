@@ -7,6 +7,7 @@ import type { StorageAdapter } from '../media/storage.js';
 import {
   archiveAdminProduct,
   createAdminProduct,
+  deleteOrArchiveAdminProduct,
   getAdminProduct,
   listAdminProducts,
   updateAdminProduct,
@@ -63,6 +64,17 @@ export async function vendorArchiveProduct(
 ) {
   await ownOrFail(storeId, id);
   return archiveAdminProduct(id, input, note);
+}
+
+export async function vendorDeleteProduct(
+  storeId: Types.ObjectId | string,
+  id: string,
+  storage?: StorageAdapter,
+  logger?: Logger,
+  note?: Note,
+) {
+  await ownOrFail(storeId, id);
+  return deleteOrArchiveAdminProduct(id, storage, logger, note);
 }
 
 export async function vendorUpdateProductStatus(

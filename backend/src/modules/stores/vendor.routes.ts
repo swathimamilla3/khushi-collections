@@ -16,10 +16,12 @@ import {
 } from '../auth/guards.js';
 import { clearSessionCookie, createSession, endSession, setSessionCookie } from '../auth/session.js';
 import { listAdminAttributes } from '../catalogue/attribute.js';
-import { listAdminCategories } from '../catalogue/category.service.js';
+import { createCategory, listAdminCategories } from '../catalogue/category.service.js';
+import { objectId, requiredText } from '../catalogue/fields.js';
 import {
   vendorArchiveProduct,
   vendorCreateProduct,
+  vendorDeleteProduct,
   vendorGetProduct,
   vendorListProducts,
   vendorUpdateProduct,
@@ -161,9 +163,33 @@ export function vendorRoutes(
     res.json(await vendorUpdateOrderStatus(signedInVendor(res).store._id, String(req.params.number), req.body));
   });
 
-  // Read-only category & attribute lists for the product editor.
+  // Category & attribute lists for the product editor (vendors may also add missing categories/subcategories).
   router.get('/categories', async (req, res) => {
     res.json(await listAdminCategories(req.query));
+  });
+
+  router.post('/categories', requireApprovedStore, async (req, res) => {
+    const storeId = signedInVendor(res).store._id;
+    await enforce({ key: `vendor-category:${storeId.toHexString()}`, max: 30, windowMs: HOUR });
+    const data = validate(
+      z.object({
+        name: requiredText(80),
+        level: z.enum(['main', 'sub']),
+        parent: objectId.nullable().default(null),
+      }),
+      req.body,
+    );
+    const created = await createCategory(
+      { name: data.name, level: data.level, parent: data.level === 'sub' ? data.parent : null, active: true },
+      storage,
+    );
+    res.status(201).json({
+      id: created._id.toHexString(),
+      name: created.name,
+      slug: created.slug,
+      level: created.level,
+      parent: created.parent?.toHexString() ?? null,
+    });
   });
 
   router.get('/attributes', async (req, res) => {
@@ -221,6 +247,16 @@ export function vendorRoutes(
   products.patch('/:id/status', async (req, res) => {
     const product = await vendorUpdateProductStatus(signedInVendor(res).store._id, String(req.params.id), req.body);
     res.json(product);
+  });
+
+  products.delete('/:id', async (req, res) => {
+    const result = await vendorDeleteProduct(
+      signedInVendor(res).store._id,
+      String(req.params.id),
+      storage,
+      logger,
+    );
+    res.json(result);
   });
 
   router.use('/products', products);

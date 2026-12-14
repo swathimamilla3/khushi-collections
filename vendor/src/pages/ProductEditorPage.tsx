@@ -1,4 +1,5 @@
 import { ApiError, errorText } from '@shared/api/client';
+import { ColourSelect } from '@shared/catalogue/ColourSelect';
 import {
   buildOptionList,
   DEFAULT_COLOURS,
@@ -19,6 +20,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2, X } from 'lucide-react';
 import { type FormEvent, useId, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
+  createVendorCategory,
   createVendorProduct,
   fetchVendorAttributes,
   fetchVendorCategories,
@@ -28,6 +30,7 @@ import {
   PRODUCT_STATUSES,
   type ProductStatus,
   rupeesToPaise,
+  type VendorCategory,
   updateVendorProduct,
   uploadVendorMedia,
 } from '../api/catalogue';
@@ -276,6 +279,40 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes }: Ed
     return [{ value: '', label: 'Uncategorised' }, ...categories.map((c) => ({ value: c.id, label: labelOf(c) }))];
   }, [categories]);
 
+  const mainCategories = useMemo(
+    () => categories.filter((c) => c.level === 'main'),
+    [categories],
+  );
+  const [showNewCategory, setShowNewCategory] = useState(false);
+  const [newCatLevel, setNewCatLevel] = useState<'main' | 'sub'>('main');
+  const [newCatParent, setNewCatParent] = useState('');
+  const [newCatName, setNewCatName] = useState('');
+
+  const createCategoryMutation = useMutation({
+    mutationFn: () => {
+      const trimmed = newCatName.trim();
+      if (!trimmed) throw new Error('Enter a category name.');
+      if (newCatLevel === 'sub' && !newCatParent) throw new Error('Select a parent main category.');
+      return createVendorCategory({
+        name: trimmed,
+        level: newCatLevel,
+        parent: newCatLevel === 'sub' ? newCatParent : null,
+      });
+    },
+    onSuccess: (created) => {
+      client.setQueryData<VendorCategory[]>(['vendor-categories'], (old) =>
+        old ? [...old, created] : [created],
+      );
+      void client.invalidateQueries({ queryKey: ['vendor-categories'] });
+      setForm((f) => ({ ...f, category: created.id }));
+      setNewCatName('');
+      setNewCatParent('');
+      setShowNewCategory(false);
+      toast(`${created.level === 'sub' ? 'Subcategory' : 'Category'} "${created.name}" added and selected.`, 'success');
+    },
+    onError: (err) => toast(errorText(err), 'error'),
+  });
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       const mrpPaise = rupeesToPaise(form.mrp);
@@ -450,12 +487,80 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes }: Ed
               onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as ProductStatus }))}
               options={PRODUCT_STATUSES}
             />
-            <Select
-              label="Category"
-              value={form.category}
-              onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-              options={categoryOptions}
-            />
+            <div className="space-y-2">
+              <Select
+                label="Category"
+                value={form.category}
+                onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
+                options={categoryOptions}
+              />
+              {!showNewCategory ? (
+                <button
+                  type="button"
+                  onClick={() => setShowNewCategory(true)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-button hover:underline"
+                >
+                  <Plus aria-hidden className="size-3.5" />
+                  Add new category / subcategory
+                </button>
+              ) : (
+                <div className="space-y-2.5 rounded-xl border border-admin-line bg-cream/50 p-3">
+                  <p className="text-xs font-semibold text-dark">New category / subcategory</p>
+                  <Select
+                    label="Type"
+                    value={newCatLevel}
+                    onChange={(e) => {
+                      const level = e.target.value as 'main' | 'sub';
+                      setNewCatLevel(level);
+                      if (level === 'main') setNewCatParent('');
+                    }}
+                    options={[
+                      { value: 'main', label: 'Main category' },
+                      { value: 'sub', label: 'Subcategory' },
+                    ]}
+                  />
+                  {newCatLevel === 'sub' && (
+                    <Select
+                      label="Parent main category"
+                      value={newCatParent}
+                      onChange={(e) => setNewCatParent(e.target.value)}
+                      options={[
+                        { value: '', label: mainCategories.length ? 'Select main category…' : 'Create a main category first' },
+                        ...mainCategories.map((c) => ({ value: c.id, label: c.name })),
+                      ]}
+                    />
+                  )}
+                  <Input
+                    label={newCatLevel === 'sub' ? 'Subcategory name' : 'Category name'}
+                    placeholder={newCatLevel === 'sub' ? 'e.g. Organza Sarees' : 'e.g. Bridal Collection'}
+                    maxLength={80}
+                    value={newCatName}
+                    onChange={(e) => setNewCatName(e.target.value)}
+                  />
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={createCategoryMutation.isPending}
+                      onClick={() => {
+                        setShowNewCategory(false);
+                        setNewCatName('');
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      loading={createCategoryMutation.isPending}
+                      onClick={() => createCategoryMutation.mutate()}
+                    >
+                      Add &amp; select
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
           <Textarea
             label="Description"
@@ -557,15 +662,9 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes }: Ed
         </section>
 
         <section className="space-y-4 rounded-2xl border border-admin-line bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-heading text-lg font-semibold">Options & stock</h2>
-              <p className="text-xs text-muted">Add a row for each colour or size. Leave colour and size blank if there is only one.</p>
-            </div>
-            <Button variant="secondary" onClick={() => setForm((f) => ({ ...f, variants: [...f.variants, emptyVariant(`new-${Date.now()}-${f.variants.length}`)] }))}>
-              <Plus aria-hidden className="size-4" />
-              Add option
-            </Button>
+          <div>
+            <h2 className="font-heading text-lg font-semibold">Variations & stock</h2>
+            <p className="text-xs text-muted">Add a row for each colour or size. Leave colour and size blank if there is only one.</p>
           </div>
 
           <div className="space-y-4">
@@ -575,10 +674,10 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes }: Ed
               return (
                 <div key={v.key} className="space-y-3 rounded-xl border border-admin-line p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold">Option {idx + 1}{v.id ? '' : ' (New)'}</span>
+                    <span className="text-sm font-semibold">Variation {idx + 1}{v.id ? '' : ' (New)'}</span>
                     <button
                       type="button"
-                      aria-label={`Remove option ${idx + 1}`}
+                      aria-label={`Remove variation ${idx + 1}`}
                       disabled={form.variants.length <= 1}
                       onClick={() => setForm((f) => ({ ...f, variants: f.variants.filter((_, i) => i !== idx) }))}
                       className="rounded-full border border-danger p-1.5 text-danger hover:bg-cream disabled:opacity-40"
@@ -587,12 +686,11 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes }: Ed
                     </button>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <Select
+                    <ColourSelect
                       label="Colour"
                       value={v.colourName}
                       options={buildOptionList(DEFAULT_COLOURS, colourAttrValues, v.colourName, 'Select colour')}
-                      onChange={(e) => {
-                        const colourName = e.target.value;
+                      onChange={(colourName) => {
                         updateVariant(idx, {
                           colourName,
                           colourHex: colourName ? hexForColour(colourName, v.colourHex) : v.colourHex,
@@ -622,6 +720,17 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes }: Ed
                 </div>
               );
             })}
+          </div>
+
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setForm((f) => ({ ...f, variants: [...f.variants, emptyVariant(`new-${Date.now()}-${f.variants.length}`)] }))}
+            >
+              <Plus aria-hidden className="size-4" />
+              Add variation
+            </Button>
           </div>
         </section>
 
