@@ -139,7 +139,7 @@ export function vendorRoutes(
   });
 
   router.put('/store', async (req, res) => {
-    const updated = await updateStoreProfile(signedInVendor(res).store._id, req.body);
+    const updated = await updateStoreProfile(signedInVendor(res).store._id, req.body, storage, logger);
     res.json(updated);
   });
 

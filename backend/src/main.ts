@@ -10,6 +10,7 @@ import { assertBuilt, defaultBuilds } from './http/frontend.js';
 import { createLogger } from './logger.js';
 import { createFirstAdmin } from './modules/admins/admin.js';
 import { createMailer } from './modules/email/mailer.js';
+import { createStorage } from './modules/media/storage.js';
 import { startJobs } from './modules/orders/jobs.js';
 import { createGateway } from './modules/payments/create.js';
 import { seedCatalogue } from './seed/seed.js';
@@ -32,12 +33,14 @@ async function main(): Promise<void> {
   // Shared with the jobs.
   const gateway = createGateway(config);
   const mailer = createMailer(config, logger);
+  const storage = createStorage(config, logger);
   const app = createApp({
     config,
     logger,
     database,
     gateway,
     mailer,
+    storage,
     ...(config.isProduction ? { frontend: defaultBuilds } : {}),
   });
   const server = createServer(app);
@@ -88,7 +91,7 @@ async function main(): Promise<void> {
   await database.connect();
   if (stopping) return;
   await ensureIndexes();
-  background.jobs = startJobs({ config, gateway, mailer, logger });
+  background.jobs = startJobs({ config, gateway, mailer, storage, logger });
   if (memory && config.env === 'development') {
     const { created } = await seedCatalogue(config.env);
     logger.info({ created }, 'sample catalogue added to the in-memory database');

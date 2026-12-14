@@ -3,12 +3,15 @@ import { Types } from 'mongoose';
 import { z } from 'zod';
 import { unique } from '../../database/duplicates.js';
 import { AppError, validate } from '../../http/errors.js';
+import type { Logger } from '../../logger.js';
 import { multilineText, requiredText, text } from '../../validation/text.js';
 import { adminEmail, adminPassword } from '../admins/admin.js';
 import { hashPassword } from '../admins/password.js';
 import { endAllSessions } from '../auth/session.js';
 import { objectId, slugFrom } from '../catalogue/fields.js';
 import { ProductModel } from '../catalogue/product.model.js';
+import { removeUnreferencedMedia } from '../media/media.service.js';
+import type { StorageAdapter } from '../media/storage.js';
 import { OrderModel } from '../orders/order.model.js';
 import { dayOf, endOf, startOf } from '../operations/query.js';
 import {
@@ -131,8 +134,16 @@ export async function storeById(id: Types.ObjectId | string): Promise<Store | nu
 }
 
 /** The vendor edits their own profile. Status, email and commission are not changed here. */
-export async function updateStoreProfile(id: Types.ObjectId | string, input: unknown): Promise<StoreView> {
+export async function updateStoreProfile(
+  id: Types.ObjectId | string,
+  input: unknown,
+  storage?: StorageAdapter,
+  logger?: Logger,
+): Promise<StoreView> {
   const data = validate(storeProfileInput, input);
+  const previous = await StoreModel.findById(id, 'logoPublicId bannerPublicId').lean();
+  const nextLogoId = data.logoPublicId ?? null;
+  const nextBannerId = data.bannerPublicId ?? null;
   const updated = await StoreModel.findOneAndUpdate(
     { _id: id, revision: data.revision },
     {
@@ -144,9 +155,9 @@ export async function updateStoreProfile(id: Types.ObjectId | string, input: unk
         payout: data.payout,
         description: data.description,
         logoUrl: data.logoUrl,
-        logoPublicId: data.logoPublicId ?? null,
+        logoPublicId: nextLogoId,
         bannerUrl: data.bannerUrl,
-        bannerPublicId: data.bannerPublicId ?? null,
+        bannerPublicId: nextBannerId,
       },
       $inc: { revision: 1 },
     },
@@ -157,6 +168,12 @@ export async function updateStoreProfile(id: Types.ObjectId | string, input: unk
       throw new AppError(409, 'CONFLICT', 'This store was changed elsewhere. Reload and try again.');
     }
     throw new AppError(404, 'STORE_NOT_FOUND', 'The store does not exist');
+  }
+  if (storage && previous) {
+    const replaced: string[] = [];
+    if (previous.logoPublicId && previous.logoPublicId !== nextLogoId) replaced.push(previous.logoPublicId);
+    if (previous.bannerPublicId && previous.bannerPublicId !== nextBannerId) replaced.push(previous.bannerPublicId);
+    if (replaced.length > 0) await removeUnreferencedMedia(storage, replaced, logger);
   }
   return vendorStoreView(updated);
 }

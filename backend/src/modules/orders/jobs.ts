@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import type { Config } from '../../config/config.js';
 import type { Logger } from '../../logger.js';
 import type { Mailer } from '../email/mailer.js';
+import { cleanupOrphanMedia } from '../media/media.service.js';
+import type { StorageAdapter } from '../media/storage.js';
 import { GatewayError, type PaymentGateway } from '../payments/gateway.js';
 import { RefundModel, WebhookEventModel } from '../payments/payment.model.js';
 import { handleEvent } from '../payments/webhook.js';
@@ -16,6 +18,7 @@ export interface JobContext {
   config: Config;
   gateway: PaymentGateway;
   mailer: Mailer;
+  storage?: StorageAdapter;
   logger: Logger;
 }
 
@@ -94,12 +97,27 @@ async function claimCheck(now: Date): Promise<Order | null> {
 export function startJobs(context: JobContext, everyMs = 15_000): { stop: () => Promise<void> } {
   let running: Promise<void> = Promise.resolve();
   let busy = false;
+  let lastMediaSweep = 0;
+  const MEDIA_SWEEP_MS = 6 * HOUR;
   const timer = setInterval(() => {
     if (busy || mongoose.connection.readyState !== mongoose.ConnectionStates.connected) return;
     busy = true;
-    running = runJobs(context).finally(() => {
-      busy = false;
-    });
+    running = runJobs(context)
+      .then(async () => {
+        const now = Date.now();
+        if (context.storage?.available && now - lastMediaSweep >= MEDIA_SWEEP_MS) {
+          lastMediaSweep = now;
+          try {
+            const { removed } = await cleanupOrphanMedia(context.storage, 24 * HOUR, context.logger);
+            if (removed > 0) context.logger.info({ removed }, 'orphan media cleaned up');
+          } catch (error) {
+            context.logger.error({ job: 'media-cleanup', err: error }, 'job failed, will retry');
+          }
+        }
+      })
+      .finally(() => {
+        busy = false;
+      });
   }, everyMs);
   return {
     stop: () => {
