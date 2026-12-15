@@ -16,7 +16,7 @@ const OrderDetailPage = lazy(orReload(async () => ({ default: (await import('./p
 const AnalyticsPage = lazy(orReload(async () => ({ default: (await import('./pages/AnalyticsPage')).AnalyticsPage })));
 const WalletPage = lazy(orReload(async () => ({ default: (await import('./pages/WalletPage')).WalletPage })));
 
-/** Sends `/vendor/` (and any slug-less path) to the signed-in store's own slug, e.g. `/vendor/sri-vinayaka-collections`. */
+/** Sends `/vendor/` (and any slug-less path) to the signed-in store's own slug, e.g. `/vendor/deccan-zari-house`. */
 function StoreHome() {
   const session = useVendorSession();
   const slug = session.data?.store?.slug;

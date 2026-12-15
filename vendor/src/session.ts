@@ -23,7 +23,7 @@ const sessionQuery = queryOptions({
 
 export const useVendorSession = () => useQuery(sessionQuery);
 
-/** The slug-scoped base of every in-app link, e.g. `/sri-vinayaka-collections`. Empty before the slug is known. */
+/** The slug-scoped base of every in-app link, e.g. `/deccan-zari-house`. Empty before the slug is known. */
 export function useVendorBase(): string {
   const { slug } = useParams();
   return slug ? `/${slug}` : '';
