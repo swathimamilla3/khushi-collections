@@ -15,7 +15,7 @@ import { useWindow } from '../account/window-context';
  * asked to sign in first. Spending the balance happens at checkout.
  */
 const SYMBOLS = ['🎁', '⭐', '🔔', '🎄', '🍬', '❄️', '🎀', '🌟', '🧦', '🎅'];
-const WAVE_SIZE = 14;
+const WAVE_SIZE = 10;
 const FIRST_DROP_MS = 7_000;
 const DROP_INTERVAL_MS = 5 * 60 * 1000; // a fresh shower every 5 minutes
 
@@ -44,22 +44,27 @@ function inSeason(): boolean {
   return new Date().getMonth() === 11; // December
 }
 
-const GROUP_SIZE = 4; // gifts released together
-const GROUP_GAP = 2.4; // seconds of pause between each group of gifts
-const WITHIN_SPREAD = 0.35; // slight offset between gifts in the same group
+const STAGGER_MIN = 1.1; // seconds between consecutive gifts
+const STAGGER_SPREAD = 0.7;
 
 function buildWave(): FallItem[] {
-  return Array.from({ length: WAVE_SIZE }, (_, i) => {
-    const group = Math.floor(i / GROUP_SIZE);
-    const within = i % GROUP_SIZE;
+  // Spread gifts across distinct horizontal lanes (shuffled) so they never clump together.
+  const lanes = Array.from({ length: WAVE_SIZE }, (_, i) => i);
+  for (let i = lanes.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [lanes[i], lanes[j]] = [lanes[j]!, lanes[i]!];
+  }
+  const laneWidth = 88 / WAVE_SIZE;
+  let elapsed = 0;
+  return lanes.map((lane, i) => {
+    const delay = i === 0 ? 0 : (elapsed += STAGGER_MIN + Math.random() * STAGGER_SPREAD);
     return {
       id: Date.now() + i,
       symbol: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]!,
-      left: 3 + Math.random() * 92,
-      // Each group of ~4 falls together, then a gap before the next group.
-      delay: group * GROUP_GAP + within * WITHIN_SPREAD + Math.random() * 0.2,
-      duration: 7 + Math.random() * 4,
-      size: 2.1 + Math.random() * 1.6,
+      left: 6 + lane * laneWidth + Math.random() * (laneWidth * 0.6),
+      delay: Number(delay.toFixed(2)),
+      duration: Number((7.5 + Math.random() * 3).toFixed(2)),
+      size: 2.1 + Math.random() * 1.4,
     };
   });
 }
@@ -82,25 +87,37 @@ export function ChristmasGiftDrop() {
   const waveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const noneLeft = signedIn && wallet.data?.remainingToday === 0;
+  const eligibilityRef = useRef({ signedIn, remainingToday: wallet.data?.remainingToday });
+  eligibilityRef.current = { signedIn, remainingToday: wallet.data?.remainingToday };
 
   const sendWave = useCallback(() => {
     if (document.hidden) return;
-    if (signedIn && wallet.data && wallet.data.remainingToday <= 0) return; // all caught today
+    const { signedIn: isSignedIn, remainingToday } = eligibilityRef.current;
+    if (isSignedIn && remainingToday !== undefined && remainingToday <= 0) return; // all caught today
     const wave = buildWave();
     setItems(wave);
     const lifetime = Math.max(...wave.map((w) => w.delay + w.duration)) * 1000 + 500;
     clearTimeout(waveTimer.current);
     waveTimer.current = setTimeout(() => setItems([]), lifetime);
-  }, [signedIn, wallet.data]);
+  }, []);
 
   useEffect(() => {
     if (!active) return;
     const first = setTimeout(sendWave, FIRST_DROP_MS);
     const interval = setInterval(sendWave, DROP_INTERVAL_MS);
+    const onVisibility = () => {
+      // Clear any mid-wave gifts when the tab is hidden so they never burst together on return.
+      if (document.hidden) {
+        clearTimeout(waveTimer.current);
+        setItems([]);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       clearTimeout(first);
       clearInterval(interval);
       clearTimeout(waveTimer.current);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [active, sendWave]);
 
@@ -139,6 +156,14 @@ export function ChristmasGiftDrop() {
 
   return (
     <>
+      {/* Gold corner glow lighting while gifts are falling */}
+      {items.length > 0 && (
+        <div
+          aria-hidden="true"
+          className="gift-corner-glow pointer-events-none fixed inset-0 z-[14] transition-opacity duration-500"
+        />
+      )}
+
       {/* The falling shower */}
       {items.map((it) => (
         <button
