@@ -18,7 +18,6 @@ import { isNotFound, type ProductDetail, productQuery, type Variant } from '../a
 import { Gallery } from '../catalogue/Gallery';
 import { OptionGroup } from '../catalogue/OptionGroup';
 import { ProductRow } from '../catalogue/ProductRow';
-import { ProductReviews } from '../catalogue/ProductReviews';
 import { chooseColour, chooseSize, colourOptions, pickVariant, sizeOptions } from '../catalogue/variants';
 import { usePageTitle } from '../page-title';
 import { categoryPath, paths } from '../route-map';
@@ -105,7 +104,6 @@ function ProductView({ product }: { product: ProductDetail }) {
         </div>
       </div>
       <Details product={product} />
-      <ProductReviews slug={product.slug} />
       <ProductRow title="Bestsellers" flag="bestseller" excludeId={product.id} />
       <ProductRow title="Trending" flag="trending" excludeId={product.id} />
     </div>
