@@ -100,17 +100,17 @@ export function HomePage() {
 function ChristmasBanner() {
   return (
     <Link
-      to="/products?flag=festive"
-      aria-label="Christmas Grand Sale — up to 90% off across sarees, half sarees and dresses. Use code XMAS90. Shop the deals."
+      to="/products"
+      aria-label="Christmas Grand Sale — Sale from Dec 17 to Jan 3. Up to 90% off across sarees, half sarees and dresses. Shop the deals."
       className="block"
     >
       <img
         src="/images/christmas-banner.jpg"
-        alt="Christmas Grand Sale — up to 90% off across sarees, half sarees and dresses. Use code XMAS90."
-        width={2172}
-        height={724}
+        alt="Christmas Grand Sale — Sale from Dec 17 to Jan 3. Up to 90% off across sarees, half sarees and dresses."
+        width={2170}
+        height={626}
         fetchPriority="high"
-        className="block aspect-[1200/320] w-full object-cover object-top"
+        className="block aspect-[2170/626] w-full object-cover object-center"
       />
     </Link>
   );
