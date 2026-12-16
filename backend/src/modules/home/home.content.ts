@@ -23,7 +23,7 @@ const title = (value: string) => requiredText(80).default(value);
 const row = (name: string) => z.object({ enabled, title: title(name) }).prefault({});
 
 /** Product rows in page order. The key is the product flag. */
-export const ROW_FLAGS = ['new-arrival', 'weekend-sale', 'regular', 'trending', 'bestseller', 'festive'] as const;
+export const ROW_FLAGS = ['bestseller', 'new-arrival', 'weekend-sale', 'regular', 'trending', 'festive'] as const;
 
 const slide = z.object({
   enabled,
@@ -59,7 +59,7 @@ export const homeSections = {
   'weekend-sale': row('Weekend Sale'),
   regular: row('Regular Collections'),
   trending: row('Trending Now'),
-  bestseller: row('Favourites'),
+  bestseller: row('Best Sellers'),
   festive: row('Festive Collections'),
   story: z
     .object({
