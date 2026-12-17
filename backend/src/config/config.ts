@@ -102,6 +102,8 @@ const schema = z.object({
   GA_PROPERTY_ID: z.string().regex(/^\d{6,15}$/, 'must be the numeric GA4 property id, e.g. 570774468').optional(),
   GA_SA_CLIENT_EMAIL: z.string().email('must be the service-account client_email').optional(),
   GA_SA_PRIVATE_KEY: z.string().min(40, 'must be the service-account private_key PEM').optional(),
+  // Easiest path: paste the whole downloaded service-account JSON key file into this one variable.
+  GA_SA_JSON: z.string().min(40, 'must be the full service-account JSON key').optional(),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
@@ -268,12 +270,7 @@ export function loadConfig(
     analytics: {
       gaMeasurementId: v.GA_MEASUREMENT_ID ?? '',
       siteVerification: v.GOOGLE_SITE_VERIFICATION ?? '',
-      ga4: {
-        propertyId: v.GA_PROPERTY_ID ?? '',
-        clientEmail: v.GA_SA_CLIENT_EMAIL ?? '',
-        // Render stores the PEM with literal "\n"; restore real newlines so the key parses.
-        privateKey: (v.GA_SA_PRIVATE_KEY ?? '').replace(/\\n/g, '\n'),
-      },
+      ga4: readGa4(v),
     },
     secureCookies: isProduction || v.PUBLIC_URL.startsWith('https://'),
     logLevel: v.LOG_LEVEL,
@@ -287,4 +284,25 @@ function parseCloudinaryUrl(raw: string) {
     apiKey: decodeURIComponent(parsed.username),
     apiSecret: decodeURIComponent(parsed.password),
   };
+}
+
+/**
+ * The GA4 service-account credentials. Two ways to supply them:
+ *   - GA_SA_JSON: the whole downloaded JSON key file (easiest), or
+ *   - GA_SA_CLIENT_EMAIL + GA_SA_PRIVATE_KEY separately.
+ * The JSON form wins when present. Render stores PEMs with literal "\n", which we restore.
+ */
+function readGa4(v: { GA_PROPERTY_ID?: string; GA_SA_CLIENT_EMAIL?: string; GA_SA_PRIVATE_KEY?: string; GA_SA_JSON?: string }) {
+  let clientEmail = v.GA_SA_CLIENT_EMAIL ?? '';
+  let privateKey = v.GA_SA_PRIVATE_KEY ?? '';
+  if (v.GA_SA_JSON) {
+    try {
+      const j = JSON.parse(v.GA_SA_JSON) as { client_email?: unknown; private_key?: unknown };
+      if (typeof j.client_email === 'string') clientEmail = j.client_email;
+      if (typeof j.private_key === 'string') privateKey = j.private_key;
+    } catch {
+      // Ignore malformed JSON — GA4 simply stays unconfigured.
+    }
+  }
+  return { propertyId: v.GA_PROPERTY_ID ?? '', clientEmail, privateKey: privateKey.replace(/\\n/g, '\n') };
 }
