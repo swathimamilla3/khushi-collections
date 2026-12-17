@@ -93,6 +93,11 @@ const schema = z.object({
     .string()
     .regex(/^[a-zA-Z0-9_-]{1,60}$/, 'must be letters, digits, dashes or underscores')
     .optional(),
+  GA_MEASUREMENT_ID: z.string().regex(/^G-[A-Z0-9]{4,20}$/, 'must be a Google Analytics 4 measurement id like G-XXXXXXXXXX').optional(),
+  GOOGLE_SITE_VERIFICATION: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{10,100}$/, 'must be the content of the google-site-verification meta tag')
+    .optional(),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
@@ -256,6 +261,7 @@ export function loadConfig(
       folder: v.STORAGE_FOLDER ?? `store-${v.NODE_ENV}`,
       cloudinary,
     },
+    analytics: { gaMeasurementId: v.GA_MEASUREMENT_ID ?? '', siteVerification: v.GOOGLE_SITE_VERIFICATION ?? '' },
     secureCookies: isProduction || v.PUBLIC_URL.startsWith('https://'),
     logLevel: v.LOG_LEVEL,
   };

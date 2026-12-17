@@ -39,8 +39,10 @@ import { createPhoneProof, type PhoneProof } from './modules/phone/phone.js';
 import { publicConfigRoutes } from './modules/public-config/public-config.routes.js';
 import { reviewRoutes } from './modules/reviews/review.routes.js';
 import { pageHandler, seoRoutes } from './modules/seo/seo.routes.js';
+import { analyticsScript } from './modules/seo/render.js';
 import { settingsRoutes } from './modules/settings/settings.js';
 import { supportRoutes } from './modules/support/ticket.routes.js';
+import { adminTrackingRoutes, trackingRedirectRoutes } from './modules/tracking/tracking.routes.js';
 
 /** Saving one product: 250 variants, 20 images and the longest description fit in well under this. */
 export const ADMIN_PRODUCT_BODY_BYTES = 1024 * 1024;
@@ -112,7 +114,7 @@ export function createApp({
   app.use('/api/v1/checkout', checkoutRoutes(config, gateway, geocoder));
   app.use('/api/v1/orders', orderRoutes(config, gateway));
   if (isMock(gateway)) app.use('/api/v1/mock-payments', mockPaymentRoutes(config, gateway));
-  app.use('/api/v1/admin', adminRoutes(config, mailer, storage, logger), operationsRoutes(config, mailer), adminOrderRoutes(config, gateway));
+  app.use('/api/v1/admin', adminRoutes(config, mailer, storage, logger), operationsRoutes(config, mailer), adminOrderRoutes(config, gateway), adminTrackingRoutes(config));
   app.use('/api/v1/vendor', vendorRoutes(config, storage, logger, phoneProof));
   app.use('/api/v1/home', homeRoutes());
   app.use('/api/v1/content', contentRoutes());
@@ -122,7 +124,15 @@ export function createApp({
   app.use('/api/v1', catalogueRoutes());
   app.use('/api', notFound);
 
+  if (config.analytics.gaMeasurementId) {
+    const script = analyticsScript(config.analytics.gaMeasurementId);
+    app.get('/analytics.js', (_req, res) => {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.type('application/javascript').send(script);
+    });
+  }
   const pages = pageRateLimit(config);
+  app.use(trackingRedirectRoutes(config, pages));
   app.use(seoRoutes(config, pages));
   if (frontend) {
     app.use(frontendRouter(frontend, (template) => [pages, pageHandler(config, template, () => database.isReady())]));

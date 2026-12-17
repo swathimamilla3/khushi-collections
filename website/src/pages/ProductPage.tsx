@@ -12,7 +12,7 @@ import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Heart, MapPin, Minus, Plus, ShoppingBag, Star, Truck } from 'lucide-react';
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { isNotFound, type ProductDetail, productQuery, type Variant } from '../api/products';
 import { Gallery } from '../catalogue/Gallery';
@@ -22,6 +22,7 @@ import { chooseColour, chooseSize, colourOptions, pickVariant, sizeOptions } fro
 import { usePageTitle } from '../page-title';
 import { categoryPath, paths } from '../route-map';
 import { AddOnChoices } from '../cart/AddOnChoices';
+import { trackAddToCart, trackViewItem } from '../store/analytics';
 import { useCart, useCartActions } from '../store/cart';
 import { useWishlist } from '../store/wishes';
 import { NotFoundPage } from './NotFoundPage';
@@ -55,8 +56,19 @@ export function ProductPage() {
 
 function ProductView({ product }: { product: ProductDetail }) {
   const [params, setParams] = useSearchParams();
+  const currency = usePublicConfig().data?.currency;
   usePageTitle(product.name);
   const variant = pickVariant(product.variants, params.get('variant'));
+
+  const displayPrice = variant?.price ?? product.variants[0]?.price ?? 0;
+  useEffect(() => {
+    trackViewItem({
+      id: product.slug || product.id,
+      name: product.name,
+      pricePaise: displayPrice,
+      ...(currency ? { currency } : {}),
+    });
+  }, [product.id, product.slug, product.name, displayPrice, currency]);
 
   const crumbs = [
     { label: 'Home', href: paths.home },
@@ -145,6 +157,13 @@ function Purchase({ product, variant, onSelect }: PurchaseProps) {
       setWanted(1);
       setChoice(null);
       setAddedOpen(true);
+      trackAddToCart({
+        id: variant.sku || product.slug || product.id,
+        name: product.name,
+        pricePaise: variant.price,
+        quantity,
+        ...(currency ? { currency } : {}),
+      });
     };
     setBusy(true);
     void actions.add({ id: variant.id, stock: variant.stock, price: variant.price, name: product.name }, quantity, addOns).then(done);

@@ -21,6 +21,7 @@ import { NewsletterKeyModel, NewsletterSubscriberModel } from '../modules/newsle
 import { ReviewModel } from '../modules/reviews/review.model.js';
 import { StoreModel } from '../modules/stores/store.model.js';
 import { TicketModel } from '../modules/support/ticket.model.js';
+import { TrackedLinkModel } from '../modules/tracking/tracking.model.js';
 
 // Settings and the home page are found by their _id alone.
 const MODELS = [
@@ -30,7 +31,7 @@ const MODELS = [
   OrderEmailModel, OrderModel, PaymentModel, RefundModel, ShippingMethodModel, WebhookEventModel,
   AdminModel, AttributeModel, CategoryModel, ProductModel, SkuModel, VariantModel, MediaAssetModel,
   StaticPageModel, AboutPageModel, BlogModel, FaqModel, NewsletterKeyModel, NewsletterSubscriberModel, TicketModel, ReviewModel,
-  StoreModel,
+  StoreModel, TrackedLinkModel,
 ];
 
 /** Creates missing indexes. Uniqueness rules depend on them. */

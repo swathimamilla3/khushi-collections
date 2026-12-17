@@ -43,6 +43,9 @@ export function securityHeaders(config: Config): RequestHandler {
   // Razorpay's window is a frame. Its documentation names only the script's address; the others were observed.
   const razorpay = config.payment.provider === 'razorpay';
   const cloud = config.storage.cloudinary?.cloudName;
+  // Google Analytics 4, only when a measurement id is configured.
+  const ga = Boolean(config.analytics.gaMeasurementId);
+  const gaHosts = ['https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.analytics.google.com'];
   const captcha = ['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/'];
   const frames = [
     ...(firebase ? ['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/'] : []),
@@ -55,16 +58,17 @@ export function securityHeaders(config: Config): RequestHandler {
       useDefaults: false,
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", ...(firebase ? captcha : []), ...(razorpay ? ['https://checkout.razorpay.com'] : [])],
+        scriptSrc: ["'self'", ...(firebase ? captcha : []), ...(razorpay ? ['https://checkout.razorpay.com'] : []), ...(ga ? ['https://www.googletagmanager.com'] : [])],
         scriptSrcAttr: ["'none'"],
         styleSrc: ["'self'"],
         // The sample photographs' account always, also while uploads are stored elsewhere; and the configured one.
-        imgSrc: ["'self'", 'data:', ...new Set([SAMPLE_CLOUD, ...(cloud ? [`https://res.cloudinary.com/${encodeURIComponent(cloud)}/`] : [])])],
+        imgSrc: ["'self'", 'data:', ...new Set([SAMPLE_CLOUD, ...(cloud ? [`https://res.cloudinary.com/${encodeURIComponent(cloud)}/`] : [])]), ...(ga ? gaHosts : [])],
         fontSrc: ["'self'"],
         connectSrc: [
           "'self'",
           ...(firebase ? ['https://identitytoolkit.googleapis.com', 'https://www.google.com/recaptcha/'] : []),
           ...(razorpay ? ['https://api.razorpay.com', 'https://lumberjack.razorpay.com'] : []),
+          ...(ga ? gaHosts : []),
         ],
         ...(frames.length > 0 ? { frameSrc: frames } : {}),
         objectSrc: ["'none'"],

@@ -8,6 +8,7 @@ import { SignInProvider } from '../account/SignInProvider';
 import { useFavicon, useStoreData } from '../store-data';
 import { useGuestMerge } from '../store/merge';
 import { useTabSync } from '../store/tabs';
+import { captureTrackingRef } from '../store/tracking';
 import { ChristmasGiftDrop } from './ChristmasGiftDrop';
 import { FloatingCart } from './FloatingCart';
 import { Footer } from './Footer';
@@ -44,7 +45,7 @@ function useImageGuard() {
 }
 
 export function Layout() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const data = useStoreData();
   const config = usePublicConfig();
   useFavicon();
@@ -52,6 +53,9 @@ export function Layout() {
   useTabSync();
   useGuestMerge();
   useImageGuard();
+  useEffect(() => {
+    captureTrackingRef(search);
+  }, [search]);
 
   return (
     <SignInProvider>

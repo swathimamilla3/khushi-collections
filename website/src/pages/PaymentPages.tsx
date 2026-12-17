@@ -13,6 +13,7 @@ import { type Order, parseOrder, parseStarted } from '../api/orders';
 import { usePayment } from '../checkout/use-payment';
 import { usePageTitle } from '../page-title';
 import { failurePath, orderPath, paths, successPath, thankYouPath } from '../route-map';
+import { trackPurchase } from '../store/analytics';
 import { notifyTabs } from '../store/tabs';
 
 /** Then the server goes on by itself and nobody needs to wait. */
@@ -166,16 +167,34 @@ export function ThankYouPage() {
     <OrderResult heading="Thank you">
       {(order) => {
         if (!order.placedAt) return <Navigate replace to={successPath(order.number)} />;
-        return (
-          <Box title="Thank you for your order">
-            <Number order={order} />
-            <p>Your payment arrived and your order is confirmed.</p>
-            {order.contact.email && <p className="wrap-anywhere">We send updates to {order.contact.email}.</p>}
-            <Links order={order} />
-          </Box>
-        );
+        return <ConfirmedOrder order={order} />;
       }}
     </OrderResult>
+  );
+}
+
+function ConfirmedOrder({ order }: { order: Order }) {
+  useEffect(() => {
+    trackPurchase({
+      transactionId: order.number,
+      valuePaise: order.summary.total,
+      currency: order.currency,
+      items: order.lines.map((l) => ({
+        id: l.sku || l.slug,
+        name: l.name,
+        pricePaise: l.price,
+        quantity: l.quantity,
+      })),
+    });
+  }, [order]);
+
+  return (
+    <Box title="Thank you for your order">
+      <Number order={order} />
+      <p>Your payment arrived and your order is confirmed.</p>
+      {order.contact.email && <p className="wrap-anywhere">We send updates to {order.contact.email}.</p>}
+      <Links order={order} />
+    </Box>
   );
 }
 

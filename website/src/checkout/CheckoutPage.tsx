@@ -21,7 +21,9 @@ import { SummaryRows } from '../cart/SummaryRows';
 import { usePageTitle } from '../page-title';
 import { paths } from '../route-map';
 import { useCart } from '../store/cart';
+import { trackBeginCheckout } from '../store/analytics';
 import { uuid } from '../store/guest';
+import { getTrackingRef } from '../store/tracking';
 import { usePayment } from './use-payment';
 
 const RAPIDO = 'rapido';
@@ -301,14 +303,26 @@ function Pay({ quote, body, options, currency, fresh, reload }: PayProps) {
     setProblem(null);
     if (keys.current.quote !== quote.id) keys.current = { quote: quote.id, key: uuid() };
     try {
+      trackBeginCheckout({
+        valuePaise: quote.summary.total,
+        ...(currency ? { currency } : {}),
+        items: quote.lines.map((l) => ({
+          id: l.item?.sku ?? l.variantId,
+          name: l.item?.name ?? l.seen?.name ?? 'Product',
+          pricePaise: l.item?.price ?? 0,
+          quantity: l.quantity,
+        })),
+      });
       // Before anything is ordered: after paying, the result must not depend on a file that may be gone.
       await loadResultPages();
+      const ref = getTrackingRef();
       const started = await apiRequest('/orders', parseStarted, {
         method: 'POST',
         body: {
           ...body,
           quote: quote.id,
           key: keys.current.key,
+          ...(ref ? { ref } : {}),
         },
       });
       await pay(started);

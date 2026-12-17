@@ -11,6 +11,25 @@ export const safeJson = (value: unknown) => JSON.stringify(value).replace(/[<>&\
 const TITLE = /<title>[^<]*<\/title>/;
 const ICON = /<link rel="icon"[^>]*>/;
 
+/** Google Search Console's ownership tag and Google Analytics 4. The ids are checked by the configuration. */
+function analyticsTags(config: Config): string[] {
+  const { gaMeasurementId, siteVerification } = config.analytics;
+  return [
+    ...(siteVerification ? [`<meta name="google-site-verification" content="${escapeHtml(siteVerification)}">`] : []),
+    ...(gaMeasurementId
+      ? [
+          `<script async src="https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}"></script>`,
+          // Not inline: the content security policy allows only scripts from files.
+          '<script src="/analytics.js"></script>',
+        ]
+      : []),
+  ];
+}
+
+/** Starts Google Analytics 4. Page changes in the app are counted by GA4's enhanced measurement (browser history). */
+export const analyticsScript = (gaMeasurementId: string) =>
+  `window.dataLayer = window.dataLayer || [];\nfunction gtag() { dataLayer.push(arguments); }\ngtag('js', new Date());\ngtag('config', ${safeJson(gaMeasurementId)});\n`;
+
 /** Everything that comes from the database is escaped here and nowhere else. */
 export function renderPage(template: string, config: Config, page: PageInfo): string {
   const { name } = config.store;
@@ -29,6 +48,7 @@ export function renderPage(template: string, config: Config, page: PageInfo): st
     ...(page.canonical ? [meta('property', 'og:url', absolute(page.canonical))] : []),
     ...(image ? [meta('property', 'og:image', image)] : []),
     meta('name', 'twitter:card', image ? 'summary_large_image' : 'summary'),
+    ...analyticsTags(config),
     ...page.jsonLd.map((data) => `<script data-page type="application/ld+json">${safeJson(data)}</script>`),
   ].join('\n    ');
   const boot = `<script id="boot" type="application/json">${safeJson(page.boot)}</script>`;

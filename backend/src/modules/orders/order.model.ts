@@ -85,6 +85,8 @@ export interface Order {
   expiresAt: Date;
   placedAt: Date | null;
   tracking: string;
+  /** Optional first-party tracking link code that attributed this order. */
+  trackingRef?: string | null;
   vendorFulfilments?: VendorFulfilment[];
   /** The provider's order, and the payment that belongs to this order. */
   gatewayOrder: string | null;
@@ -147,6 +149,7 @@ const schema = new Schema<Order>(
     expiresAt: { type: Date, required: true },
     placedAt: { type: Date, default: null },
     tracking: string,
+    trackingRef: { type: String, default: null },
     vendorFulfilments: [
       {
         _id: false,

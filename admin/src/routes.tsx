@@ -24,6 +24,7 @@ const StaticPagesPage = lazy(orReload(async () => ({ default: (await import('./p
 const StoresPage = lazy(orReload(async () => ({ default: (await import('./pages/StoresPage')).StoresPage })));
 const StoreDetailPage = lazy(orReload(async () => ({ default: (await import('./pages/StoreDetailPage')).StoreDetailPage })));
 const SupportTicketsPage = lazy(orReload(async () => ({ default: (await import('./pages/SupportTicketsPage')).SupportTicketsPage })));
+const TrackingPage = lazy(orReload(async () => ({ default: (await import('./pages/TrackingPage')).TrackingPage })));
 
 export const routes: RouteObject[] = [
   {
@@ -56,6 +57,7 @@ export const routes: RouteObject[] = [
           { path: 'content/faqs', element: <FaqsContentPage /> },
           { path: 'content/pages', element: <StaticPagesPage /> },
           { path: 'newsletter', element: <NewsletterSubscribersPage /> },
+          { path: 'tracking', element: <TrackingPage /> },
           { path: 'reviews', element: <ReviewsPage /> },
           { path: 'support', element: <SupportTicketsPage /> },
           { path: '*', element: <NotFoundPage /> },

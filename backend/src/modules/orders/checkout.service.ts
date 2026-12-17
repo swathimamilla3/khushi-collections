@@ -18,6 +18,7 @@ import { countHit, enforce, HOUR, MINUTE } from '../rate-limit/rate-limit.js';
 import { serviceCities } from '../settings/settings.js';
 import { activeMethod, activeMethods } from '../shipping/shipping.js';
 import { StoreModel } from '../stores/store.model.js';
+import { recordConversion } from '../tracking/tracking.service.js';
 import { getWallet } from '../wallet/wallet.service.js';
 import { commitWallet, reserveWallet } from '../wallet/wallet.checkout.js';
 import { heldBy } from './held.js';
@@ -53,6 +54,7 @@ const placeInput = quoteInput.extend({
   key: z.uuid(),
   quote: z.string().regex(/^[0-9a-f]{64}$/),
   paymentMethod: z.enum(['online', 'cod']).default('online'),
+  ref: z.string().trim().min(1).max(64).optional(),
 });
 
 async function chooseFulfilment(
@@ -229,6 +231,7 @@ export async function placeOrder(
         stock: isCod ? 'sold' : 'reserved',
         placedAt: isCod ? new Date() : null,
         expiresAt: new Date(Date.now() + HOLD_MS),
+        trackingRef: data.ref ?? null,
         vendorFulfilments,
         history: [entry(isCod ? 'new' : null, 'pending')],
       }],
@@ -245,6 +248,9 @@ export async function placeOrder(
     }
     return saved;
   });
+  if (data.ref) {
+    await recordConversion(data.ref, order._id, order.number, order.summary.total);
+  }
   if (order.paymentMethod === 'cod') {
     return { number: order.number, paymentStatus: order.paymentStatus, payment: null };
   }
