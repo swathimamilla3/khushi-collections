@@ -42,6 +42,7 @@ import { pageHandler, seoRoutes } from './modules/seo/seo.routes.js';
 import { analyticsScript } from './modules/seo/render.js';
 import { settingsRoutes } from './modules/settings/settings.js';
 import { supportRoutes } from './modules/support/ticket.routes.js';
+import { adminAnalyticsRoutes } from './modules/analytics/analytics.routes.js';
 import { adminTrackingRoutes, trackingRedirectRoutes } from './modules/tracking/tracking.routes.js';
 
 /** Saving one product: 250 variants, 20 images and the longest description fit in well under this. */
@@ -114,7 +115,7 @@ export function createApp({
   app.use('/api/v1/checkout', checkoutRoutes(config, gateway, geocoder));
   app.use('/api/v1/orders', orderRoutes(config, gateway));
   if (isMock(gateway)) app.use('/api/v1/mock-payments', mockPaymentRoutes(config, gateway));
-  app.use('/api/v1/admin', adminRoutes(config, mailer, storage, logger), operationsRoutes(config, mailer), adminOrderRoutes(config, gateway), adminTrackingRoutes(config));
+  app.use('/api/v1/admin', adminRoutes(config, mailer, storage, logger), operationsRoutes(config, mailer), adminOrderRoutes(config, gateway), adminTrackingRoutes(config), adminAnalyticsRoutes(config));
   app.use('/api/v1/vendor', vendorRoutes(config, storage, logger, phoneProof));
   app.use('/api/v1/home', homeRoutes());
   app.use('/api/v1/content', contentRoutes());

@@ -6,6 +6,7 @@ import { Input } from '@shared/ui/Field';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { type Analytics, fetchAnalytics } from './analytics-api';
 import { type Dashboard, parseDashboard, todayInIndia } from './api';
 import { ColumnChart } from './ColumnChart';
 import { orderColumns } from './lists';
@@ -34,6 +35,7 @@ export function DashboardPage() {
       {data ? (
         <div aria-busy={query.isPlaceholderData} className={query.isPlaceholderData ? 'opacity-60' : ''}>
           <Numbers data={data} />
+          <WebsiteTraffic from={data.from} to={data.to} />
         </div>
       ) : query.isError ? (
         <Failed error={query.error} retry={() => void query.refetch()} />
@@ -149,5 +151,96 @@ function Numbers({ data }: { data: Dashboard }) {
         )}
       </section>
     </div>
+  );
+}
+
+const whole = (n: number) => n.toLocaleString('en-IN');
+
+function WebsiteTraffic({ from, to }: { from: string; to: string }) {
+  const query = useQuery({
+    queryKey: ['admin', 'analytics', from, to],
+    queryFn: ({ signal }) => fetchAnalytics({ from, to }, signal),
+    placeholderData: keepPreviousData,
+  });
+  const data: Analytics | undefined = query.isError ? undefined : query.data;
+  return (
+    <section aria-labelledby="traffic" className="mt-8">
+      <h2 id="traffic" className="mb-3 text-xl font-semibold">
+        Website traffic
+      </h2>
+      {!data ? (
+        query.isError ? (
+          <EmptyState title="Could not load traffic" message="Google Analytics did not respond. Try again shortly." />
+        ) : (
+          <Loading what="website traffic" />
+        )
+      ) : !data.configured ? (
+        <EmptyState
+          title="Analytics not connected"
+          message="Add the Google Analytics service-account keys on the server to see visitors, popular pages and traffic sources here."
+        />
+      ) : data.error ? (
+        <EmptyState title="Analytics unavailable" message={data.error} />
+      ) : (
+        <div aria-busy={query.isPlaceholderData} className={`space-y-5 ${query.isPlaceholderData ? 'opacity-60' : ''}`}>
+          <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {(
+              [
+                ['Visitors', data.totals.activeUsers, `${whole(data.totals.newUsers)} new`],
+                ['Sessions', data.totals.sessions, 'visits in these days'],
+                ['Page views', data.totals.pageViews, 'pages opened'],
+                ['Pages / visit', data.totals.sessions ? Math.round((data.totals.pageViews / data.totals.sessions) * 10) / 10 : 0, 'engagement'],
+              ] as [string, number, string][]
+            ).map(([label, value, note]) => (
+              <Card key={label}>
+                <dt className="text-sm text-muted">{label}</dt>
+                <dd className="mt-1 text-2xl font-semibold wrap-anywhere">{whole(value)}</dd>
+                <dd className="text-sm text-muted">{note}</dd>
+              </Card>
+            ))}
+          </dl>
+          {data.days.length > 0 && (
+            <Card>
+              <ColumnChart title="Visitors" points={data.days.map((d) => ({ day: d.day, value: d.users }))} format={whole} />
+            </Card>
+          )}
+          <div className="grid gap-5 xl:grid-cols-2">
+            <div>
+              <h3 className="mb-3 font-semibold">Most viewed pages</h3>
+              {data.topPages.length > 0 ? (
+                <Table
+                  label="Most viewed pages"
+                  rows={data.topPages.map((p, n) => ({ ...p, rank: n + 1 }))}
+                  keyOf={(p) => String(p.rank)}
+                  columns={[
+                    { head: 'Page', cell: (p) => p.title || p.path },
+                    { head: 'Views', right: true, cell: (p) => whole(p.views) },
+                  ]}
+                />
+              ) : (
+                <EmptyState title="No page views yet" message="Traffic will appear here as visitors browse." />
+              )}
+            </div>
+            <div>
+              <h3 className="mb-3 font-semibold">Where visitors come from</h3>
+              {data.sources.length > 0 ? (
+                <Table
+                  label="Traffic sources"
+                  rows={data.sources.map((s, n) => ({ ...s, rank: n + 1 }))}
+                  keyOf={(s) => String(s.rank)}
+                  columns={[
+                    { head: 'Source', cell: (s) => s.name },
+                    { head: 'Sessions', right: true, cell: (s) => whole(s.value) },
+                  ]}
+                />
+              ) : (
+                <EmptyState title="No sources yet" message="Visitor sources will appear here." />
+              )}
+            </div>
+          </div>
+          <p className="text-sm text-muted">Live from Google Analytics. New data can take a few hours to appear; the current day is still filling in.</p>
+        </div>
+      )}
+    </section>
   );
 }

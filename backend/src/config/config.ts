@@ -98,6 +98,10 @@ const schema = z.object({
     .string()
     .regex(/^[A-Za-z0-9_-]{10,100}$/, 'must be the content of the google-site-verification meta tag')
     .optional(),
+  // GA4 Data API (service account) — lets the admin dashboard read live traffic from Google Analytics.
+  GA_PROPERTY_ID: z.string().regex(/^\d{6,15}$/, 'must be the numeric GA4 property id, e.g. 570774468').optional(),
+  GA_SA_CLIENT_EMAIL: z.string().email('must be the service-account client_email').optional(),
+  GA_SA_PRIVATE_KEY: z.string().min(40, 'must be the service-account private_key PEM').optional(),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
@@ -261,7 +265,16 @@ export function loadConfig(
       folder: v.STORAGE_FOLDER ?? `store-${v.NODE_ENV}`,
       cloudinary,
     },
-    analytics: { gaMeasurementId: v.GA_MEASUREMENT_ID ?? '', siteVerification: v.GOOGLE_SITE_VERIFICATION ?? '' },
+    analytics: {
+      gaMeasurementId: v.GA_MEASUREMENT_ID ?? '',
+      siteVerification: v.GOOGLE_SITE_VERIFICATION ?? '',
+      ga4: {
+        propertyId: v.GA_PROPERTY_ID ?? '',
+        clientEmail: v.GA_SA_CLIENT_EMAIL ?? '',
+        // Render stores the PEM with literal "\n"; restore real newlines so the key parses.
+        privateKey: (v.GA_SA_PRIVATE_KEY ?? '').replace(/\\n/g, '\n'),
+      },
+    },
     secureCookies: isProduction || v.PUBLIC_URL.startsWith('https://'),
     logLevel: v.LOG_LEVEL,
   };
