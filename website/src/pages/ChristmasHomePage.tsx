@@ -100,7 +100,7 @@ function Hero() {
           <span aria-hidden className="absolute -top-5 -left-5 hidden size-24 rounded-full border border-gold/30 lg:block" />
           <span aria-hidden className="ornament-sway absolute -top-4 right-6 z-10 text-3xl">🎄</span>
           <Link
-            to="/products"
+            to="/products?category=half-sarees"
             aria-label="Shop Half Sarees and Festive Dresses — up to 75% off"
             className="group relative block overflow-hidden rounded-card border-2 border-gold/40 shadow-soft"
           >

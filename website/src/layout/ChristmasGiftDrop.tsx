@@ -226,7 +226,7 @@ function ResultModal({ result, onClose, onSignIn }: { result: Result; onClose: (
                 <Coins aria-hidden className="size-4 text-gold" /> Khushi Wallet: <span className="font-semibold text-gold">{formatMoney(result.balance)}</span>
               </p>
               <p className="mt-4 text-xs text-cream/60">Use your coins at checkout — up to 20% of any order.</p>
-              <Link to="/products?flag=festive" onClick={onClose} className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-gold px-7 py-3 text-sm font-bold text-button transition hover:brightness-105">
+              <Link to="/products" onClick={onClose} className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-gold px-7 py-3 text-sm font-bold text-button transition hover:brightness-105">
                 <Gift aria-hidden className="size-4" /> Keep Shopping
               </Link>
             </>

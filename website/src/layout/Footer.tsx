@@ -12,7 +12,7 @@ import { SocialLinks } from './social';
 const explore: readonly NavItem[] = [
   { label: 'All Products', href: paths.products },
   { label: 'New Arrivals', href: `${paths.products}?flag=new-arrival` },
-  { label: 'Festive Deals', href: `${paths.products}?flag=festive` },
+  { label: 'Festive Deals', href: paths.products },
   { label: 'About Us', href: paths.about },
   { label: 'Blogs', href: paths.blogs },
   { label: 'Fabric Care', href: paths.fabricCare },
@@ -29,9 +29,9 @@ const service: readonly NavItem[] = [
 
 /** Best-offer shortcuts, AJIO-style. */
 const offers: readonly NavItem[] = [
-  { label: 'Up to 90% Off', href: `${paths.products}?flag=festive` },
+  { label: 'Up to 90% Off', href: paths.products },
   { label: 'Under ₹999', href: `${paths.products}?maxPrice=999` },
-  { label: 'Weekend Sale', href: `${paths.products}?flag=weekend-sale` },
+  { label: 'Weekend Sale', href: paths.products },
   { label: 'Bestsellers', href: paths.bestsellers },
   { label: 'Trending Now', href: `${paths.products}?flag=trending` },
 ];
@@ -161,10 +161,10 @@ const SEO_SECTIONS: readonly { title: string; blurb: string; links: readonly Nav
     links: [
       { label: 'New Arrivals', href: `${paths.products}?flag=new-arrival` },
       { label: 'Bestsellers', href: paths.bestsellers },
-      { label: 'Festive Collection', href: `${paths.products}?flag=festive` },
-      { label: 'Weekend Sale', href: `${paths.products}?flag=weekend-sale` },
+      { label: 'Festive Collection', href: paths.products },
+      { label: 'Weekend Sale', href: paths.products },
       { label: 'Trending Now', href: `${paths.products}?flag=trending` },
-      { label: 'Christmas Sale', href: `${paths.products}?flag=festive` },
+      { label: 'Christmas Sale', href: paths.products },
     ],
   },
 ];

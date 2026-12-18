@@ -119,7 +119,7 @@ function ChristmasBanner() {
 function YearEndSale() {
   return (
     <Link
-      to="/products?flag=festive"
+      to="/products"
       aria-label="Year End Sale — Shop More, Save More. Shop for ₹5,999 and pay only ₹4,599. Shop the deals."
       className="block"
     >
