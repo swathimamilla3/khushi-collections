@@ -74,7 +74,8 @@ export function filtersPath(filters: Filters): string {
   return query ? `${paths.products}?${query}` : paths.products;
 }
 
-export function apiQuery(filters: Filters): string {
+/** Query string without `page`, for infinite scrolling where the page is added per fetch. */
+export function apiQueryBase(filters: Filters): string {
   const params = new URLSearchParams();
   if (filters.search) params.set('search', filters.search);
   if (filters.category) params.set('category', filters.category);
@@ -84,8 +85,13 @@ export function apiQuery(filters: Filters): string {
   if (max !== null) params.set('maxPrice', String(max));
   if (filters.flags.length > 0) params.set('flag', filters.flags.join(','));
   params.set('sort', filters.sort);
-  params.set('page', String(filters.page));
   params.set('pageSize', '24');
+  return params.toString();
+}
+
+export function apiQuery(filters: Filters): string {
+  const params = new URLSearchParams(apiQueryBase(filters));
+  params.set('page', String(filters.page));
   return params.toString();
 }
 

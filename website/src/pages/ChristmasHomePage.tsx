@@ -68,7 +68,7 @@ function Hero() {
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
             <Link
-              to="/products?flag=festive"
+              to="/products"
               className="group inline-flex items-center gap-2 rounded-full bg-gold px-8 py-3.5 text-sm font-bold text-button shadow-soft transition hover:brightness-105"
             >
               Shop the Sale
@@ -100,7 +100,7 @@ function Hero() {
           <span aria-hidden className="absolute -top-5 -left-5 hidden size-24 rounded-full border border-gold/30 lg:block" />
           <span aria-hidden className="ornament-sway absolute -top-4 right-6 z-10 text-3xl">🎄</span>
           <Link
-            to="/products?flag=festive"
+            to="/products"
             aria-label="Shop Half Sarees and Festive Dresses — up to 75% off"
             className="group relative block overflow-hidden rounded-card border-2 border-gold/40 shadow-soft"
           >
@@ -164,9 +164,9 @@ function TrustRow() {
 }
 
 const EDIT = [
-  { src: 'banarasi-clearance', alt: 'Fancy, Banaras & Tissue Sarees — up to 90% off', to: '/products?flag=festive' },
-  { src: 'kidswear-sale', alt: 'Kids Wear, Frocks & Daily Wear — up to 70% off', to: '/products?flag=weekend-sale' },
-  { src: 'saree-sale', alt: 'Half Sarees & Festive Dresses — up to 75% off', to: '/products?flag=bestseller' },
+  { src: 'banarasi-clearance', alt: 'Fancy, Banaras & Tissue Sarees — up to 90% off', to: '/products?category=fancy-sarees' },
+  { src: 'kidswear-sale', alt: 'Kids Wear, Frocks & Daily Wear — up to 70% off', to: '/products?category=kids-wear' },
+  { src: 'saree-sale', alt: 'Half Sarees & Festive Dresses — up to 75% off', to: '/products?category=half-sarees' },
 ];
 
 function FestiveEdit() {
@@ -212,7 +212,7 @@ function FestiveEdit() {
 function OfferBanner() {
   return (
     <section className="page-container py-6">
-      <Link to="/products?flag=festive" className="block overflow-hidden rounded-card shadow-soft" aria-label="Christmas Grand Sale — up to 90% off">
+      <Link to="/products" className="block overflow-hidden rounded-card shadow-soft" aria-label="Christmas Grand Sale — up to 90% off">
         <img
           src="/images/christmas-banner.jpg"
           alt="Christmas Grand Sale — up to 90% off. Use code XMAS90."
@@ -319,7 +319,7 @@ function Countdown() {
           ))}
         </div>
         <Link
-          to="/products?flag=festive"
+          to="/products"
           className="group mt-9 inline-flex items-center gap-2 rounded-full bg-gold px-9 py-3.5 text-sm font-bold text-button shadow-soft transition hover:brightness-105"
         >
           Grab the Deals <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />

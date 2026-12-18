@@ -1,21 +1,19 @@
 import { usePublicConfig } from '@shared/api/public-config';
-import { cx } from '@shared/cx';
 import { Breadcrumb, type Crumb } from '@shared/ui/Breadcrumb';
 import { Button, buttonClass } from '@shared/ui/Button';
 import { Drawer } from '@shared/ui/Dialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { ErrorState } from '@shared/ui/ErrorState';
-import { Pagination } from '@shared/ui/Pagination';
 import { ProductCard } from '@shared/ui/ProductCard';
 import { Skeleton } from '@shared/ui/Skeleton';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { SlidersHorizontal, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { isNotFound, productListQuery } from '../api/products';
+import { isNotFound, productListInfiniteQuery } from '../api/products';
 import { toCard } from '../catalogue/card';
 import { FilterPanel } from '../catalogue/FilterPanel';
-import { apiQuery, type Filters, filtersPath, FLAGS, NO_FILTERS, readFilters } from '../catalogue/filters';
+import { apiQueryBase, type Filters, filtersPath, FLAGS, NO_FILTERS, readFilters } from '../catalogue/filters';
 import { SortMenu } from '../catalogue/SortMenu';
 import { usePageTitle } from '../page-title';
 import { categoryPath, paths } from '../route-map';
@@ -39,7 +37,33 @@ export function ProductsPage() {
   const filters = readFilters(params);
   const store = useStoreData();
   const currency = usePublicConfig().data?.currency;
-  const { data, error, isPlaceholderData, refetch } = useQuery(productListQuery(apiQuery(filters)));
+  const {
+    data,
+    error,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery(productListInfiniteQuery(apiQueryBase(filters)));
+
+  const pages = data?.pages ?? [];
+  const items = pages.flatMap((p) => p.items);
+  const total = pages[0]?.total ?? 0;
+
+  // Load the next page automatically when the sentinel scrolls into view.
+  const sentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = sentinel.current;
+    if (!node || !hasNextPage) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !isFetchingNextPage) void fetchNextPage();
+      },
+      { rootMargin: '600px 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const trail = findPath(store.categories, filters.category);
   const title = trail.at(-1)?.name ?? (filters.search ? `Results for “${filters.search}”` : 'All Products');
@@ -94,7 +118,7 @@ export function ProductsPage() {
         <div className="min-w-0">
           <h1 className="text-3xl font-semibold wrap-anywhere">{title}</h1>
           <p role="status" className="mt-1 min-h-6 text-muted">
-            {data && !error && count(data.total)}
+            {data && !error && count(total)}
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
@@ -111,7 +135,7 @@ export function ProductsPage() {
         >
           {panel}
         </aside>
-        <div aria-busy={isPlaceholderData}>
+        <div aria-busy={isFetchingNextPage}>
           {activeChips.length > 0 && (
             <div className="mb-4 flex flex-wrap items-center gap-2">
               {activeChips.map((chip) => (
@@ -159,48 +183,46 @@ export function ProductsPage() {
                 <Skeleton key={n} className="aspect-2/3 rounded-card" />
               ))}
             </div>
-          ) : data.items.length === 0 ? (
-            data.total > 0 ? (
-              <EmptyState
-                title="There are no products on this page"
-                message={`These results have ${data.pageCount} ${data.pageCount === 1 ? 'page' : 'pages'}.`}
-                action={
-                  <Link to={filtersPath({ ...filters, page: 1 })} className={buttonClass()}>
-                    Go to the first page
-                  </Link>
-                }
-              />
-            ) : (
-              <EmptyState
-                title="No products found"
-                message="Try removing a filter or searching for something else."
-                action={<Button onClick={reset}>Reset filters</Button>}
-              />
-            )
+          ) : items.length === 0 ? (
+            <EmptyState
+              title="No products found"
+              message="Try removing a filter or searching for something else."
+              action={<Button onClick={reset}>Reset filters</Button>}
+            />
           ) : (
             <>
               <h2 className="sr-only">Products</h2>
-              <ul
-                className={cx(
-                  'grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5',
-                  isPlaceholderData && 'opacity-60',
-                )}
-              >
-                {data.items.map((product, index) => (
+              <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                {items.map((product, index) => (
                   <li key={product.id}>
                     <ProductCard product={toCard(product, currency)} priority={index === 0} />
                   </li>
                 ))}
+                {isFetchingNextPage &&
+                  [0, 1, 2, 3, 4].map((n) => (
+                    <li key={`sk-${n}`} aria-hidden>
+                      <Skeleton className="aspect-2/3 rounded-card" />
+                    </li>
+                  ))}
               </ul>
-              <div className="mt-10 space-y-4">
-                <Pagination
-                  page={filters.page}
-                  pageCount={data.pageCount}
-                  hrefFor={(page) => filtersPath({ ...filters, page })}
-                />
-                <p className="text-center text-sm text-muted">
-                  Page {filters.page} of {Math.max(1, data.pageCount)} &middot; Showing {data.items.length} of{' '}
-                  {count(data.total)}
+              {/* Sentinel: loads the next page automatically on scroll. */}
+              <div ref={sentinel} aria-hidden className="h-px" />
+              <div className="mt-10 space-y-4 text-center">
+                {hasNextPage ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => void fetchNextPage()}
+                    disabled={isFetchingNextPage}
+                  >
+                    {isFetchingNextPage ? 'Loading…' : 'Load more'}
+                  </Button>
+                ) : (
+                  items.length >= 24 && (
+                    <p className="text-sm text-muted">You&rsquo;ve reached the end.</p>
+                  )
+                )}
+                <p role="status" className="text-sm text-muted">
+                  Showing {items.length} of {count(total)}
                 </p>
               </div>
             </>
@@ -210,7 +232,7 @@ export function ProductsPage() {
       <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Filters">
         {panel}
         <Button className="mt-6 w-full" onClick={() => setDrawerOpen(false)}>
-          {data && !error ? `Show ${count(data.total)}` : 'Show products'}
+          {data && !error ? `Show ${count(total)}` : 'Show products'}
         </Button>
       </Drawer>
     </div>

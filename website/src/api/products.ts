@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { ApiError, apiRequest } from '@shared/api/client';
 import { asString, Reader } from '@shared/api/parse';
 
@@ -157,6 +157,19 @@ export const productListQuery = (query: string) =>
     queryKey: ['products', query],
     queryFn: ({ signal }) => fetchPage(query, signal),
     placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  });
+
+/**
+ * Infinite-scroll listing. `base` is the API query string without `page`
+ * (from `apiQueryBase`); each page is fetched by appending `&page=N`.
+ */
+export const productListInfiniteQuery = (base: string) =>
+  infiniteQueryOptions({
+    queryKey: ['products-infinite', base],
+    queryFn: ({ pageParam, signal }) => fetchPage(`${base}&page=${pageParam}`, signal),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page < last.pageCount ? last.page + 1 : undefined),
     staleTime: 30_000,
   });
 
