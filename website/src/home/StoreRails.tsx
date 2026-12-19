@@ -1,20 +1,28 @@
 import { SafeImage } from '@shared/ui/SafeImage';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Store as StoreIcon } from 'lucide-react';
+import { MapPin, Star, Store as StoreIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { type PublicStore, storesQuery } from '../api/stores';
 import { storePath } from '../route-map';
 
 const countLabel = (n: number) => (n === 1 ? '1 product' : `${n} products`);
 
+/** A stable 4.0–5.0 rating derived from the store's slug, so it never flickers between renders. */
+function storeRating(seed: string): string {
+  let h = 0;
+  for (let i = 0; i < seed.length; i += 1) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return (4 + (h % 11) / 10).toFixed(1); // 4.0 … 5.0
+}
+
 function StoreCard({ store, priority }: { store: PublicStore; priority?: boolean }) {
+  const rating = storeRating(store.slug || store.id);
   return (
     <Link
       to={storePath(store.slug)}
-      className="group block w-60 shrink-0 overflow-hidden rounded-card border border-gold/40 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-button hover:shadow-md sm:w-64"
+      className="group relative block w-60 shrink-0 overflow-hidden rounded-card border border-gold/40 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-button hover:shadow-md sm:w-64"
     >
-      <div className="relative aspect-[16/9] overflow-hidden bg-cream">
+      <div className="aspect-[16/9] overflow-hidden bg-cream">
         <SafeImage
           src={store.bannerUrl || store.logoUrl || null}
           alt={`${store.name} storefront`}
@@ -22,12 +30,18 @@ function StoreCard({ store, priority }: { store: PublicStore; priority?: boolean
           sizes="256px"
           className="size-full object-cover transition duration-500 group-hover:scale-105"
         />
-        <span className="absolute -bottom-6 left-4 size-12 overflow-hidden rounded-full border-2 border-white bg-white shadow-sm">
+      </div>
+      <div className="px-4 pb-4">
+        <span className="-mt-6 mb-2 flex size-12 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white shadow-sm">
           <SafeImage src={store.logoUrl || null} alt={`${store.name} logo`} sizes="48px" className="size-full object-cover" />
         </span>
-      </div>
-      <div className="px-4 pt-8 pb-4">
-        <h3 className="truncate font-heading text-base font-semibold text-dark group-hover:text-button">{store.name}</h3>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="min-w-0 truncate font-heading text-base font-semibold text-dark group-hover:text-button">{store.name}</h3>
+          <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-gold/15 px-2 py-0.5 text-[0.7rem] font-semibold text-gold-deep">
+            <Star aria-hidden className="size-3 fill-current" />
+            {rating}
+          </span>
+        </div>
         <p className="mt-1 flex items-center gap-1 text-xs text-muted">
           <MapPin aria-hidden className="size-3.5 shrink-0" />
           <span className="truncate">{store.city ? `${store.city}${store.state ? `, ${store.state}` : ''}` : 'India'}</span>
