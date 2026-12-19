@@ -54,6 +54,8 @@ type PublicSettings = Pick<StoreSettings, 'tagline' | 'description' | 'searchHin
   logo: string | null;
   footerLogo: string | null;
   favicon: string | null;
+  /** Year End Sale spend/save slabs (paise), already public on the banner; used to show bundle offer prices. */
+  yearEndSlabs: { spend: number; save: number }[];
 };
 
 interface SettingsDocument extends StoreSettings {
@@ -115,6 +117,7 @@ export async function publicSettings(): Promise<PublicSettings> {
     logo: s?.logo?.url ?? null,
     footerLogo: s?.footerLogo?.url ?? s?.logo?.url ?? null,
     favicon: s?.favicon?.url ?? null,
+    yearEndSlabs: (s?.promotions?.yearEndSlabs ?? []).map((slab) => ({ spend: slab.spend, save: slab.save })),
   };
 }
 

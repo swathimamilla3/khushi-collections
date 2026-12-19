@@ -15,6 +15,13 @@ function parseCategories(value: unknown): CategoryNode[] {
   });
 }
 
+export interface YearEndSlab {
+  /** Minimum cart subtotal, in paise. */
+  spend: number;
+  /** Flat amount saved once the subtotal is reached, in paise. */
+  save: number;
+}
+
 export interface StoreSettings {
   tagline: string;
   description: string;
@@ -24,6 +31,18 @@ export interface StoreSettings {
   logo: string | null;
   footerLogo: string | null;
   favicon: string | null;
+  yearEndSlabs: YearEndSlab[];
+}
+
+function parseSlabs(value: unknown): YearEndSlab[] {
+  if (!Array.isArray(value)) return [];
+  const slabs: YearEndSlab[] = [];
+  for (const item of value) {
+    if (isRecord(item) && typeof item.spend === 'number' && typeof item.save === 'number' && item.spend > 0 && item.save > 0) {
+      slabs.push({ spend: item.spend, save: item.save });
+    }
+  }
+  return slabs;
 }
 
 function parseSettings(data: unknown): StoreSettings {
@@ -43,6 +62,7 @@ function parseSettings(data: unknown): StoreSettings {
     description: text(data.description),
     searchHints: data.searchHints.filter((hint: unknown) => typeof hint === 'string'),
     social,
+    yearEndSlabs: parseSlabs(data.yearEndSlabs),
   };
 }
 

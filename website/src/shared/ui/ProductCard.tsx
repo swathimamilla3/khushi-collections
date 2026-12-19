@@ -138,7 +138,7 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
           </p>
         )}
         <div className="mt-auto space-y-1.5 pt-1">
-          <Price price={product.price} mrp={product.mrp} currency={product.currency} />
+          <Price price={product.price} mrp={product.mrp} currency={product.currency} showOffer />
           <div className="relative z-10 flex items-center gap-1.5 sm:gap-2">
             {product.slug &&
               (added ? (

@@ -174,7 +174,7 @@ function Purchase({ product, variant, onSelect }: PurchaseProps) {
     <>
       <p className="mt-2 text-sm text-muted">SKU: {variant.sku}</p>
       <div className="mt-4">
-        <Price price={variant.price} mrp={variant.mrp} currency={currency} />
+        <Price price={variant.price} mrp={variant.mrp} currency={currency} showOffer />
       </div>
       <OptionGroup
         title="Colour"
