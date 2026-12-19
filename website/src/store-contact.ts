@@ -11,4 +11,4 @@ export const STORE_PHONES: readonly StorePhone[] = [
   { display: '+91 90594 40200', tel: '+919059440200' },
 ];
 
-export const STORE_EMAIL = 'support@kushicollections.com';
+export const STORE_EMAIL = 'info@kushicollections.com';
