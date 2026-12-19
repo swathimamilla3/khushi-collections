@@ -16,6 +16,8 @@ export interface PageInfo {
   /** A path with its query. Null is a page that is not for search engines. */
   canonical: string | null;
   image: string | null;
+  /** Pixel size of `image`, when known, so social cards render a large image. */
+  imageSize: { width: number; height: number } | null;
   type: 'website' | 'product' | 'article';
   jsonLd: object[];
   favicon: string | null;
@@ -45,6 +47,25 @@ const breadcrumb = (config: Config, items: readonly { name: string; path: string
 const rupees = (paise: number) => (paise / 100).toFixed(2);
 const categoryUrl = (slug: string) => `/products?category=${encodeURIComponent(slug)}`;
 
+/**
+ * A 1200×630 landscape JPEG for social link previews. WhatsApp and Facebook only
+ * render the big image card when the image is a widely supported format in roughly
+ * 1.91:1 with declared dimensions; a tall product photo is dropped and the site icon
+ * shown instead. For a Cloudinary upload URL we swap in a fixed social crop; any other
+ * URL is used as-is without a declared size.
+ */
+function socialImage(url: string | undefined): { url: string; size: { width: number; height: number } | null } | null {
+  if (!url) return null;
+  const marker = '/image/upload/';
+  const at = url.indexOf(marker);
+  if (at < 0) return { url, size: null };
+  const after = url.slice(at + marker.length);
+  // Drop a leading transformation segment (it is not a version, which looks like v<digits>).
+  const path = /^v\d+\//.test(after) ? after : after.slice(after.indexOf('/') + 1);
+  const transform = 'c_fill,g_auto,w_1200,h_630,f_jpg,q_auto';
+  return { url: `${url.slice(0, at + marker.length)}${transform}/${path}`, size: { width: 1200, height: 630 } };
+}
+
 type Report = (section: string, err: unknown) => void;
 type Part = Partial<Omit<PageInfo, 'status' | 'favicon'>> & Pick<PageInfo, 'title'>;
 
@@ -60,11 +81,13 @@ async function productPage(config: Config, slug: string): Promise<Part> {
     url: new URL(path, config.publicUrl).href,
   };
   const description = plain(product.seo.description || product.description || product.name);
+  const social = socialImage(product.images[0]?.url);
   return {
     title: product.seo.title || product.name,
     description,
     canonical: path,
-    image: product.images[0]?.url ?? null,
+    image: social?.url ?? null,
+    imageSize: social?.size ?? null,
     type: 'product',
     jsonLd: [
       {
@@ -206,6 +229,7 @@ export async function pageInfo(config: Config, url: string, report: Report): Pro
     description: found.description || plain(settings.description || settings.tagline || config.store.name),
     canonical: found.canonical ?? null,
     image: found.image ?? null,
+    imageSize: found.imageSize ?? null,
     type: found.type ?? 'website',
     jsonLd: found.jsonLd ?? (found.canonical === '/' ? [organisation] : []),
     favicon: settings.favicon,

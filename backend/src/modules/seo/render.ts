@@ -46,7 +46,16 @@ export function renderPage(template: string, config: Config, page: PageInfo): st
     meta('property', 'og:description', page.description),
     meta('property', 'og:type', page.type),
     ...(page.canonical ? [meta('property', 'og:url', absolute(page.canonical))] : []),
-    ...(image ? [meta('property', 'og:image', image)] : []),
+    ...(image
+      ? [
+          meta('property', 'og:image', image),
+          meta('property', 'og:image:secure_url', image),
+          ...(page.imageSize
+            ? [meta('property', 'og:image:width', String(page.imageSize.width)), meta('property', 'og:image:height', String(page.imageSize.height))]
+            : []),
+          meta('property', 'og:image:alt', page.title ?? name),
+        ]
+      : []),
     meta('name', 'twitter:card', image ? 'summary_large_image' : 'summary'),
     ...analyticsTags(config),
     ...page.jsonLd.map((data) => `<script data-page type="application/ld+json">${safeJson(data)}</script>`),
