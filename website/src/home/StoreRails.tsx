@@ -96,12 +96,13 @@ export function StoreRails() {
   // "Near you": our shops are Hyderabad-based, shown by name for a stable order.
   const nearest = [...data].sort((a, b) => a.name.localeCompare(b.name));
   // "Popular": the best-stocked shops first (the API already ranks by catalogue size).
-  const popular = [...data].sort((a, b) => b.productCount - a.productCount);
+  // const popular = [...data].sort((a, b) => b.productCount - a.productCount);
 
   return (
     <div className="bg-cream/40">
       <Rail title="Stores near you" subtitle="Trusted boutiques delivering around you" stores={nearest} />
-      <Rail title="Popular stores near you" subtitle="Most-loved shops with the widest collections" stores={popular} />
+      {/* Hidden for now — brought back once there are more stores than the "near you" row. */}
+      {/* <Rail title="Popular stores near you" subtitle="Most-loved shops with the widest collections" stores={popular} /> */}
     </div>
   );
 }
