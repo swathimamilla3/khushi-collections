@@ -13,7 +13,7 @@ import { useToast } from '@shared/ui/toast-context';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Heart, MapPin, Minus, Plus, ShoppingBag, Star, Truck } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { isNotFound, type ProductDetail, productQuery, type Variant } from '../api/products';
 import { Gallery } from '../catalogue/Gallery';
 import { OptionGroup } from '../catalogue/OptionGroup';
@@ -139,6 +139,7 @@ function Purchase({ product, variant, onSelect }: PurchaseProps) {
   const { ids, toggle, busy: wishBusy } = useWishlist();
   const wished = ids.includes(product.id);
   const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
   // Until the customer chooses, as it is in the bag.
   const [choice, setChoice] = useState<readonly string[] | null>(null);
   const addOns = choice ?? line?.addOns ?? [];
@@ -147,16 +148,13 @@ function Purchase({ product, variant, onSelect }: PurchaseProps) {
   const quantity = Math.min(wanted, Math.max(1, remaining));
   const canAdd = remaining > 0;
 
-  const add = () => {
+  const purchase = (after: () => void) => {
     const done = (problem: string | null) => {
       setBusy(false);
       if (problem !== null) {
         toast(problem, 'error');
         return;
       }
-      setWanted(1);
-      setChoice(null);
-      setAddedOpen(true);
       trackAddToCart({
         id: variant.sku || product.slug || product.id,
         name: product.name,
@@ -164,10 +162,15 @@ function Purchase({ product, variant, onSelect }: PurchaseProps) {
         quantity,
         ...(currency ? { currency } : {}),
       });
+      setWanted(1);
+      setChoice(null);
+      after();
     };
     setBusy(true);
     void actions.add({ id: variant.id, stock: variant.stock, price: variant.price, name: product.name }, quantity, addOns).then(done);
   };
+  const add = () => purchase(() => setAddedOpen(true));
+  const buyNow = () => purchase(() => navigate(paths.checkout));
   const addLabel = variant.stock === 0 ? 'Out of stock' : canAdd ? 'Add to Bag' : 'All stock is in your bag';
 
   return (
@@ -203,7 +206,10 @@ function Purchase({ product, variant, onSelect }: PurchaseProps) {
             <Plus aria-hidden className="size-4" />
           </IconButton>
         </div>
-        <Button disabled={!canAdd} loading={busy} onClick={add} className="max-lg:hidden">
+        <Button disabled={!canAdd} loading={busy} onClick={buyNow} className="max-lg:hidden">
+          Buy now
+        </Button>
+        <Button variant="secondary" disabled={!canAdd} loading={busy} onClick={add} className="max-lg:hidden">
           {addLabel}
         </Button>
         <Button variant="secondary" aria-pressed={wished} loading={wishBusy} onClick={() => void toggle(product.id)}>
@@ -212,10 +218,22 @@ function Purchase({ product, variant, onSelect }: PurchaseProps) {
         </Button>
       </div>
       <PincodeEstimate />
-      <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-line bg-white px-4 py-3 lg:hidden">
-        <Price price={variant.price} mrp={variant.mrp} currency={currency} />
-        <Button disabled={!canAdd} loading={busy} onClick={add} className="shrink-0">
-          {addLabel}
+      <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-2 border-t border-line bg-white px-3 py-3 lg:hidden">
+        <span className="shrink-0 text-sm">
+          <Price price={variant.price} mrp={variant.mrp} currency={currency} />
+        </span>
+        <Button
+          variant="secondary"
+          aria-label="Add to bag"
+          disabled={!canAdd}
+          loading={busy}
+          onClick={add}
+          className="ml-auto shrink-0 px-4"
+        >
+          <ShoppingBag aria-hidden className="size-5" />
+        </Button>
+        <Button disabled={!canAdd} loading={busy} onClick={buyNow} className="shrink-0 px-5">
+          Buy now
         </Button>
       </div>
       <Modal open={addedOpen} onClose={() => setAddedOpen(false)} title="Added to your bag">

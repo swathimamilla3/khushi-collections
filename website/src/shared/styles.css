@@ -72,8 +72,11 @@
     }
   }
 
+  /* `backwards` (not `both`): the entry transform must NOT persist after the
+     animation — a retained identity transform still forms a containing block
+     and breaks `position: fixed` descendants like the product bottom bar. */
   .page-enter {
-    animation: page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
   .pop-enter {
@@ -180,13 +183,6 @@
 /* On the sign-in screen, keep the focus on the card: hide the footer below it. */
 body.auth-only footer {
   display: none;
-}
-
-/* Discourage casual image saving (paired with the JS context-menu/drag guard). */
-img {
-  -webkit-user-drag: none;
-  user-select: none;
-  -webkit-touch-callout: none;
 }
 
 @utility eyebrow {
