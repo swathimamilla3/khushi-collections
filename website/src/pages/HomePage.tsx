@@ -14,7 +14,8 @@ import { MobileHero } from '../home/MobileHero';
 import { StoreRails } from '../home/StoreRails';
 import { SectionBoundary } from '../home/SectionBoundary';
 import { CategoryTicker } from '../home/Tickers';
-import { Categories, FounderSection, PriceStrip, Row, SocialFeed, Values } from '../home/sections';
+// FounderSection is temporarily hidden (see below); re-add to this import to restore it.
+import { Categories, PriceStrip, Row, SocialFeed, Values } from '../home/sections';
 import { usePageTitle } from '../page-title';
 
 let visited = false;
@@ -197,9 +198,11 @@ function Below({ data, ...retry }: { data: HomeData; retry: () => void; retrying
           </div>
         </SectionBoundary>
       ))}
+      {/* Founder section hidden for now — re-enable by uncommenting.
       <SectionBoundary>
         <FounderSection />
       </SectionBoundary>
+      */}
       {data.social && (
         <SectionBoundary>
           <SocialFeed data={data.social} />
