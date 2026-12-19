@@ -84,14 +84,14 @@ export function AccountLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="relative mt-4 flex flex-wrap gap-2">
-          <SignOut leave={leave} />
-        </div>
       </header>
       <div className="mt-6 min-w-0 print:mt-0">
         <Suspense fallback={<PageLoading />}>
           <Outlet context={{ customer, leave } satisfies AccountContext} />
         </Suspense>
+      </div>
+      <div className="mt-10 flex justify-center border-t border-line/60 pt-8 print:hidden">
+        <SignOut leave={leave} />
       </div>
     </div>
   );
@@ -132,7 +132,7 @@ function SignOut({ leave }: { leave: () => Promise<void> }) {
     }
   };
   const cls =
-    'inline-flex min-h-9 items-center rounded-full border border-white/35 bg-white/10 px-4 text-sm font-medium text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60';
+    'inline-flex min-h-11 items-center rounded-full border border-button/30 bg-white px-8 text-sm font-medium text-button transition hover:bg-button/5 disabled:cursor-not-allowed disabled:opacity-60';
   return (
     <button type="button" disabled={busy} onClick={() => void run(false)} className={cls}>
       Sign out
