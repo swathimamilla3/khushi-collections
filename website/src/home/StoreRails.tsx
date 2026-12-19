@@ -28,7 +28,7 @@ function StoreCard({ store, priority }: { store: PublicStore; priority?: boolean
           alt={`${store.name} storefront`}
           priority={priority}
           sizes="256px"
-          className="size-full object-cover transition duration-500 group-hover:scale-105"
+          className="size-full object-cover"
         />
       </div>
       <div className="px-4 pb-4">
