@@ -11,6 +11,7 @@ import { type HomeData, homeQuery } from '../api/home';
 import { ProductRow } from '../catalogue/ProductRow';
 import { HeroSlider } from '../home/HeroSlider';
 import { MobileHero } from '../home/MobileHero';
+import { StoreRails } from '../home/StoreRails';
 import { SectionBoundary } from '../home/SectionBoundary';
 import { CategoryTicker } from '../home/Tickers';
 import { Categories, FounderSection, PriceStrip, Row, SocialFeed, Values } from '../home/sections';
@@ -91,6 +92,9 @@ export function HomePage() {
           <Categories data={data.categories} {...retry} />
         </SectionBoundary>
       )}
+      <SectionBoundary>
+        <StoreRails />
+      </SectionBoundary>
       {!hasGoods && <EmptyState title="Our collection is on its way" message="Please visit again soon." />}
       {later && <Below data={data} {...retry} />}
     </>

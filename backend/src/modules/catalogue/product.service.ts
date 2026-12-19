@@ -8,6 +8,7 @@ import { pricingSettings } from '../settings/settings.js';
 import { offeredAddOns } from './add-ons.js';
 import { ADD_ONS, FLAGS, type Product, ProductModel, SkuModel, STATUSES, VariantModel } from './product.model.js';
 import { approvedStoreMatch } from './store-visibility.js';
+import { approvedStoreIdBySlug } from './public-stores.service.js';
 
 const variantInput = z.object({
   colour: z
@@ -109,6 +110,7 @@ const listQuery = z
   .object({
     search: text(100).optional(),
     category: slug.optional(),
+    store: slug.optional(),
     minPrice: wholeNumber.optional(),
     maxPrice: wholeNumber.optional(),
     flag: z
@@ -166,6 +168,9 @@ export async function listProducts(query: unknown) {
     const ids = await publicCategoryIds(q.category);
     if (!ids) throw new AppError(404, 'CATEGORY_NOT_FOUND', 'The category does not exist');
     filter.category = { $in: ids };
+  }
+  if (q.store) {
+    filter.store = await approvedStoreIdBySlug(q.store);
   }
   if (q.minPrice !== undefined || q.maxPrice !== undefined) {
     filter.price = {

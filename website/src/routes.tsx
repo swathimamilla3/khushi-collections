@@ -29,6 +29,7 @@ const FaqsPage = lazy(orReload(async () => ({ default: (await import('./pages/Fa
 const NewsletterPage = lazy(orReload(async () => ({ default: (await import('./pages/NewsletterPage')).NewsletterPage })));
 const PolicyPage = lazy(orReload(async () => ({ default: (await import('./pages/PolicyPage')).PolicyPage })));
 const WishlistPage = lazy(orReload(async () => ({ default: (await import('./pages/WishlistPage')).WishlistPage })));
+const StorePage = lazy(orReload(async () => ({ default: (await import('./pages/StorePage')).StorePage })));
 
 const devRoutes: RouteObject[] = import.meta.env.DEV
   ? [{ path: 'dev/components', lazy: () => import('./fixtures/DevGallery') }]
@@ -47,6 +48,7 @@ export const routes: RouteObject[] = [
           { path: 'homepage-christmas', element: <ChristmasHomePage /> },
           { path: 'products', element: <ProductsPage /> },
           { path: 'product/:slug', element: <ProductPage /> },
+          { path: 'store/:slug', element: <StorePage /> },
           { path: 'cart', element: <CartPage /> },
           { path: 'checkout', element: <CheckoutPage /> },
           { path: 'payment/success', element: <PaymentSuccessPage /> },

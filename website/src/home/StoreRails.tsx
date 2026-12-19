@@ -1,0 +1,107 @@
+import { SafeImage } from '@shared/ui/SafeImage';
+import { Skeleton } from '@shared/ui/Skeleton';
+import { useQuery } from '@tanstack/react-query';
+import { MapPin, Store as StoreIcon } from 'lucide-react';
+import { Link } from 'react-router';
+import { type PublicStore, storesQuery } from '../api/stores';
+import { storePath } from '../route-map';
+
+const countLabel = (n: number) => (n === 1 ? '1 product' : `${n} products`);
+
+function StoreCard({ store, priority }: { store: PublicStore; priority?: boolean }) {
+  return (
+    <Link
+      to={storePath(store.slug)}
+      className="group block w-60 shrink-0 overflow-hidden rounded-card border border-gold/40 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-button hover:shadow-md sm:w-64"
+    >
+      <div className="relative aspect-[16/9] overflow-hidden bg-cream">
+        <SafeImage
+          src={store.bannerUrl || store.logoUrl || null}
+          alt={`${store.name} storefront`}
+          priority={priority}
+          sizes="256px"
+          className="size-full object-cover transition duration-500 group-hover:scale-105"
+        />
+        <span className="absolute -bottom-6 left-4 size-12 overflow-hidden rounded-full border-2 border-white bg-white shadow-sm">
+          <SafeImage src={store.logoUrl || null} alt={`${store.name} logo`} sizes="48px" className="size-full object-cover" />
+        </span>
+      </div>
+      <div className="px-4 pt-8 pb-4">
+        <h3 className="truncate font-heading text-base font-semibold text-dark group-hover:text-button">{store.name}</h3>
+        <p className="mt-1 flex items-center gap-1 text-xs text-muted">
+          <MapPin aria-hidden className="size-3.5 shrink-0" />
+          <span className="truncate">{store.city ? `${store.city}${store.state ? `, ${store.state}` : ''}` : 'India'}</span>
+        </p>
+        <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-button/10 px-2 py-0.5 text-[0.7rem] font-semibold text-button">
+          {countLabel(store.productCount)}
+        </p>
+      </div>
+    </Link>
+  );
+}
+
+function Rail({ title, subtitle, stores }: { title: string; subtitle: string; stores: PublicStore[] }) {
+  if (stores.length === 0) return null;
+  return (
+    <section className="page-container py-6">
+      <div className="mb-4 flex items-end justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 font-heading text-xl font-semibold text-dark sm:text-2xl">
+            <StoreIcon aria-hidden className="size-5 text-button" /> {title}
+          </h2>
+          <p className="mt-0.5 text-sm text-muted">{subtitle}</p>
+        </div>
+      </div>
+      <ul className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:thin]">
+        {stores.map((store, i) => (
+          <li key={store.id} className="snap-start">
+            <StoreCard store={store} priority={i === 0} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function RailSkeleton({ title }: { title: string }) {
+  return (
+    <section className="page-container py-6">
+      <h2 className="mb-4 font-heading text-xl font-semibold text-dark sm:text-2xl">{title}</h2>
+      <div className="-mx-4 flex gap-4 overflow-hidden px-4">
+        {[0, 1, 2, 3].map((n) => (
+          <Skeleton key={n} className="h-56 w-60 shrink-0 rounded-card sm:w-64" />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Two storefront rows for the marketplace homepage: shops near the shopper and
+ * the most-stocked shops. Both read the same set of approved, stocked stores;
+ * they differ only in order. Renders nothing while there are no stores to show.
+ */
+export function StoreRails() {
+  const { data, isPending, isError } = useQuery(storesQuery);
+
+  if (isPending) {
+    return (
+      <div className="bg-cream/40">
+        <RailSkeleton title="Stores near you" />
+      </div>
+    );
+  }
+  if (isError || !data || data.length === 0) return null;
+
+  // "Near you": our shops are Hyderabad-based, shown by name for a stable order.
+  const nearest = [...data].sort((a, b) => a.name.localeCompare(b.name));
+  // "Popular": the best-stocked shops first (the API already ranks by catalogue size).
+  const popular = [...data].sort((a, b) => b.productCount - a.productCount);
+
+  return (
+    <div className="bg-cream/40">
+      <Rail title="Stores near you" subtitle="Trusted boutiques delivering around you" stores={nearest} />
+      <Rail title="Popular stores near you" subtitle="Most-loved shops with the widest collections" stores={popular} />
+    </div>
+  );
+}
