@@ -1,13 +1,16 @@
 import { PageLoading } from '@shared/ui/PageLoading';
 import { errorText } from '@shared/api/client';
 import { cx } from '@shared/cx';
+import { formatMoney } from '@shared/money';
 import { ErrorState } from '@shared/ui/ErrorState';
 import { Skeleton } from '@shared/ui/Skeleton';
 import { useToast } from '@shared/ui/toast-context';
+import { useQuery } from '@tanstack/react-query';
 import { Suspense, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { usePageTitle } from '../page-title';
 import { paths } from '../route-map';
+import { walletQuery } from '../api/wallet';
 import { type AccountContext } from './account-context';
 import { SIGNED_OUT, signOut, useSession, useSessionUpdate } from './session';
 import { AskToSignIn } from './SignedInOnly';
@@ -85,6 +88,7 @@ export function AccountLayout() {
           ))}
         </nav>
       </header>
+      <WalletCard />
       <div className="mt-6 min-w-0 print:mt-0">
         <Suspense fallback={<PageLoading />}>
           <Outlet context={{ customer, leave } satisfies AccountContext} />
@@ -94,6 +98,34 @@ export function AccountLayout() {
         <SignOut leave={leave} />
       </div>
     </div>
+  );
+}
+
+function WalletCard() {
+  const wallet = useQuery(walletQuery);
+  const balance = wallet.data?.balance ?? 0;
+  return (
+    <section
+      aria-label="Khushi Wallet"
+      className="mt-4 flex items-center justify-between gap-4 rounded-[1.5rem] border border-gold/40 bg-gradient-to-br from-[#fff9f0] to-[#fdeccf] px-5 py-4 shadow-soft sm:px-7 sm:py-5 print:hidden"
+    >
+      <div className="flex items-center gap-3">
+        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-button/10 text-2xl ring-1 ring-gold/40">
+          🪙
+        </span>
+        <div className="min-w-0">
+          <p className="text-[0.7rem] font-medium tracking-[0.18em] text-brown uppercase">Khushi Wallet</p>
+          <p className="text-xs text-muted">Coins you&apos;ve earned · 1 coin = ₹1 off</p>
+        </div>
+      </div>
+      <div className="text-right">
+        {wallet.isPending ? (
+          <Skeleton className="h-7 w-20" />
+        ) : (
+          <p className="text-2xl font-bold text-button sm:text-3xl">{formatMoney(balance)}</p>
+        )}
+      </div>
+    </section>
   );
 }
 
