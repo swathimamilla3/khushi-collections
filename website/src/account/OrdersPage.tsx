@@ -13,6 +13,14 @@ import { parseOrders, showDate, stateOf } from '../api/orders';
 import { orderPath, paths } from '../route-map';
 import { useAccount } from './account-context';
 
+/** Product name(s) for an order row: first two names, then "+N more". Falls back to the order number. */
+function orderTitle(lines: { name: string }[]): string {
+  const names = lines.map((l) => l.name).filter(Boolean);
+  if (names.length === 0) return 'Your order';
+  if (names.length <= 2) return names.join(', ');
+  return `${names.slice(0, 2).join(', ')} +${names.length - 2} more`;
+}
+
 export function OrdersPage() {
   const { customer } = useAccount();
   const asked = Number(useSearchParams()[0].get('page'));
@@ -48,9 +56,10 @@ export function OrdersPage() {
                   ))}
                 </div>
                 <div className="min-w-0 flex-1 basis-40">
-                  <Link to={orderPath(order.number)} className="inline-block py-1 font-semibold underline wrap-anywhere">
-                    {order.number}
+                  <Link to={orderPath(order.number)} className="inline-block font-semibold wrap-anywhere hover:underline">
+                    {orderTitle(order.lines)}
                   </Link>
+                  <p className="mt-0.5 text-sm text-muted wrap-anywhere">{order.number}</p>
                   <p className="text-sm text-muted">
                     {showDate(order.createdAt)} · {order.quantity} {order.quantity === 1 ? 'item' : 'items'}
                   </p>
