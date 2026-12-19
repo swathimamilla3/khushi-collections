@@ -23,16 +23,18 @@ export function Price({ price, mrp, currency, showOffer = false }: Props) {
           <span className="text-sm font-bold">Offer price {formatMoney(offer, currency)}</span>
         </span>
       )}
-      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="text-lg font-bold text-button">{formatMoney(price, currency)}</span>
+      <span className="flex items-baseline gap-x-1.5 whitespace-nowrap">
+        <span className="text-base font-bold text-button">{formatMoney(price, currency)}</span>
         {mrp !== undefined && mrp > price && (
-          <s className="text-sm text-muted">
+          <s className="text-xs text-muted">
             <span className="sr-only">MRP </span>
             {formatMoney(mrp, currency)}
           </s>
         )}
         {saving > 0 && (
-          <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">{saving}% off</span>
+          <span className="shrink-0 rounded-full bg-success/10 px-1.5 py-0.5 text-[0.65rem] font-semibold text-success">
+            {saving}% off
+          </span>
         )}
       </span>
     </span>
