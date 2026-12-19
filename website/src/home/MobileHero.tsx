@@ -3,29 +3,30 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { filtersPath, NO_FILTERS } from '../catalogue/filters';
 
-const FESTIVE = filtersPath({ ...NO_FILTERS, flags: ['festive'] });
+const cat = (category: string) => filtersPath({ ...NO_FILTERS, category });
 
-/** Pre-composed festive hero banners shown only on phones (text and buttons are baked into each image). */
+/** Pre-composed festive hero banners shown only on phones (text and buttons are baked into each image).
+ *  Each routes to the populated category its artwork advertises (the festive rail is intentionally empty). */
 const SLIDES = [
   {
     src: '/images/hero/saree-sale.png',
     alt: 'Winter Celebration — up to 75% off on half sarees and festive dresses',
-    href: FESTIVE,
+    href: cat('half-sarees'),
   },
   {
     src: '/images/hero/half-sarees-banner.png',
     alt: 'Winter Celebration — festive half sarees',
-    href: FESTIVE,
+    href: cat('half-sarees'),
   },
   {
     src: '/images/hero/banarasi-clearance.png',
-    alt: 'Festive Banarasi saree clearance',
-    href: FESTIVE,
+    alt: 'Fancy, Banaras & Tissue Sarees — up to 90% off',
+    href: cat('fancy-sarees'),
   },
   {
     src: '/images/hero/kidswear-sale.png',
     alt: 'Holiday kidswear sale in burgundy and gold',
-    href: FESTIVE,
+    href: cat('kids-wear'),
   },
 ] as const;
 
