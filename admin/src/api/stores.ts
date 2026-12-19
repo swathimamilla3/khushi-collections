@@ -115,6 +115,9 @@ export interface StoreStats {
   soldToday: number;
   soldTodayPieces: number;
   soldTodayOrders: number;
+  commissionBps: number;
+  commissionEarned: number;
+  netPayout: number;
 }
 
 function parseStoreStats(data: unknown): StoreStats {
@@ -128,6 +131,9 @@ function parseStoreStats(data: unknown): StoreStats {
     soldToday: r.number('soldToday'),
     soldTodayPieces: r.number('soldTodayPieces'),
     soldTodayOrders: r.number('soldTodayOrders'),
+    commissionBps: r.number('commissionBps'),
+    commissionEarned: r.number('commissionEarned'),
+    netPayout: r.number('netPayout'),
   };
 }
 

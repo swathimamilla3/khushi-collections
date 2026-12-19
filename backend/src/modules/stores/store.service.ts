@@ -301,7 +301,12 @@ export async function setStoreCommission(id: string, input: unknown): Promise<St
     { $set: { commissionBps: data.commissionBps }, $inc: { revision: 1 } },
     { returnDocument: 'after' },
   ).lean();
-  if (!updated) throw new AppError(404, 'STORE_NOT_FOUND', 'The store does not exist');
+  if (!updated) {
+    if (await StoreModel.exists({ _id: id })) {
+      throw new AppError(409, 'CONFLICT', 'This store was changed elsewhere. Reload and try again.');
+    }
+    throw new AppError(404, 'STORE_NOT_FOUND', 'The store does not exist');
+  }
   return storeView(updated);
 }
 
@@ -355,7 +360,8 @@ async function storeLineSales(productIds: Types.ObjectId[], placedAt?: { $gte: D
 
 /** A per-store summary for the admin store page: catalogue size and sales (all time and today). */
 export async function storeStats(id: string) {
-  if (!(await StoreModel.exists({ _id: id }))) {
+  const store = await StoreModel.findById(id, 'commissionBps').lean();
+  if (!store) {
     throw new AppError(404, 'STORE_NOT_FOUND', 'The store does not exist');
   }
   const productIds = (await ProductModel.find({ store: id }, '_id').lean()).map((p) => p._id);
@@ -367,6 +373,8 @@ export async function storeStats(id: string) {
     storeLineSales(productIds),
     storeLineSales(productIds, todayRange),
   ]);
+  // Commission the platform keeps on this store's sales, and what the vendor is owed.
+  const commissionEarned = Math.round((allTime.amount * store.commissionBps) / 10_000);
   return {
     totalProducts,
     activeProducts,
@@ -376,6 +384,9 @@ export async function storeStats(id: string) {
     soldToday: todaySales.amount,
     soldTodayPieces: todaySales.pieces,
     soldTodayOrders: todaySales.orders,
+    commissionBps: store.commissionBps,
+    commissionEarned,
+    netPayout: allTime.amount - commissionEarned,
   };
 }
 

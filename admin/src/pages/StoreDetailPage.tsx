@@ -470,6 +470,8 @@ function StoreDetail({ store }: { store: AdminStore }) {
             [
               ['Total amount', formatMoney(statsQuery.data.soldAmount), `${inr(statsQuery.data.soldPieces)} pieces · ${inr(statsQuery.data.soldOrders)} orders`],
               ['Sold today', formatMoney(statsQuery.data.soldToday), `${inr(statsQuery.data.soldTodayPieces)} pieces · ${inr(statsQuery.data.soldTodayOrders)} orders`],
+              ['Commission earned', formatMoney(statsQuery.data.commissionEarned), `at ${statsQuery.data.commissionBps / 100}% of sales`],
+              ['Net payout', formatMoney(statsQuery.data.netPayout), 'owed to the vendor'],
               ['Total products', inr(statsQuery.data.totalProducts), `${inr(statsQuery.data.activeProducts)} active in the shop`],
               ['Orders', inr(statsQuery.data.soldOrders), 'with this store’s products'],
             ] as const
