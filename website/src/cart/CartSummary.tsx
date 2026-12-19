@@ -73,7 +73,7 @@ export function WalletToggle({ cart, currency }: { cart: Cart; currency?: string
           <span className="min-w-0">
             <span className="font-semibold">Use Khushi Wallet</span>
             <span className="block text-sm text-muted">
-              {formatMoney(walletBalance, currency)} available · up to 20% of the order
+              {formatMoney(walletBalance, currency)} available
             </span>
           </span>
         </span>
