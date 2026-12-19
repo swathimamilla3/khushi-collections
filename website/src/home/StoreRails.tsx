@@ -32,8 +32,10 @@ function StoreCard({ store, priority }: { store: PublicStore; priority?: boolean
         />
       </div>
       <div className="px-4 pb-4">
-        <span className="-mt-6 mb-2 flex size-12 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white shadow-sm">
-          <SafeImage src={store.logoUrl || null} alt={`${store.name} logo`} sizes="48px" className="size-full object-cover" />
+        <span className="-mt-7 mb-2 flex size-14 items-center justify-center rounded-full bg-white p-1 shadow-md ring-1 ring-gold/40">
+          <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-cream">
+            <SafeImage src={store.logoUrl || null} alt={`${store.name} logo`} sizes="52px" className="size-full object-cover" />
+          </span>
         </span>
         <div className="flex items-start justify-between gap-2">
           <h3 className="min-w-0 truncate font-heading text-base font-semibold text-dark group-hover:text-button">{store.name}</h3>
