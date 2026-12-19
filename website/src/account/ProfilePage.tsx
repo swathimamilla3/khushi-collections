@@ -4,9 +4,13 @@ import { SafeImage } from '@shared/ui/SafeImage';
 import { Button } from '@shared/ui/Button';
 import { Input } from '@shared/ui/Field';
 import { useToast } from '@shared/ui/toast-context';
-import { Pencil } from 'lucide-react';
+import { MapPin, Pencil } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { Link } from 'react-router';
+import { Skeleton } from '@shared/ui/Skeleton';
+import { paths } from '../route-map';
 import { useAccount } from './account-context';
+import { type Address, useAddresses } from './addresses';
 import { type CodeSender, createCodeSender } from './code-sender';
 import { CodeForm } from './CodeForm';
 import { FocusFirst } from './FocusFirst';
@@ -58,8 +62,49 @@ export function ProfilePage() {
           <ProfileView customer={customer} />
         )}
       </section>
+      <AddressSummary phone={customer.phone} />
       <DeleteAccount phone={customer.phone} leave={leave} />
     </div>
+  );
+}
+
+function AddressSummary({ phone }: { phone: string }) {
+  const addresses = useAddresses(phone);
+  const list = addresses.data ?? [];
+  const primary: Address | undefined = list.find((a) => a.isDefault) ?? list[0];
+  return (
+    <section aria-labelledby="addresses-summary" className={card}>
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <h2 id="addresses-summary" className="flex items-center gap-2 text-xl font-semibold">
+          <MapPin aria-hidden className="size-5 text-brown" />
+          Addresses
+        </h2>
+        <Link
+          to={paths.addresses}
+          className="inline-flex min-h-9 items-center rounded-full border border-button/30 bg-white px-4 text-sm font-medium text-button transition hover:bg-button/5"
+        >
+          {list.length > 0 ? 'Manage' : 'Add address'}
+        </Link>
+      </div>
+      {addresses.isPending ? (
+        <Skeleton className="h-20 w-full" />
+      ) : primary ? (
+        <div>
+          <p className="font-medium wrap-anywhere">{primary.label || primary.recipient}</p>
+          <p className="mt-1 whitespace-pre-line text-muted wrap-anywhere">
+            {primary.label && `${primary.recipient}\n`}
+            {`${primary.address}\n${primary.city}, ${primary.state} ${primary.pin}\n${showPhone(primary.phone)}`}
+          </p>
+          {list.length > 1 && (
+            <p className="mt-2 text-sm text-muted">
+              +{list.length - 1} more {list.length - 1 === 1 ? 'address' : 'addresses'} saved
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="text-muted">No addresses yet. Add one to have it ready at checkout.</p>
+      )}
+    </section>
   );
 }
 
