@@ -10,6 +10,7 @@ import { CategoryModel } from './category.model.js';
 import { categoryPath, claimCategory } from './category.service.js';
 import { assetUrl, money, multilineText, objectId, requiredText, sku, slug, slugFrom, text } from './fields.js';
 import { isProductInOrder } from './order-usage.js';
+import { availableSlug } from './product.service.js';
 import { ADD_ONS, FLAGS, type Product, ProductModel, SkuModel, STATUSES, type Variant, VariantModel } from './product.model.js';
 import { StoreModel } from '../stores/store.model.js';
 
@@ -475,6 +476,9 @@ export async function createAdminProduct(
   const cheapest = listingVariant(data, variants);
   const skus = [...new Set([data.sku, ...variants.map((v) => v.sku)])];
   const searchText = buildSearchText(data, skus);
+  // An explicit slug is honoured as-is (and still errors if taken); an
+  // auto-derived one is numbered so duplicate names don't collide.
+  const slugValue = data.slug ?? (await availableSlug(slugFrom(data.name)));
 
   const createdId = await mongoose.connection.transaction(async (session) => {
     if (!(await claimCategory(data.category, session))) {
@@ -483,7 +487,7 @@ export async function createAdminProduct(
     const product = new ProductModel({
       ...data,
       store: store ?? null,
-      slug: data.slug ?? slugFrom(data.name),
+      slug: slugValue,
       price: cheapest.price,
       mrp: cheapest.mrp,
       searchText,

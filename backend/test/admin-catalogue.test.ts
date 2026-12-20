@@ -275,6 +275,40 @@ describe('admin products, concurrency, stock adjustments, and order hook', () =>
     await request(app).get(`/api/v1/products/${created.slug}`).expect(404);
   });
 
+  it('auto-numbers the slug when products share a name, instead of erroring', async () => {
+    const admin = adminClient(await signInAdmin('staff'));
+    const create = (sku: string) =>
+      admin.post('/products').send({
+        name: 'Pattu Half Saree',
+        sku,
+        mrp: 2_000,
+        price: 1_500,
+        status: 'active',
+        variants: [{ sku: `${sku}-V`, colour: { name: 'Red', hex: '#aa1111' }, size: 'Free', stock: 5 }],
+      });
+
+    const first = (await create('PHS-1').expect(201)).body as { slug: string };
+    const second = (await create('PHS-2').expect(201)).body as { slug: string };
+    const third = (await create('PHS-3').expect(201)).body as { slug: string };
+
+    expect(first.slug).toBe('pattu-half-saree');
+    expect(second.slug).toBe('pattu-half-saree-2');
+    expect(third.slug).toBe('pattu-half-saree-3');
+
+    // An explicit slug that is already taken still errors (deliberate choice).
+    await admin
+      .post('/products')
+      .send({
+        name: 'Anything',
+        slug: 'pattu-half-saree',
+        sku: 'PHS-5',
+        mrp: 2_000,
+        price: 1_500,
+        variants: [{ sku: 'PHS-5-V', colour: { name: 'Red', hex: '#aa1111' }, size: 'Free', stock: 5 }],
+      })
+      .expect(409);
+  });
+
   it('prevents stale overwrites (409) and preserves concurrent stock sales on save (AC3)', async () => {
     const admin = adminClient(await signInAdmin('staff'));
     const created = (

@@ -50,6 +50,26 @@ const productInput = z.object({
 
 const normalise = (value: string) => value.normalize('NFKC').toLowerCase();
 
+/**
+ * Finds a free slug for an auto-derived base, so two products with the same
+ * name don't collide: returns `base` if unused, otherwise `base-2`, `base-3`, …
+ * (A race can still leave the chosen slug taken by the time we save; the
+ * SLUG_TAKEN guard on save remains the final backstop.)
+ */
+export async function availableSlug(base: string): Promise<string> {
+  const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const taken = new Set(
+    (await ProductModel.find({ slug: new RegExp(`^${escaped}(-\\d+)?$`) }, 'slug').lean()).map(
+      (p) => p.slug,
+    ),
+  );
+  if (!taken.has(base)) return base;
+  for (let n = 2; ; n += 1) {
+    const candidate = `${base}-${n}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+}
+
 /** Creates a product with its variants. A variant without its own prices takes the product's. */
 export async function createProduct(input: unknown): Promise<Product> {
   const { variants: rawVariants, ...data } = validate(productInput, input);
@@ -68,6 +88,9 @@ export async function createProduct(input: unknown): Promise<Product> {
   const searchText = normalise(
     [data.name, data.brand, data.fabric, data.zariType, ...skus].join(' '),
   );
+  // An explicit slug is honoured as-is (and still errors if taken); an
+  // auto-derived one is numbered so duplicate names don't collide.
+  const slugValue = data.slug ?? (await availableSlug(slugFrom(data.name)));
 
   return mongoose.connection.transaction(async (session) => {
     if (!(await claimCategory(data.category, session))) {
@@ -75,7 +98,7 @@ export async function createProduct(input: unknown): Promise<Product> {
     }
     const product = new ProductModel({
       ...data,
-      slug: data.slug ?? slugFrom(data.name),
+      slug: slugValue,
       price: cheapest.price,
       mrp: cheapest.mrp,
       searchText,
