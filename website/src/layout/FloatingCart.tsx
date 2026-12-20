@@ -18,8 +18,8 @@ export function FloatingCart() {
     <Link
       to={paths.cart}
       aria-label={`View bag, ${count} ${count === 1 ? 'item' : 'items'}`}
-      className={`cart-zoom fixed right-4 z-40 flex size-14 items-center justify-center rounded-full bg-button text-white shadow-lg ring-1 ring-gold/40 transition hover:brightness-110 sm:right-6 lg:bottom-6 ${
-        onProduct ? 'bottom-24' : 'bottom-4 sm:bottom-6'
+      className={`cart-zoom fixed right-4 z-40 flex size-14 items-center justify-center rounded-full bg-button text-white shadow-lg ring-1 ring-gold/40 transition hover:brightness-110 sm:right-6 lg:bottom-24 ${
+        onProduct ? 'bottom-40' : 'bottom-20 sm:bottom-24'
       }`}
     >
       <ShoppingBag aria-hidden className="size-6" />

@@ -11,6 +11,7 @@ import { useTabSync } from '../store/tabs';
 import { captureTrackingRef } from '../store/tracking';
 import { ChristmasGiftDrop } from './ChristmasGiftDrop';
 import { FloatingCart } from './FloatingCart';
+import { FloatingWhatsApp } from './FloatingWhatsApp';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { NewsletterPlace } from './newsletter-place';
@@ -24,26 +25,6 @@ function useOwnHead() {
   }, [pathname, search]);
 }
 
-/** Discourage casual image saving: block the context menu and dragging on images.
- *  (Not real protection — anything on screen can still be captured — but it stops the easy right-click → Save.) */
-function useImageGuard() {
-  useEffect(() => {
-    const isImage = (target: EventTarget | null) => target instanceof Element && target.closest('img, picture');
-    const onContextMenu = (event: MouseEvent) => {
-      if (isImage(event.target)) event.preventDefault();
-    };
-    const onDragStart = (event: DragEvent) => {
-      if (isImage(event.target)) event.preventDefault();
-    };
-    document.addEventListener('contextmenu', onContextMenu);
-    document.addEventListener('dragstart', onDragStart);
-    return () => {
-      document.removeEventListener('contextmenu', onContextMenu);
-      document.removeEventListener('dragstart', onDragStart);
-    };
-  }, []);
-}
-
 export function Layout() {
   const { pathname, search } = useLocation();
   const data = useStoreData();
@@ -52,7 +33,6 @@ export function Layout() {
   useOwnHead();
   useTabSync();
   useGuestMerge();
-  useImageGuard();
   useEffect(() => {
     captureTrackingRef(search);
   }, [search]);
@@ -80,6 +60,7 @@ export function Layout() {
             )}
           </main>
           <Footer data={data} />
+          <FloatingWhatsApp />
           <FloatingCart />
           <ChristmasGiftDrop />
           <ScrollRestoration />
