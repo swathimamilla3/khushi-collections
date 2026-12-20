@@ -33,21 +33,35 @@ const hashCode = (id: string, code: string) => createHash('sha256').update(`${id
 
 type CodeProof = Extract<PhoneProof, { kind: 'code' }>;
 
+/** One test phone that always gets a fixed code and no SMS, for payment-gateway review. */
+export interface TestOtp {
+  phone: string;
+  code: string;
+}
+
 /** A new code replaces the one before it. */
-export async function sendOtp(proof: CodeProof, purpose: Purpose, phone: string, client: string): Promise<void> {
+export async function sendOtp(
+  proof: CodeProof,
+  purpose: Purpose,
+  phone: string,
+  client: string,
+  test: TestOtp | null = null,
+): Promise<void> {
   await enforce({ key: `otp-send-ip:${client}`, max: 20, windowMs: HOUR });
   if (!(await countHit({ key: `otp-wait:${purpose}:${phone}`, max: 1, windowMs: RESEND_SECONDS * 1000 }))) {
     throw new AppError(429, 'OTP_TOO_SOON', `Please wait ${RESEND_SECONDS} seconds before asking for another code`);
   }
   await enforce({ key: `otp-send:${phone}`, max: 5, windowMs: HOUR });
   const id = idOf(purpose, phone);
-  const code = String(randomInt(1_000_000)).padStart(6, '0');
+  // The one configured test number signs in with its fixed code; no real SMS is sent.
+  const isTest = test !== null && purpose === 'sign-in' && phone === test.phone;
+  const code = isTest ? test.code : String(randomInt(1_000_000)).padStart(6, '0');
   await OtpModel.replaceOne(
     { _id: id },
     { codeHash: hashCode(id, code), attempts: 0, expiresAt: new Date(Date.now() + LIFETIME) },
     { upsert: true },
   );
-  await proof.send(phone, code);
+  if (!isTest) await proof.send(phone, code);
 }
 
 /** Every try is counted before the code is compared, and a right code can be used once. */

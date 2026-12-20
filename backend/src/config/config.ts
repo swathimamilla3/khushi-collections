@@ -70,6 +70,14 @@ const schema = z.object({
   TWILIO_ACCOUNT_SID: z.string().regex(/^AC[a-f0-9]{32}$/i, 'must be a Twilio Account SID').optional(),
   TWILIO_AUTH_TOKEN: z.string().min(1).max(200).optional(),
   TWILIO_FROM_NUMBER: z.string().regex(/^\+[1-9][0-9]{6,14}$/, 'must be an E.164 phone number').optional(),
+  // A single test phone that always receives a fixed sign-in code and no real SMS — for payment-gateway
+  // review of a login-gated checkout. Both must be set together; leave unset to disable.
+  TEST_OTP_PHONE: z
+    .string()
+    .regex(/^(\+91|91|0)?[6-9][0-9]{9}$/, 'must be a 10-digit Indian mobile number')
+    .transform((value) => `+91${value.slice(-10)}`)
+    .optional(),
+  TEST_OTP_CODE: z.string().regex(/^[0-9]{6}$/, 'must be a 6-digit code').optional(),
   FIREBASE_PROJECT_ID: z.string().regex(/^[a-z0-9-]{4,40}$/, 'must be a Firebase project id').optional(),
   FIREBASE_API_KEY: z.string().max(200).optional(),
   FIREBASE_AUTH_DOMAIN: z.string().regex(/^[a-z0-9.-]+$/, 'must be a host name').optional(),
@@ -251,6 +259,8 @@ export function loadConfig(
         authDomain: v.FIREBASE_AUTH_DOMAIN ?? '',
         appId: v.FIREBASE_APP_ID ?? '',
       },
+      // Enabled only when both are set; one test number signs in with a fixed code and gets no SMS.
+      test: v.TEST_OTP_PHONE && v.TEST_OTP_CODE ? { phone: v.TEST_OTP_PHONE, code: v.TEST_OTP_CODE } : null,
     },
     email: { provider: emailProvider, smtpUrl: v.SMTP_URL ?? '', from: v.EMAIL_FROM ?? '' },
     payment: {

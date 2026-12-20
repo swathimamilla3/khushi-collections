@@ -55,7 +55,7 @@ export function authRoutes(config: Config, proof: PhoneProof): Router {
   router.post('/otp/request', async (req, res) => {
     const adapter = codes(proof);
     const { phone } = validate(z.object({ phone: phoneNumber }), req.body);
-    await sendOtp(adapter, 'sign-in', phone, clientKey(req));
+    await sendOtp(adapter, 'sign-in', phone, clientKey(req), config.otp.test);
     res.status(202).json({ resendSeconds: RESEND_SECONDS });
   });
 
