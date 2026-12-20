@@ -16,7 +16,7 @@ import { TrackedLinkModel } from '../modules/tracking/tracking.model.js';
 import { generateTrackingCode, safeDestinationPath } from '../modules/tracking/tracking.service.js';
 import { runCommand, typedPath } from './run.js';
 
-const DEFAULT_BASE_URL = 'https://kushicollections.com';
+const DEFAULT_BASE_URL = 'https://khushicollections.com';
 const IST_OFFSET_MS = 5.5 * 3_600_000;
 
 function todayInIst(): string {

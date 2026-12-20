@@ -39,7 +39,7 @@ export function safeDestinationPath(raw: string | undefined): string {
 
 export function buildRedirectUrl(destinationPath: string, campaign: string, code: string): string {
   const safePath = safeDestinationPath(destinationPath);
-  const url = new URL(safePath, 'https://kushicollections.com');
+  const url = new URL(safePath, 'https://khushicollections.com');
   url.searchParams.set('utm_source', 'whatsapp');
   url.searchParams.set('utm_campaign', campaign);
   url.searchParams.set('utm_content', code);
