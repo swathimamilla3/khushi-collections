@@ -365,9 +365,13 @@ function ProductEditorForm({ isNew, storeId, initialProduct, categories, attribu
       }
       return parts.join(' > ');
     };
+    const dressesFirst = (a: { label: string }, b: { label: string }) => {
+      const rank = (l: string) => (/^dresses\b/i.test(l) ? 0 : 1);
+      return rank(a.label) - rank(b.label) || a.label.localeCompare(b.label);
+    };
     return [
       { value: '', label: 'Uncategorised' },
-      ...categories.map((c) => ({ value: c.id, label: labelOf(c) })),
+      ...categories.map((c) => ({ value: c.id, label: labelOf(c) })).sort(dressesFirst),
     ];
   }, [categories]);
 

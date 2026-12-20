@@ -283,7 +283,16 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes }: Ed
   const categoryOptions = useMemo(() => {
     const labelOf = (c: (typeof categories)[number]) =>
       `${c.level === 'sub' ? '— ' : c.level === 'child' ? '—— ' : ''}${c.name}`;
-    return [{ value: '', label: 'Uncategorised' }, ...categories.map((c) => ({ value: c.id, label: labelOf(c) }))];
+    // Show the "Dresses" main category (and its sub-items, which follow it in
+    // tree order) first, keeping every other category in its existing order.
+    const ordered = [...categories];
+    const start = ordered.findIndex((c) => c.level === 'main' && /^dresses$/i.test(c.name));
+    if (start > 0) {
+      let end = start + 1;
+      while (end < ordered.length && ordered[end]!.level !== 'main') end += 1;
+      ordered.unshift(...ordered.splice(start, end - start));
+    }
+    return [{ value: '', label: 'Uncategorised' }, ...ordered.map((c) => ({ value: c.id, label: labelOf(c) }))];
   }, [categories]);
 
   const mainCategories = useMemo(
