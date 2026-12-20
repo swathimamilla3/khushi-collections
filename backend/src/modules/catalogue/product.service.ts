@@ -8,7 +8,7 @@ import { pricingSettings } from '../settings/settings.js';
 import { offeredAddOns } from './add-ons.js';
 import { ADD_ONS, FLAGS, type Product, ProductModel, SkuModel, STATUSES, VariantModel } from './product.model.js';
 import { approvedStoreMatch } from './store-visibility.js';
-import { approvedStoreIdBySlug } from './public-stores.service.js';
+import { approvedStoreIdBySlug, houseStoreId } from './public-stores.service.js';
 
 const variantInput = z.object({
   colour: z
@@ -156,6 +156,9 @@ const listQuery = z
 const escapeRegex = (value: string) => value.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 
 const CARD_FIELDS = 'name slug fabric price mrp flags rating images createdAt';
+const CARD_PROJECTION = {
+  name: 1, slug: 1, fabric: 1, price: 1, mrp: 1, flags: 1, rating: 1, images: 1, createdAt: 1,
+} as const;
 type CardField = '_id' | 'name' | 'slug' | 'fabric' | 'price' | 'mrp' | 'flags' | 'rating' | 'images';
 
 async function toCards(products: readonly Pick<Product, CardField>[]) {
@@ -208,14 +211,33 @@ export async function listProducts(query: unknown) {
     filter.$and = words.map((word) => ({ searchText: { $regex: escapeRegex(word) } }));
   }
 
-  const [products, total] = await Promise.all([
-    ProductModel.find(filter, CARD_FIELDS)
-      .sort(SORTS[q.sort])
-      .skip((q.page - 1) * q.pageSize)
-      .limit(q.pageSize)
-      .lean(),
-    ProductModel.countDocuments(filter),
-  ]);
+  // The marketplace's own "house" store (Khushi Collections) is ranked first in
+  // every listing/filter, then the shopper's chosen sort applies within each group.
+  const houseId = q.store ? null : await houseStoreId();
+  let products: Pick<Product, CardField>[];
+  let total: number;
+  if (houseId) {
+    [products, total] = await Promise.all([
+      ProductModel.aggregate<Pick<Product, CardField>>([
+        { $match: filter },
+        { $addFields: { housePriority: { $cond: [{ $eq: ['$store', houseId] }, 0, 1] } } },
+        { $sort: { housePriority: 1, ...SORTS[q.sort] } },
+        { $skip: (q.page - 1) * q.pageSize },
+        { $limit: q.pageSize },
+        { $project: CARD_PROJECTION },
+      ]),
+      ProductModel.countDocuments(filter),
+    ]);
+  } else {
+    [products, total] = await Promise.all([
+      ProductModel.find(filter, CARD_FIELDS)
+        .sort(SORTS[q.sort])
+        .skip((q.page - 1) * q.pageSize)
+        .limit(q.pageSize)
+        .lean(),
+      ProductModel.countDocuments(filter),
+    ]);
+  }
   return {
     items: await toCards(products),
     page: q.page,

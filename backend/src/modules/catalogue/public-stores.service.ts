@@ -82,3 +82,13 @@ export async function approvedStoreIdBySlug(storeSlug: string): Promise<import('
   if (!store) throw new AppError(404, 'STORE_NOT_FOUND', 'The store does not exist');
   return store._id;
 }
+
+/** The marketplace's own "house" store (Khushi Collections). Cached once found. */
+const HOUSE_STORE_SLUG = 'khushi-collections';
+let houseStoreIdCache: import('mongoose').Types.ObjectId | null | undefined;
+export async function houseStoreId(): Promise<import('mongoose').Types.ObjectId | null> {
+  if (houseStoreIdCache !== undefined) return houseStoreIdCache;
+  const store = await StoreModel.findOne({ slug: HOUSE_STORE_SLUG }, '_id').lean();
+  houseStoreIdCache = store?._id ?? null;
+  return houseStoreIdCache;
+}
