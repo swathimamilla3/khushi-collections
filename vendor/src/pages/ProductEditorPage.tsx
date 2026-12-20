@@ -151,9 +151,16 @@ function autoSku(name: string): string {
 }
 
 const FABRIC_OPTIONS = [
-  'Art Silk', 'Banarasi Silk', 'Chiffon', 'Cotton', 'Cotton Silk', 'Crepe Silk', 'Dola Silk',
-  'Gadwal', 'Georgette', 'Jamdani', 'Kanjivaram Silk', 'Linen', 'Mysore Silk', 'Organza',
-  'Pure Silk', 'Semi Pattu', 'Tissue Silk', 'Tussar Silk', 'Viscose Georgette',
+  // Cotton
+  'Pure Cotton', 'Cambric Cotton', 'Mul Cotton', 'Slub Cotton', 'Rayon Cotton', 'Kota Cotton',
+  // Fancy & western dress fabrics
+  'Georgette', 'Chiffon', 'Crepe', 'Organza',
+  // Premium dress fabrics
+  'Roman Silk', 'Mul Chanderi', 'Vertical Fabric', 'Vichitra Silk',
+  // Silks & other weaves
+  'Art Silk', 'Banarasi Silk', 'Cotton', 'Cotton Silk', 'Crepe Silk', 'Dola Silk', 'Gadwal',
+  'Jamdani', 'Kanjivaram Silk', 'Linen', 'Mysore Silk', 'Pure Silk', 'Semi Pattu', 'Tissue Silk',
+  'Tussar Silk', 'Viscose Georgette',
 ] as const;
 const ZARI_OPTIONS = ['No zari', 'Gold zari', 'Silver zari', 'Copper zari', 'Half-fine zari', 'Pure zari', 'Tissue zari'] as const;
 const SAREE_LENGTH_OPTIONS = ['5.5 Meters', '6.2 Meters (with blouse)', '6.5 Meters', '9 Meters'] as const;
@@ -588,7 +595,10 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes }: Ed
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Input label="MRP (₹)" required type="number" min="1" step="0.01" placeholder="e.g. 1999" value={form.mrp} onChange={(e) => setForm((f) => ({ ...f, mrp: e.target.value }))} />
             <Input label="Selling price (₹)" required type="number" min="1" step="0.01" placeholder="e.g. 1499" value={form.price} onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))} />
-            <Select label="Fabric" value={form.fabric} onChange={(e) => setForm((f) => ({ ...f, fabric: e.target.value }))} options={pickOptions(FABRIC_OPTIONS, form.fabric, 'Select fabric…')} />
+            <div>
+              <Input label="Fabric" list="fabric-options" maxLength={80} placeholder="Pick or type a fabric…" value={form.fabric} onChange={(e) => setForm((f) => ({ ...f, fabric: e.target.value }))} />
+              <datalist id="fabric-options">{FABRIC_OPTIONS.map((v) => <option key={v} value={v} />)}</datalist>
+            </div>
             <Select label="Zari type" value={form.zariType} onChange={(e) => setForm((f) => ({ ...f, zariType: e.target.value }))} options={pickOptions(ZARI_OPTIONS, form.zariType, 'Select zari type…')} />
             <Select label="Saree length" value={form.sareeLength} onChange={(e) => setForm((f) => ({ ...f, sareeLength: e.target.value }))} options={pickOptions(SAREE_LENGTH_OPTIONS, form.sareeLength, 'Select length…')} />
             <Select label="Blouse length" value={form.blouseLength} onChange={(e) => setForm((f) => ({ ...f, blouseLength: e.target.value }))} options={pickOptions(BLOUSE_LENGTH_OPTIONS, form.blouseLength, 'Select blouse length…')} />

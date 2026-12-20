@@ -193,9 +193,16 @@ function autoSku(name: string): string {
 
 // Curated dropdowns so staff choose a value instead of typing it (prevents spelling mistakes).
 const FABRIC_OPTIONS = [
-  'Art Silk', 'Banarasi Silk', 'Chiffon', 'Cotton', 'Cotton Silk', 'Crepe Silk', 'Dola Silk',
-  'Gadwal', 'Georgette', 'Jamdani', 'Kanjivaram Silk', 'Linen', 'Mysore Silk', 'Organza',
-  'Pure Silk', 'Semi Pattu', 'Tissue Silk', 'Tussar Silk', 'Viscose Georgette',
+  // Cotton
+  'Pure Cotton', 'Cambric Cotton', 'Mul Cotton', 'Slub Cotton', 'Rayon Cotton', 'Kota Cotton',
+  // Fancy & western dress fabrics
+  'Georgette', 'Chiffon', 'Crepe', 'Organza',
+  // Premium dress fabrics
+  'Roman Silk', 'Mul Chanderi', 'Vertical Fabric', 'Vichitra Silk',
+  // Silks & other weaves
+  'Art Silk', 'Banarasi Silk', 'Cotton', 'Cotton Silk', 'Crepe Silk', 'Dola Silk', 'Gadwal',
+  'Jamdani', 'Kanjivaram Silk', 'Linen', 'Mysore Silk', 'Pure Silk', 'Semi Pattu', 'Tissue Silk',
+  'Tussar Silk', 'Viscose Georgette',
 ] as const;
 const ZARI_OPTIONS = ['No zari', 'Gold zari', 'Silver zari', 'Copper zari', 'Half-fine zari', 'Pure zari', 'Tissue zari'] as const;
 const SAREE_LENGTH_OPTIONS = ['5.5 Meters', '6.2 Meters (with blouse)', '6.5 Meters', '9 Meters'] as const;
@@ -818,12 +825,21 @@ function ProductEditorForm({ isNew, storeId, initialProduct, categories, attribu
               value={form.price}
               onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
             />
-            <Select
-              label="Fabric"
-              value={form.fabric}
-              onChange={(e) => setForm((f) => ({ ...f, fabric: e.target.value }))}
-              options={pickOptions(FABRIC_OPTIONS, form.fabric, 'Select fabric…')}
-            />
+            <div>
+              <Input
+                label="Fabric"
+                list="fabric-options"
+                maxLength={80}
+                placeholder="Pick a fabric or type your own…"
+                value={form.fabric}
+                onChange={(e) => setForm((f) => ({ ...f, fabric: e.target.value }))}
+              />
+              <datalist id="fabric-options">
+                {FABRIC_OPTIONS.map((v) => (
+                  <option key={v} value={v} />
+                ))}
+              </datalist>
+            </div>
             <Select
               label="Zari type"
               value={form.zariType}
