@@ -43,7 +43,14 @@ const productInput = z.object({
   price: money,
   flags: z.array(z.enum(FLAGS)).default([]).transform((flags) => [...new Set(flags)]),
   addOns: z.array(z.enum(ADD_ONS)).default([]).transform((ids) => [...new Set(ids)]),
-  seo: z.object({ title: text(120).default(''), description: text(320).default('') }).prefault({}),
+  seo: z
+    .object({
+      title: z.preprocess((v) => (typeof v === 'string' ? v.replace(/[\r\n\t]+/g, ' ').trim() : v), text(120)).default(''),
+      description: z
+        .preprocess((v) => (typeof v === 'string' ? v.replace(/[\r\n\t]+/g, ' ').trim() : v), text(320))
+        .default(''),
+    })
+    .prefault({}),
   status: z.enum(STATUSES).default('draft'),
   variants: z.array(variantInput).min(1).max(250),
 });

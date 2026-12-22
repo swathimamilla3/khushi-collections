@@ -399,8 +399,8 @@ function ProductEditorForm({ isNew, initialProduct, categories, attributes }: Ed
         taxRate: Number(form.taxRate) || 0,
         // SEO is taken from the product name and description automatically.
         seo: {
-          title: form.name.replace(/\s+/g, ' ').trim().slice(0, 120),
-          description: form.description.replace(/\s+/g, ' ').trim().slice(0, 320),
+          title: form.name.replace(/\s+/g, ' ').trim().slice(0, 120).replace(/[\uD800-\uDBFF]$/, '').trim(),
+          description: form.description.replace(/\s+/g, ' ').trim().slice(0, 320).replace(/[\uD800-\uDBFF]$/, '').trim(),
         },
         status: form.status,
         flags: form.flags,

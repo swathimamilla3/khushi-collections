@@ -470,9 +470,18 @@ function ProductEditorForm({ isNew, storeId, initialProduct, categories, attribu
         addOns: form.addOns,
         tags: form.tags,
         // SEO is taken from the product name and description automatically when left blank.
+        // Collapse newlines/tabs and avoid splitting UTF-16 surrogate pairs (emojis) at the cut.
         seo: {
-          title: (form.seoTitle.trim() || form.name.trim()).slice(0, 120),
-          description: (form.seoDescription.trim() || form.description.trim()).slice(0, 320),
+          title: (form.seoTitle.trim() || form.name.trim())
+            .replace(/\s+/g, ' ')
+            .slice(0, 120)
+            .replace(/[\uD800-\uDBFF]$/, '')
+            .trim(),
+          description: (form.seoDescription.trim() || form.description.trim())
+            .replace(/\s+/g, ' ')
+            .slice(0, 320)
+            .replace(/[\uD800-\uDBFF]$/, '')
+            .trim(),
         },
         status: form.status,
         variants: mappedVariants,

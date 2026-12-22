@@ -107,7 +107,14 @@ const baseProductFields = {
   /** Left out, an update keeps the stored ones. */
   addOns: z.array(z.enum(ADD_ONS)).transform((list) => [...new Set(list)]).optional(),
   tags: tagsInput,
-  seo: z.object({ title: text(120).default(''), description: text(320).default('') }).prefault({}),
+  seo: z
+    .object({
+      title: z.preprocess((v) => (typeof v === 'string' ? v.replace(/[\r\n\t]+/g, ' ').trim() : v), text(120)).default(''),
+      description: z
+        .preprocess((v) => (typeof v === 'string' ? v.replace(/[\r\n\t]+/g, ' ').trim() : v), text(320))
+        .default(''),
+    })
+    .prefault({}),
   status: z.enum(STATUSES).default('draft'),
 };
 
