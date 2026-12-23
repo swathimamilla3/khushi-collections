@@ -163,6 +163,22 @@ describe('the pricing service', () => {
     expect(summary.discountLines).toEqual([]);
   });
 
+  it('does not stack coupon with year-end sale slab (either coupon or year-end)', async () => {
+    await saveSettings({ promotions: { memberRate: 0, yearEndSlabs: [{ spend: 599_900, save: 140_000 }] } });
+    const { variantId } = await product({ price: 300_000, mrp: 300_000, stock: 10 });
+    // Without coupon: Year End Sale ₹1,400 applies automatically.
+    const withoutCoupon = (await priceCart([{ variantId, quantity: 2, addOns: [] }])).summary;
+    expect(withoutCoupon.discountLines).toEqual([{ key: 'year-end', label: 'Year End Sale', amount: 140_000 }]);
+    expect(withoutCoupon.discount).toBe(140_000);
+    // With 20% coupon (₹1,200): only the coupon applies, NOT both.
+    const withCoupon = (await priceCart([{ variantId, quantity: 2, addOns: [] }], {
+      coupon: () => ({ kind: 'percentage', value: 2000 }),
+    })).summary;
+    expect(withCoupon.discountLines).toEqual([{ key: 'coupon', label: 'Coupon', amount: 120_000 }]);
+    expect(withCoupon.discount).toBe(120_000);
+    expect(withCoupon.total).toBe(480_000);
+  });
+
   it('works inside a transaction', async () => {
     const { variantId } = await product();
     const total = await mongoose.connection.transaction(async (session) =>

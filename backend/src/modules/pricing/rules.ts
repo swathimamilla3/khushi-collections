@@ -55,9 +55,8 @@ export interface PromoTerms {
 }
 
 /**
- * Every automatic, non-wallet discount, stacked: Year End Sale slab, the member discount
- * (signed-in only) and the coupon. All off by default; turned on in settings. Capped so the
- * items never go below zero.
+ * Every automatic, non-wallet discount: Year End Sale slab OR an applied coupon (never both),
+ * plus optional member discount (signed-in only). Capped so the items never go below zero.
  */
 export function autoDiscounts(
   subtotal: number,
@@ -66,13 +65,16 @@ export function autoDiscounts(
   promo: PromoTerms,
 ): { lines: DiscountLine[]; total: number } {
   const lines: DiscountLine[] = [];
-  const yearEnd = yearEndSaveFor(subtotal, promo.yearEndSlabs);
-  if (yearEnd > 0) lines.push({ key: 'year-end', label: 'Year End Sale', amount: yearEnd });
+  if (couponDiscount > 0) {
+    lines.push({ key: 'coupon', label: 'Coupon', amount: couponDiscount });
+  } else {
+    const yearEnd = yearEndSaveFor(subtotal, promo.yearEndSlabs);
+    if (yearEnd > 0) lines.push({ key: 'year-end', label: 'Year End Sale', amount: yearEnd });
+  }
   if (member && promo.memberRate > 0) {
     const amount = portion(subtotal, promo.memberRate);
     if (amount > 0) lines.push({ key: 'member', label: `Member discount (${promo.memberRate / 100}%)`, amount });
   }
-  if (couponDiscount > 0) lines.push({ key: 'coupon', label: 'Coupon', amount: couponDiscount });
   const total = Math.min(subtotal, lines.reduce((sum, l) => sum + l.amount, 0));
   return { lines, total };
 }
