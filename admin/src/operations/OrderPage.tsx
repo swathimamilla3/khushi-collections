@@ -5,6 +5,7 @@ import { Badge } from '@shared/ui/Badge';
 import { Button, buttonClass } from '@shared/ui/Button';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { Input } from '@shared/ui/Field';
+import { SafeImage } from '@shared/ui/SafeImage';
 import { useToast } from '@shared/ui/toast-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
@@ -82,12 +83,21 @@ export function OrderPage() {
               <h2 className="font-semibold">Products</h2>
               <ul aria-label="Products" className="mt-3 space-y-3">
                 {order.lines.map((line) => (
-                  <li key={line.sku} className="flex justify-between gap-4">
-                    <span className="min-w-0 wrap-anywhere">
-                      {line.quantity} × {line.name}
-                      <span className="block text-sm text-muted">{optionsOf(line)}</span>
-                    </span>
-                    <span>{formatMoney(line.lineTotal, order.currency)}</span>
+                  <li key={line.sku} className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      {line.image && (
+                        <SafeImage
+                          src={line.image}
+                          alt={line.name}
+                          className="size-12 shrink-0 rounded-lg border border-admin-line object-cover"
+                        />
+                      )}
+                      <span className="min-w-0 wrap-anywhere">
+                        {line.quantity} × {line.name}
+                        <span className="block text-sm text-muted">{optionsOf(line)}</span>
+                      </span>
+                    </div>
+                    <span className="shrink-0">{formatMoney(line.lineTotal, order.currency)}</span>
                   </li>
                 ))}
               </ul>

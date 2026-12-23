@@ -303,7 +303,7 @@ export interface Order {
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
   lines: {
-    name: string; sku: string; colour: string; size: string; price: number; addOns: { label: string; fee: number }[]; quantity: number; lineTotal: number;
+    name: string; sku: string; colour: string; size: string; image: string | null; price: number; addOns: { label: string; fee: number }[]; quantity: number; lineTotal: number;
   }[];
   summary: { subtotal: number; discount: number; tax: { label: string; amount: number } | null; shipping: number; total: number };
   currency: string;
@@ -326,7 +326,8 @@ export function parseOrder(value: unknown): Order {
     lines: r.list('lines', (line) => {
       const l = new Reader(line);
       return {
-        name: l.string('name'), sku: l.string('sku'), colour: l.string('colour'), size: l.string('size'), price: l.number('price'),
+        name: l.string('name'), sku: l.string('sku'), colour: l.string('colour'), size: l.string('size'),
+        image: l.nullable('image', asString), price: l.number('price'),
         quantity: l.number('quantity'), lineTotal: l.number('lineTotal'),
         addOns: l.list('addOns', (addOn) => {
           const a = new Reader(addOn);
