@@ -1,4 +1,4 @@
-import mongoose, { type QueryFilter, type SortOrder } from 'mongoose';
+import mongoose, { type PipelineStage, type QueryFilter, type SortOrder } from 'mongoose';
 import { z } from 'zod';
 import { unique } from '../../database/duplicates.js';
 import { AppError, validate } from '../../http/errors.js';
@@ -220,33 +220,63 @@ export async function listProducts(query: unknown) {
 
   // The marketplace's own "house" store (Khushi Collections) is ranked first in
   // every listing/filter, then the shopper's chosen sort applies within each group.
+  // Fold inStock into the same aggregation via $lookup to avoid a separate VariantModel.distinct() round-trip.
   const houseId = q.store ? null : await houseStoreId();
-  let products: Pick<Product, CardField>[];
-  let total: number;
-  if (houseId) {
-    [products, total] = await Promise.all([
-      ProductModel.aggregate<Pick<Product, CardField>>([
+  type CardWithStock = Pick<Product, CardField> & { inStock: boolean };
+  const inStockLookup: PipelineStage[] = [
+    {
+      $lookup: {
+        from: VariantModel.collection.name,
+        let: { pid: '$_id' },
+        pipeline: [
+          { $match: { $expr: { $eq: ['$product', '$$pid'] }, stock: { $gt: 0 } } },
+          { $limit: 1 },
+          { $project: { _id: 1 } },
+        ],
+        as: '_inStock',
+      },
+    },
+    {
+      $project: {
+        ...CARD_PROJECTION,
+        inStock: { $gt: [{ $size: '$_inStock' }, 0] },
+      },
+    },
+  ];
+  const sortPipeline: PipelineStage[] = houseId
+    ? [
         { $match: filter },
         { $addFields: { housePriority: { $cond: [{ $eq: ['$store', houseId] }, 0, 1] } } },
         { $sort: { housePriority: 1, ...SORTS[q.sort] } },
         { $skip: (q.page - 1) * q.pageSize },
         { $limit: q.pageSize },
-        { $project: CARD_PROJECTION },
-      ]),
-      ProductModel.countDocuments(filter),
-    ]);
-  } else {
-    [products, total] = await Promise.all([
-      ProductModel.find(filter, CARD_FIELDS)
-        .sort(SORTS[q.sort])
-        .skip((q.page - 1) * q.pageSize)
-        .limit(q.pageSize)
-        .lean(),
-      ProductModel.countDocuments(filter),
-    ]);
-  }
+        ...inStockLookup,
+      ]
+    : [
+        { $match: filter },
+        { $sort: SORTS[q.sort] },
+        { $skip: (q.page - 1) * q.pageSize },
+        { $limit: q.pageSize },
+        ...inStockLookup,
+      ];
+
+  const [products, total] = await Promise.all([
+    ProductModel.aggregate<CardWithStock>(sortPipeline),
+    ProductModel.countDocuments(filter),
+  ]);
   return {
-    items: await toCards(products),
+    items: products.map((p) => ({
+      id: p._id.toHexString(),
+      name: p.name,
+      slug: p.slug,
+      fabric: p.fabric,
+      price: p.price,
+      mrp: p.mrp,
+      flags: p.flags,
+      rating: p.rating,
+      image: p.images[0] ? { url: p.images[0].url, alt: p.images[0].alt } : null,
+      inStock: Boolean(p.inStock),
+    })),
     page: q.page,
     pageSize: q.pageSize,
     total,
