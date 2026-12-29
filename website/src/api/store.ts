@@ -11,7 +11,12 @@ function parseCategories(value: unknown): CategoryNode[] {
     if (!isRecord(item) || typeof item.name !== 'string' || typeof item.slug !== 'string') {
       throw unexpected();
     }
-    return { name: item.name, slug: item.slug, children: parseCategories(item.children) };
+    return {
+      name: item.name,
+      slug: item.slug,
+      image: typeof item.image === 'string' ? item.image : null,
+      children: parseCategories(item.children),
+    };
   });
 }
 

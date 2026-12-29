@@ -271,6 +271,67 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
 
       {data.failed ? (
         <Failed what="Categories" {...retry} />
+      ) : data.items.length <= 4 ? (
+        <ul
+          className={cx(
+            'mx-auto grid gap-5 lg:gap-7',
+            data.items.length === 1 && 'max-w-md grid-cols-1',
+            data.items.length === 2 && 'max-w-3xl grid-cols-1 sm:grid-cols-2',
+            data.items.length === 3 && 'max-w-5xl grid-cols-1 sm:grid-cols-3',
+            data.items.length === 4 && 'max-w-6xl grid-cols-2 lg:grid-cols-4',
+          )}
+        >
+          {data.items.map((category, idx) => (
+            <li
+              key={category.slug}
+              className="reveal"
+              style={{ animationDelay: `${idx * 90}ms` }}
+            >
+              <Link
+                to={categoryPath(category.slug)}
+                className="group relative block rounded-3xl bg-gradient-to-br from-[#f6e3a1] via-[#d4af37] to-[#b58420] p-[2px] shadow-soft transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_24px_48px_rgb(90_24_52/0.24)]"
+              >
+                <span className="relative block aspect-[4/5] overflow-hidden rounded-[calc(1.5rem-2px)] bg-[#1a0812]">
+                  <SafeImage
+                    src={category.image}
+                    alt=""
+                    sizes="(min-width: 64rem) 340px, (min-width: 40rem) 33vw, 92vw"
+                    className="size-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-108"
+                  />
+                  {/* Subtle top vignette + floating gold badge */}
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/45 to-transparent"
+                  />
+                  {category.badge && (
+                    <span className="absolute top-3.5 right-3.5 rounded-full bg-gold px-3 py-1 text-[11px] font-bold tracking-wider text-button uppercase shadow-md ring-1 ring-white/40">
+                      {category.badge}
+                    </span>
+                  )}
+                  {/* Rich maroon-noir bottom gradient */}
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-[#240612]/95 via-[#240612]/55 to-transparent"
+                  />
+                  <span className="absolute inset-x-5 bottom-5 flex flex-col items-start text-left">
+                    <span className="font-heading text-xl font-bold tracking-wide text-white drop-shadow-sm wrap-anywhere sm:text-2xl">
+                      {category.name}
+                    </span>
+                    {category.offerText && (
+                      <span className="mt-1 text-xs font-medium text-cream/90 wrap-anywhere sm:text-sm">
+                        {category.offerText}
+                      </span>
+                    )}
+                    <span className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-gold/60 bg-white/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-gold backdrop-blur-sm transition-all duration-300 group-hover:border-gold group-hover:bg-gold group-hover:text-button">
+                      Shop Collection
+                      <ArrowRight aria-hidden className="size-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                    </span>
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       ) : (
         <ul
           ref={trackRef}

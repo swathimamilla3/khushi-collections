@@ -8,6 +8,7 @@ import { useWishlist } from './store/wishes';
 export interface CategoryNode {
   name: string;
   slug: string;
+  image?: string | null;
   children: readonly CategoryNode[];
 }
 

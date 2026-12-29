@@ -4,10 +4,11 @@ import { Skeleton } from '@shared/ui/Skeleton';
 import { StoreName } from '@shared/ui/StoreName';
 import { useQuery } from '@tanstack/react-query';
 import { cx } from '@shared/cx';
-import { Headphones, ShieldCheck, Truck } from 'lucide-react';
-import { startTransition, useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Headphones, ShieldCheck, Truck } from 'lucide-react';
+import { startTransition, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { type HomeData, homeQuery } from '../api/home';
+import { categoriesQuery } from '../api/store';
 import { ProductRow } from '../catalogue/ProductRow';
 import { HeroSlider } from '../home/HeroSlider';
 import { MobileHero } from '../home/MobileHero';
@@ -37,8 +38,17 @@ function useLater(): boolean {
 export function HomePage() {
   usePageTitle();
   const { data, isError, isFetching, refetch } = useQuery(homeQuery);
+  const { data: categoryTree } = useQuery(categoriesQuery);
   const later = useLater();
   const retry = { retry: () => void refetch(), retrying: isFetching };
+
+  const tickerCategories = useMemo(() => {
+    if (categoryTree && categoryTree.length > 0) {
+      const subs = categoryTree.flatMap((cat) => (cat.children.length > 0 ? cat.children : [cat]));
+      if (subs.length > 0) return subs;
+    }
+    return data?.categories?.items ?? [];
+  }, [categoryTree, data?.categories?.items]);
 
   if (!data) {
     return (
@@ -66,13 +76,12 @@ export function HomePage() {
     <>
       {/* The one main heading: shown only when no slide introduces the store. */}
       <Welcome hidden={data.slides.length > 0} />
-      {hasGoods && <NewYearBanner />}
-      {data.categories && data.categories.items.length > 0 && (
+      {hasGoods && <NewYearBannerCarousel />}
+      {tickerCategories.length > 0 && (
         <SectionBoundary>
-          <CategoryTicker items={data.categories.items} />
+          <CategoryTicker items={tickerCategories} />
         </SectionBoundary>
       )}
-      {hasGoods && <YearEndSale />}
       {hasGoods && <TrustStrip />}
       {data.prices && hasGoods && (
         <SectionBoundary>
@@ -104,40 +113,112 @@ export function HomePage() {
   );
 }
 
-function NewYearBanner() {
-  return (
-    <Link
-      to="/products"
-      aria-label="New Year 2027 Grand Sale — Up to 90% off across dresses, frocks and festive wear. Extra 20% off with code NEWYEAR27. Shop the deals."
-      className="block"
-    >
-      <img
-        src="/images/new-year-banner.jpg"
-        alt="New Year 2027 Grand Sale — Up to 90% off across dresses, frocks and festive wear. Code NEWYEAR27."
-        width={1344}
-        height={582}
-        fetchPriority="high"
-        className="block aspect-[1344/582] w-full object-cover object-center"
-      />
-    </Link>
-  );
-}
+const HERO_BANNERS = [
+  {
+    src: '/images/new-year-banner.jpg',
+    to: '/products',
+    label: 'New Year 2027 Grand Sale — Up to 90% off across dresses, frocks and festive wear. Extra 20% off with code NEWYEAR27. Shop the deals.',
+    alt: 'New Year 2027 Grand Sale — Up to 90% off across dresses, frocks and festive wear. Code NEWYEAR27.',
+  },
+  {
+    src: '/images/new-year-banner-dresses.jpg',
+    to: '/products?category=dresses',
+    label: 'New Year 2027 Dress Edit — Flat 70% off on Mul Chanderi, Silk and Cotton Dresses. Extra 20% off with code NEWYEAR27.',
+    alt: 'New Year 2027 Dress Edit — Mul Chanderi, Silk and Cotton Dresses Flat 70% off.',
+  },
+  {
+    src: '/images/new-year-banner-frocks.jpg',
+    to: '/products?category=frock',
+    label: 'Festive Frocks and Co-ord Sets — New Year 2027 Special Collection up to 70% off on Vichitra Silk, Cotton Frocks and Kids Wear.',
+    alt: 'Festive Frocks and Co-ord Sets — New Year 2027 Special Collection up to 70% off.',
+  },
+] as const;
 
-function YearEndSale() {
+function NewYearBannerCarousel() {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const count = HERO_BANNERS.length;
+
+  useEffect(() => {
+    if (paused || count <= 1) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setIndex((i) => (i + 1) % count);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [paused, count]);
+
+  const go = (next: number) => setIndex((next + count) % count);
+
   return (
-    <Link
-      to="/products"
-      aria-label="Year End Sale — Shop More, Save More. Shop for ₹5,999 and pay only ₹4,599. Shop the deals."
-      className="block"
+    <section
+      aria-roledescription="carousel"
+      aria-label="New Year 2027 Grand Sale highlights"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      className="group relative overflow-hidden bg-[#3b0b20]"
     >
-      <img
-        src="/images/year-end-sale.png"
-        alt="Year End Sale — Shop More, Save More. Shop for ₹1,999 pay ₹1,699, ₹2,999 pay ₹2,399, ₹3,999 pay ₹2,999, ₹5,999 pay ₹4,599."
-        width={2172}
-        height={724}
-        className="block aspect-[2172/724] w-full object-cover"
-      />
-    </Link>
+      <div
+        className="flex transition-transform duration-700 ease-out"
+        style={{ transform: `translate3d(-${index * 100}%, 0, 0)` }}
+      >
+        {HERO_BANNERS.map((banner, i) => (
+          <Link
+            key={banner.src}
+            to={banner.to}
+            aria-label={banner.label}
+            aria-hidden={i !== index}
+            tabIndex={i === index ? 0 : -1}
+            className="block w-full shrink-0"
+          >
+            <img
+              src={banner.src}
+              alt={banner.alt}
+              width={1344}
+              height={440}
+              fetchPriority={i === 0 ? 'high' : 'auto'}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              className="block aspect-[1344/440] w-full object-cover object-center"
+            />
+          </Link>
+        ))}
+      </div>
+
+      {/* Prev / Next arrows */}
+      <button
+        type="button"
+        onClick={() => go(index - 1)}
+        aria-label="Previous banner"
+        className="absolute top-1/2 left-2.5 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-gold/50 bg-button/75 text-gold shadow-md backdrop-blur-sm transition hover:bg-button sm:left-4 sm:size-11"
+      >
+        <ChevronLeft aria-hidden className="size-5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => go(index + 1)}
+        aria-label="Next banner"
+        className="absolute top-1/2 right-2.5 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-gold/50 bg-button/75 text-gold shadow-md backdrop-blur-sm transition hover:bg-button sm:right-4 sm:size-11"
+      >
+        <ChevronRight aria-hidden className="size-5" />
+      </button>
+
+      {/* Gold dot indicators */}
+      <div className="absolute inset-x-0 bottom-2.5 flex items-center justify-center gap-2 sm:bottom-4">
+        {HERO_BANNERS.map((banner, i) => (
+          <button
+            key={banner.src}
+            type="button"
+            onClick={() => setIndex(i)}
+            aria-label={`Go to slide ${i + 1}`}
+            aria-current={i === index}
+            className={cx(
+              'h-2 rounded-full transition-all duration-300',
+              i === index ? 'w-7 bg-gold shadow-sm' : 'w-2 bg-white/60 hover:bg-white',
+            )}
+          />
+        ))}
+      </div>
+    </section>
   );
 }
 

@@ -1,7 +1,6 @@
 import { Marquee } from '@shared/ui/Marquee';
 import { Sparkles } from 'lucide-react';
 import { Link } from 'react-router';
-import type { HomeCategory } from '../api/home';
 import { categoryPath } from '../route-map';
 
 const OFFERS: readonly string[] = [
@@ -29,8 +28,14 @@ export function OfferTicker() {
   );
 }
 
+export interface TickerCategory {
+  name: string;
+  slug: string;
+  image?: string | null;
+}
+
 /** A quick-shop row of round category thumbnails, scrollable sideways on phones. */
-export function CategoryTicker({ items }: { items: readonly HomeCategory[] }) {
+export function CategoryTicker({ items }: { items: readonly TickerCategory[] }) {
   if (items.length === 0) return null;
   return (
     <div className="border-b border-line bg-white py-5">

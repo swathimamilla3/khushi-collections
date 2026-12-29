@@ -157,6 +157,8 @@ export function ChristmasGiftDrop() {
 
   return (
     <>
+      <NewYearCornerBlasters />
+
       {/* Gold corner glow lighting while gifts are falling */}
       {items.length > 0 && (
         <div
@@ -307,6 +309,115 @@ function Blast({ x, y }: { x: number; y: number }) {
             ['--bx' as string]: `${p.bx}px`,
             ['--by' as string]: `${p.by}px`,
             ['--br' as string]: `${p.rot}deg`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface CornerPiece {
+  side: 'left' | 'right';
+  midX: number;
+  endX: number;
+  peakY: number;
+  endY: number;
+  rot: number;
+  w: number;
+  h: number;
+  color: string;
+  round: boolean;
+  delay: number;
+  dur: number;
+}
+
+const CONFETTI_PALETTE = ['#d4af37', '#f6e3a1', '#ffdf6b', '#e11d48', '#f43f5e', '#ffffff', '#f59e0b', '#fb7185', '#10b981'];
+
+function buildCornerBurst(waveDelay: number, perCorner: number): CornerPiece[] {
+  const pieces: CornerPiece[] = [];
+  for (const side of ['left', 'right'] as const) {
+    const dir = side === 'left' ? 1 : -1;
+    for (let i = 0; i < perCorner; i++) {
+      // Shoot upward-inward from each bottom corner across the viewport
+      const spreadX = 10 + Math.random() * 52; // vw horizontal travel
+      const peakVh = -(38 + Math.random() * 48); // vh peak height
+      const dropVh = 14 + Math.random() * 26; // vh flutter drop after peak
+      const ribbon = i % 3 !== 0;
+      pieces.push({
+        side,
+        midX: dir * (spreadX * 0.65),
+        endX: dir * spreadX,
+        peakY: peakVh,
+        endY: peakVh + dropVh,
+        rot: dir * (220 + Math.random() * 520),
+        w: ribbon ? 6 + Math.random() * 6 : 7 + Math.random() * 5,
+        h: ribbon ? 12 + Math.random() * 10 : 7 + Math.random() * 5,
+        color: CONFETTI_PALETTE[Math.floor(Math.random() * CONFETTI_PALETTE.length)]!,
+        round: !ribbon,
+        delay: Number((waveDelay + Math.random() * 0.22).toFixed(2)),
+        dur: Number((1.9 + Math.random() * 1.0).toFixed(2)),
+      });
+    }
+  }
+  return pieces;
+}
+
+/** Celebratory New Year 2027 confetti blasters firing from both bottom corners when opening the site. */
+function NewYearCornerBlasters() {
+  const [visible, setVisible] = useState(false);
+
+  const pieces = useMemo(
+    () => [...buildCornerBurst(0, 34), ...buildCornerBurst(0.45, 22)],
+    [],
+  );
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const start = window.setTimeout(() => setVisible(true), 250);
+    const done = window.setTimeout(() => setVisible(false), 4000);
+    return () => {
+      window.clearTimeout(start);
+      window.clearTimeout(done);
+    };
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[70] overflow-hidden">
+      {/* Bottom-left cannon popper + golden burst glow */}
+      <span
+        className="corner-popper fixed bottom-3 left-3 text-4xl drop-shadow-[0_6px_14px_rgba(212,175,55,0.65)] sm:bottom-5 sm:left-5 sm:text-5xl"
+        style={{ ['--popper-rot' as string]: '0deg', ['--delay' as string]: '0s' }}
+      >
+        🎉
+      </span>
+      {/* Bottom-right cannon popper (mirrored inward) */}
+      <span
+        className="corner-popper fixed right-3 bottom-3 -scale-x-100 text-4xl drop-shadow-[0_6px_14px_rgba(212,175,55,0.65)] sm:right-5 sm:bottom-5 sm:text-5xl"
+        style={{ ['--popper-rot' as string]: '-12deg', ['--delay' as string]: '0.08s' }}
+      >
+        🎉
+      </span>
+
+      {pieces.map((p, i) => (
+        <span
+          key={i}
+          className="corner-confetti fixed bottom-2 block shadow-sm"
+          style={{
+            left: p.side === 'left' ? '14px' : undefined,
+            right: p.side === 'right' ? '14px' : undefined,
+            width: `${p.w}px`,
+            height: `${p.h}px`,
+            background: p.color,
+            borderRadius: p.round ? '9999px' : '2px',
+            ['--mid-x' as string]: `${p.midX}vw`,
+            ['--end-x' as string]: `${p.endX}vw`,
+            ['--peak-y' as string]: `${p.peakY}vh`,
+            ['--end-y' as string]: `${p.endY}vh`,
+            ['--rot' as string]: `${p.rot}deg`,
+            ['--delay' as string]: `${p.delay}s`,
+            ['--dur' as string]: `${p.dur}s`,
           }}
         />
       ))}
