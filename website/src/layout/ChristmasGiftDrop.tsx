@@ -9,12 +9,12 @@ import { useSession } from '../account/session';
 import { useWindow } from '../account/window-context';
 
 /**
- * A festive Christmas treat on the home page: a shower of gifts, stars and bells
+ * A festive New Year treat on the home page: a shower of gifts, sparkles and fireworks
  * drops every ~5 minutes. Tap any one and it bursts with a blast and drops a random
  * ₹1–₹20 into the customer's Khushi Wallet (server-decided, max 5/day). Guests are
  * asked to sign in first. Spending the balance happens at checkout.
  */
-const SYMBOLS = ['🎁', '⭐', '🔔', '🎄', '🍬', '❄️', '🎀', '🌟', '🧦', '🎅'];
+const SYMBOLS = ['🎁', '✨', '🎆', '🎇', '🎉', '⭐', '🥂', '🎊', '🌟', '🎀'];
 const WAVE_SIZE = 10;
 const FIRST_DROP_MS = 7_000;
 const DROP_INTERVAL_MS = 5 * 60 * 1000; // a fresh shower every 5 minutes
@@ -41,7 +41,8 @@ type Result = { kind: 'signin' } | { kind: 'won'; earned: number; balance: numbe
 const PARTICLE_COLORS = ['#d4af37', '#f6e3a1', '#c0392b', '#166534', '#ffffff', '#e86aa6'];
 
 function inSeason(): boolean {
-  return new Date().getMonth() === 11; // December
+  const month = new Date().getMonth();
+  return month === 11 || month === 0; // December & January (New Year season)
 }
 
 const STAGGER_MIN = 1.1; // seconds between consecutive gifts
@@ -170,7 +171,7 @@ export function ChristmasGiftDrop() {
           key={it.id}
           type="button"
           onClick={onCatch}
-          aria-label="Catch the Christmas gift for Khushi Wallet coins"
+          aria-label="Catch the New Year gift for Khushi Wallet coins"
           style={{ left: `${it.left}%`, fontSize: `${it.size}rem`, animationDelay: `${it.delay}s`, ['--gift-duration' as string]: `${it.duration}s` }}
           className="gift-fall fixed top-0 z-[15] -translate-x-1/2 cursor-pointer select-none p-1 leading-none drop-shadow-[0_6px_10px_rgba(90,24,52,0.35)] transition-transform hover:scale-125 focus-visible:outline-none"
         >
@@ -184,9 +185,9 @@ export function ChristmasGiftDrop() {
       {!bannerOff && !result && (
         <div className="fixed bottom-4 left-4 z-30 max-w-[17rem] animate-[pop-enter_200ms] max-sm:bottom-20">
           <div className="relative flex items-start gap-2.5 rounded-2xl border border-gold/40 bg-gradient-to-br from-button to-[#3b0f2a] px-4 py-3 pr-8 text-cream shadow-soft">
-            <span className="gift-bob mt-0.5 text-xl">🎁</span>
+            <span className="gift-bob mt-0.5 text-xl">🎉</span>
             <p className="text-xs leading-snug">
-              <span className="font-semibold text-gold">Catch the gifts!</span> A festive shower drops every 5 minutes —
+              <span className="font-semibold text-gold">New Year Gift Drop!</span> A festive shower drops every 5 minutes —
               tap one for <span className="font-semibold">₹1–₹20</span> of Khushi Wallet coins.
               {noneLeft && <span className="mt-1 block text-gold">All caught for today — back tomorrow!</span>}
             </p>
@@ -250,7 +251,7 @@ function ResultModal({ result, onClose, onSignIn }: { result: Result; onClose: (
           )}
           {result.kind === 'limit' && (
             <>
-              <span className="inline-flex text-5xl">🎄</span>
+              <span className="inline-flex text-5xl">🎆</span>
               <p className="eyebrow mt-4 text-gold">That's all for today!</p>
               <p className="mt-3 text-sm text-cream/80">You've caught all your gifts for today. Come back tomorrow for more Khushi Wallet coins.</p>
               <button type="button" onClick={onClose} className="mt-6 inline-flex items-center justify-center rounded-full bg-gold px-7 py-3 text-sm font-bold text-button transition hover:brightness-105">
@@ -260,7 +261,7 @@ function ResultModal({ result, onClose, onSignIn }: { result: Result; onClose: (
           )}
           {result.kind === 'error' && (
             <>
-              <span className="inline-flex text-5xl">❄️</span>
+              <span className="inline-flex text-5xl">✨</span>
               <p className="eyebrow mt-4 text-gold">Oops</p>
               <p className="mt-3 text-sm text-cream/80">{result.message}</p>
               <button type="button" onClick={onClose} className="mt-6 inline-flex items-center justify-center rounded-full bg-gold px-7 py-3 text-sm font-bold text-button transition hover:brightness-105">

@@ -179,7 +179,7 @@ function CouponForm({ cart, currency }: { cart: Cart; currency?: string }) {
       <form noValidate onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
         <Input
           label="Coupon code"
-          placeholder="Enter code (e.g. XMAS90)"
+          placeholder="Enter code (e.g. NEWYEAR27)"
           autoComplete="off"
           autoCapitalize="characters"
           maxLength={30}

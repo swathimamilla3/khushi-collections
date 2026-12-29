@@ -66,7 +66,7 @@ export function HomePage() {
     <>
       {/* The one main heading: shown only when no slide introduces the store. */}
       <Welcome hidden={data.slides.length > 0} />
-      {hasGoods && <ChristmasBanner />}
+      {hasGoods && <NewYearBanner />}
       {data.categories && data.categories.items.length > 0 && (
         <SectionBoundary>
           <CategoryTicker items={data.categories.items} />
@@ -104,20 +104,20 @@ export function HomePage() {
   );
 }
 
-function ChristmasBanner() {
+function NewYearBanner() {
   return (
     <Link
       to="/products"
-      aria-label="Christmas Grand Sale — Sale from Dec 17 to Jan 3. Up to 90% off across sarees, half sarees and dresses. Shop the deals."
+      aria-label="New Year 2027 Grand Sale — Up to 90% off across dresses, frocks and festive wear. Extra 20% off with code NEWYEAR27. Shop the deals."
       className="block"
     >
       <img
-        src="/images/christmas-banner.jpg"
-        alt="Christmas Grand Sale — Sale from Dec 17 to Jan 3. Up to 90% off across sarees, half sarees and dresses."
-        width={2170}
-        height={626}
+        src="/images/new-year-banner.jpg"
+        alt="New Year 2027 Grand Sale — Up to 90% off across dresses, frocks and festive wear. Code NEWYEAR27."
+        width={1344}
+        height={582}
         fetchPriority="high"
-        className="block aspect-[2170/626] w-full object-cover object-center"
+        className="block aspect-[1344/582] w-full object-cover object-center"
       />
     </Link>
   );

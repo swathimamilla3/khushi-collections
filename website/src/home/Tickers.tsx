@@ -5,9 +5,9 @@ import type { HomeCategory } from '../api/home';
 import { categoryPath } from '../route-map';
 
 const OFFERS: readonly string[] = [
-  'FLAT 60–90% OFF ON FESTIVE SAREES',
+  'NEW YEAR 2027 GRAND SALE · UP TO 90% OFF ON DRESSES & FROCKS',
   'FREE SHIPPING ON ORDERS OVER ₹999',
-  'EXTRA 10% OFF WITH CODE XMAS90',
+  'EXTRA 20% OFF WITH CODE NEWYEAR27',
   'CASH ON DELIVERY AVAILABLE',
   'EASY 7-DAY RETURNS',
   'NEW ARRIVALS EVERY WEEK',

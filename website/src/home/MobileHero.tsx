@@ -5,28 +5,18 @@ import { filtersPath, NO_FILTERS } from '../catalogue/filters';
 
 const cat = (category: string) => filtersPath({ ...NO_FILTERS, category });
 
-/** Pre-composed festive hero banners shown only on phones (text and buttons are baked into each image).
- *  Each routes to the populated category its artwork advertises (the festive rail is intentionally empty). */
+/** Pre-composed New Year 2027 festive hero banners shown only on phones (text and buttons are baked into each image).
+ *  Each routes to a live populated category in the store. */
 const SLIDES = [
   {
-    src: '/images/hero/saree-sale.png',
-    alt: 'Winter Celebration — up to 75% off on half sarees and festive dresses',
-    href: cat('half-sarees'),
-  },
-  {
-    src: '/images/hero/half-sarees-banner.png',
-    alt: 'Winter Celebration — festive half sarees',
-    href: cat('half-sarees'),
-  },
-  {
-    src: '/images/hero/banarasi-clearance.png',
-    alt: 'Fancy, Banaras & Tissue Sarees — up to 90% off',
-    href: cat('fancy-sarees'),
+    src: '/images/hero/new-year-mobile-hero.jpg',
+    alt: 'New Year 2027 Grand Sale — up to 90% off on Dresses, Frocks and Ethnic Wear. Use code NEWYEAR27.',
+    href: cat('dresses'),
   },
   {
     src: '/images/hero/kidswear-sale.png',
-    alt: 'Holiday kidswear sale in burgundy and gold',
-    href: cat('kids-wear'),
+    alt: 'New Year Kids Wear & Frocks Sale — up to 70% off',
+    href: cat('frock'),
   },
 ] as const;
 

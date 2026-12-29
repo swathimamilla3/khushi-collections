@@ -1,5 +1,5 @@
 import { cx } from '@shared/cx';
-import { ArrowRight, Gift, Heart, Snowflake, Sparkles, Star, Tag, Truck } from 'lucide-react';
+import { ArrowRight, Gift, Heart, Sparkles, Star, Tag, Truck } from 'lucide-react';
 import { Link } from 'react-router';
 
 /**
@@ -29,12 +29,12 @@ function PromoBar() {
   return (
     <div className="bg-button text-cream">
       <div className="page-container flex items-center justify-center gap-2.5 py-2 text-center text-xs font-semibold tracking-wide sm:text-sm">
-        <Snowflake aria-hidden className="size-4 shrink-0 text-gold twinkle" />
+        <Sparkles aria-hidden className="size-4 shrink-0 text-gold twinkle" />
         <span>
-          Christmas Grand Sale — up to <span className="text-gold">90% OFF</span> · Code{' '}
-          <span className="rounded bg-gold/20 px-1.5 py-0.5 font-bold text-gold">XMAS90</span> · Free shipping over ₹999
+          New Year 2027 Grand Sale — up to <span className="text-gold">90% OFF</span> · Code{' '}
+          <span className="rounded bg-gold/20 px-1.5 py-0.5 font-bold text-gold">NEWYEAR27</span> · Free shipping over ₹999
         </span>
-        <Snowflake aria-hidden className="size-4 shrink-0 text-gold twinkle" />
+        <Sparkles aria-hidden className="size-4 shrink-0 text-gold twinkle" />
       </div>
     </div>
   );
@@ -43,7 +43,7 @@ function PromoBar() {
 function Hero() {
   return (
     <section className="relative isolate bg-gradient-to-br from-[#4a0f28] via-button to-[#260814] text-cream">
-      <Snow />
+      <SparkleField />
       <span aria-hidden className="absolute -top-24 right-0 size-80 rounded-full bg-gold/15 blur-[90px] glow-pulse" />
       <span aria-hidden className="absolute -bottom-28 -left-16 size-80 rounded-full bg-brown/40 blur-[90px] glow-pulse" />
 
@@ -51,20 +51,20 @@ function Hero() {
         {/* Copy */}
         <div className="text-center lg:text-left">
           <span className="eyebrow inline-flex items-center gap-2 rounded-full border border-gold/40 bg-white/5 px-4 py-1.5 text-gold">
-            <Sparkles aria-hidden className="size-3.5" /> The Christmas Edit · 2025
+            <Sparkles aria-hidden className="size-3.5" /> The New Year Edit · 2027
           </span>
           <h1 className="mt-6 font-heading text-[2.6rem] leading-[1.05] font-bold sm:text-6xl md:text-7xl">
-            Merry
+            Happy
             <span className="mt-1 block bg-gradient-to-r from-[#f6e3a1] via-gold to-[#f6e3a1] bg-clip-text text-transparent">
-              Christmas
+              New Year 2027
             </span>
             <span className="mt-2 block font-body text-lg font-normal text-cream/80 sm:text-2xl">
               dressed in gold &amp; grace
             </span>
           </h1>
           <p className="mx-auto mt-6 max-w-md text-sm text-cream/80 lg:mx-0 md:text-base">
-            Handwoven silks, half sarees and festive dresses — wrapped and ready to gift. Unwrap up to{' '}
-            <span className="font-semibold text-gold">90% off</span> this season of joy.
+            Mul Chanderi dresses, silk ensembles, cotton dresses and festive frocks — ready to celebrate. Save up to{' '}
+            <span className="font-semibold text-gold">90% off</span> as we welcome 2027.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
             <Link
@@ -98,15 +98,15 @@ function Hero() {
         {/* Featured creative */}
         <div className="relative mx-auto w-full max-w-sm lg:max-w-md">
           <span aria-hidden className="absolute -top-5 -left-5 hidden size-24 rounded-full border border-gold/30 lg:block" />
-          <span aria-hidden className="ornament-sway absolute -top-4 right-6 z-10 text-3xl">🎄</span>
+          <span aria-hidden className="ornament-sway absolute -top-4 right-6 z-10 text-3xl">🎆</span>
           <Link
-            to="/products?category=half-sarees"
-            aria-label="Shop Half Sarees and Festive Dresses — up to 75% off"
+            to="/products?category=dresses"
+            aria-label="Shop New Year 2027 Dresses and Festive Wear — up to 90% off"
             className="group relative block overflow-hidden rounded-card border-2 border-gold/40 shadow-soft"
           >
             <img
-              src="/images/hero/half-sarees-banner.png"
-              alt="Winter celebration — Half Sarees and Festive Dresses up to 75% off"
+              src="/images/hero/new-year-mobile-hero.jpg"
+              alt="New Year 2027 Grand Sale — Dresses, Frocks and Festive Wear up to 90% off"
               width={1199}
               height={1312}
               fetchPriority="high"
@@ -119,8 +119,8 @@ function Hero() {
   );
 }
 
-function Snow() {
-  const flakes = [
+function SparkleField() {
+  const stars = [
     { l: '6%', d: '0s', s: 'size-3' },
     { l: '19%', d: '1.1s', s: 'size-2' },
     { l: '34%', d: '0.5s', s: 'size-4' },
@@ -131,8 +131,8 @@ function Snow() {
   ];
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      {flakes.map((f) => (
-        <Snowflake key={f.l} className={cx('absolute top-5 text-gold/40 twinkle', f.s)} style={{ left: f.l, animationDelay: f.d }} />
+      {stars.map((f) => (
+        <Sparkles key={f.l} className={cx('absolute top-5 text-gold/40 twinkle', f.s)} style={{ left: f.l, animationDelay: f.d }} />
       ))}
     </div>
   );
@@ -140,7 +140,7 @@ function Snow() {
 
 function TrustRow() {
   const items = [
-    { icon: Truck, title: 'Free Christmas Delivery', note: 'On orders above ₹999' },
+    { icon: Truck, title: 'Free New Year Delivery', note: 'On orders above ₹999' },
     { icon: Gift, title: 'Complimentary Gift Wrap', note: 'Festive packaging, free' },
     { icon: Heart, title: 'Easy 7-Day Returns', note: 'Shop with confidence' },
   ];
@@ -164,9 +164,8 @@ function TrustRow() {
 }
 
 const EDIT = [
-  { src: 'banarasi-clearance', alt: 'Fancy, Banaras & Tissue Sarees — up to 90% off', to: '/products?category=fancy-sarees' },
-  { src: 'kidswear-sale', alt: 'Kids Wear, Frocks & Daily Wear — up to 70% off', to: '/products?category=kids-wear' },
-  { src: 'saree-sale', alt: 'Half Sarees & Festive Dresses — up to 75% off', to: '/products?category=half-sarees' },
+  { src: 'new-year-mobile-hero.jpg', alt: 'New Year 2027 Dresses & Festive Wear — up to 90% off', to: '/products?category=dresses' },
+  { src: 'kidswear-sale.png', alt: 'Kids Wear & Frocks — up to 70% off', to: '/products?category=frock' },
 ];
 
 function FestiveEdit() {
@@ -189,7 +188,7 @@ function FestiveEdit() {
             className="group relative overflow-hidden rounded-card border border-gold/25 shadow-soft transition duration-300 hover:-translate-y-1.5 hover:border-gold/60 hover:shadow-[0_22px_48px_rgb(90_24_52/0.22)]"
           >
             <img
-              src={`/images/hero/${e.src}.png`}
+              src={`/images/hero/${e.src}`}
               alt={e.alt}
               width={1199}
               height={1312}
@@ -212,14 +211,14 @@ function FestiveEdit() {
 function OfferBanner() {
   return (
     <section className="page-container py-6">
-      <Link to="/products" className="block overflow-hidden rounded-card shadow-soft" aria-label="Christmas Grand Sale — up to 90% off">
+      <Link to="/products" className="block overflow-hidden rounded-card shadow-soft" aria-label="New Year 2027 Grand Sale — up to 90% off">
         <img
-          src="/images/christmas-banner.jpg"
-          alt="Christmas Grand Sale — up to 90% off. Use code XMAS90."
-          width={2172}
-          height={724}
+          src="/images/new-year-banner.jpg"
+          alt="New Year 2027 Grand Sale — up to 90% off. Use code NEWYEAR27."
+          width={1344}
+          height={582}
           loading="lazy"
-          className="block aspect-[1200/320] w-full object-cover object-top"
+          className="block aspect-[1344/582] w-full object-cover object-center"
         />
       </Link>
     </section>
@@ -229,8 +228,8 @@ function OfferBanner() {
 const PRICES = [
   { cap: '₹499', note: 'Daily wear & frocks' },
   { cap: '₹999', note: 'Cotton & party dresses', hot: true },
-  { cap: '₹1,499', note: 'Half saree sets' },
-  { cap: '₹1,999', note: 'Silk & Banarasi' },
+  { cap: '₹1,499', note: 'Mul Chanderi & 3pc sets' },
+  { cap: '₹1,999', note: 'Silk & fancy work dresses' },
 ];
 
 function ShopByPrice() {
@@ -273,7 +272,7 @@ function GiftingStrip() {
   const perks = [
     { emoji: '🎁', title: 'Gift-Ready Packaging', note: 'Every order wrapped in festive gold, free of charge.' },
     { emoji: '💌', title: 'Add a Personal Note', note: 'Send a handwritten-style message with your gift.' },
-    { emoji: '⚡', title: 'Express Christmas Delivery', note: 'Order by Dec 22 to unwrap it on time.' },
+    { emoji: '⚡', title: 'Express New Year Delivery', note: 'Fast dispatch across India to celebrate in style.' },
   ];
   return (
     <section className="page-container py-14 md:py-20">
@@ -303,12 +302,12 @@ function Countdown() {
   return (
     <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#260814] via-button to-[#4a0f28] text-cream">
       <span aria-hidden className="absolute -top-16 left-1/3 size-72 rounded-full bg-gold/15 blur-[90px] glow-pulse" />
-      <Snow />
+      <SparkleField />
       <div className="page-container relative py-16 text-center md:py-20">
-        <span className="ornament-sway inline-block text-4xl">🔔</span>
-        <h2 className="mt-4 font-heading text-3xl font-bold md:text-4xl">The Sale Ends Soon</h2>
+        <span className="ornament-sway inline-block text-4xl">🎆</span>
+        <h2 className="mt-4 font-heading text-3xl font-bold md:text-4xl">The New Year Sale Ends Soon</h2>
         <p className="mx-auto mt-3 max-w-md text-sm text-cream/75">
-          Unwrap up to 90% off before the clock runs out. Code <span className="font-semibold text-gold">XMAS90</span> at checkout.
+          Celebrate 2027 with up to 90% off before the clock runs out. Code <span className="font-semibold text-gold">NEWYEAR27</span> at checkout.
         </p>
         <div className="mt-8 flex items-center justify-center gap-3 sm:gap-5">
           {units.map(([n, l]) => (
@@ -335,12 +334,12 @@ function Newsletter() {
       <div className="relative overflow-hidden rounded-card border border-gold/30 bg-white px-6 py-12 text-center shadow-soft md:px-12">
         <span aria-hidden className="absolute -top-12 -left-12 size-44 rounded-full bg-gold/10" />
         <span aria-hidden className="absolute -right-8 -bottom-14 size-52 rounded-full bg-brown/10" />
-        <span aria-hidden className="absolute top-6 right-8 text-2xl twinkle">❄️</span>
+        <span aria-hidden className="absolute top-6 right-8 text-2xl twinkle">✨</span>
         <div className="relative mx-auto max-w-lg">
-          <span className="ornament-sway inline-block text-3xl">✨</span>
-          <h2 className="mt-3 font-heading text-2xl font-bold text-button md:text-3xl">Join the Festive List</h2>
+          <span className="ornament-sway inline-block text-3xl">🎉</span>
+          <h2 className="mt-3 font-heading text-2xl font-bold text-button md:text-3xl">Join the New Year List</h2>
           <p className="mt-2 text-sm text-muted">
-            Early access to Christmas drops, secret codes and gifting guides — straight to your inbox.
+            Early access to 2027 dress drops, secret codes and festive lookbooks — straight to your inbox.
           </p>
           <form className="mt-6 flex flex-col gap-3 sm:flex-row" onSubmit={(e) => e.preventDefault()}>
             <input

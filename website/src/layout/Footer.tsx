@@ -164,7 +164,7 @@ const SEO_SECTIONS: readonly { title: string; blurb: string; links: readonly Nav
       { label: 'Festive Collection', href: paths.products },
       { label: 'Weekend Sale', href: paths.products },
       { label: 'Trending Now', href: `${paths.products}?flag=trending` },
-      { label: 'Christmas Sale', href: paths.products },
+      { label: 'New Year Sale', href: paths.products },
     ],
   },
 ];
