@@ -84,10 +84,11 @@ export function ChristmasGiftDrop() {
   const [items, setItems] = useState<FallItem[]>([]);
   const [blast, setBlast] = useState<{ x: number; y: number; key: number } | null>(null);
   const [result, setResult] = useState<Result | null>(null);
-  const [bannerOff, setBannerOff] = useState(false);
+  const [showCue, setShowCue] = useState(false);
   const waveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const cueTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const dropDelayTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const noneLeft = signedIn && wallet.data?.remainingToday === 0;
   const eligibilityRef = useRef({ signedIn, remainingToday: wallet.data?.remainingToday });
   eligibilityRef.current = { signedIn, remainingToday: wallet.data?.remainingToday };
 
@@ -95,11 +96,21 @@ export function ChristmasGiftDrop() {
     if (document.hidden) return;
     const { signedIn: isSignedIn, remainingToday } = eligibilityRef.current;
     if (isSignedIn && remainingToday !== undefined && remainingToday <= 0) return; // all caught today
-    const wave = buildWave();
-    setItems(wave);
-    const lifetime = Math.max(...wave.map((w) => w.delay + w.duration)) * 1000 + 500;
-    clearTimeout(waveTimer.current);
-    waveTimer.current = setTimeout(() => setItems([]), lifetime);
+
+    // Flash a brief "Grab the gifts!" cue just before the shower begins, then hide it in ~1.2s.
+    setShowCue(true);
+    clearTimeout(cueTimer.current);
+    cueTimer.current = setTimeout(() => setShowCue(false), 1200);
+
+    clearTimeout(dropDelayTimer.current);
+    dropDelayTimer.current = setTimeout(() => {
+      if (document.hidden) return;
+      const wave = buildWave();
+      setItems(wave);
+      const lifetime = Math.max(...wave.map((w) => w.delay + w.duration)) * 1000 + 500;
+      clearTimeout(waveTimer.current);
+      waveTimer.current = setTimeout(() => setItems([]), lifetime);
+    }, 450);
   }, []);
 
   useEffect(() => {
@@ -110,6 +121,9 @@ export function ChristmasGiftDrop() {
       // Clear any mid-wave gifts when the tab is hidden so they never burst together on return.
       if (document.hidden) {
         clearTimeout(waveTimer.current);
+        clearTimeout(cueTimer.current);
+        clearTimeout(dropDelayTimer.current);
+        setShowCue(false);
         setItems([]);
       }
     };
@@ -118,6 +132,8 @@ export function ChristmasGiftDrop() {
       clearTimeout(first);
       clearInterval(interval);
       clearTimeout(waveTimer.current);
+      clearTimeout(cueTimer.current);
+      clearTimeout(dropDelayTimer.current);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [active, sendWave]);
@@ -183,25 +199,15 @@ export function ChristmasGiftDrop() {
 
       {blast && <Blast key={blast.key} x={blast.x} y={blast.y} />}
 
-      {/* Little informational banner */}
-      {!bannerOff && !result && (
-        <div className="fixed bottom-4 left-4 z-30 max-w-[17rem] animate-[pop-enter_200ms] max-sm:bottom-20">
-          <div className="relative flex items-start gap-2.5 rounded-2xl border border-gold/40 bg-gradient-to-br from-button to-[#3b0f2a] px-4 py-3 pr-8 text-cream shadow-soft">
-            <span className="gift-bob mt-0.5 text-xl">🎉</span>
-            <p className="text-xs leading-snug">
-              <span className="font-semibold text-gold">New Year Gift Drop!</span> A festive shower drops every 5 minutes —
-              tap one for <span className="font-semibold">₹1–₹20</span> of Khushi Wallet coins.
-              {noneLeft && <span className="mt-1 block text-gold">All caught for today — back tomorrow!</span>}
-            </p>
-            <button
-              type="button"
-              aria-label="Dismiss"
-              onClick={() => setBannerOff(true)}
-              className="absolute right-1.5 top-1.5 rounded-full p-1 text-cream/70 transition hover:bg-white/10 hover:text-cream"
-            >
-              <X aria-hidden className="size-3.5" />
-            </button>
-          </div>
+      {/* Brief "Grab the gifts!" cue that pops in right before gifts drop and disappears in ~1s */}
+      {showCue && !result && (
+        <div
+          role="status"
+          className="pointer-events-none fixed top-20 left-1/2 z-40 -translate-x-1/2 animate-[pop-enter_200ms]"
+        >
+          <span className="inline-flex items-center gap-2 rounded-full border border-gold/60 bg-gradient-to-r from-[#4a0f28] via-button to-[#4a0f28] px-5 py-2 text-sm font-semibold tracking-wide text-gold shadow-soft">
+            <span aria-hidden>🎁</span> Grab the gifts!
+          </span>
         </div>
       )}
 
