@@ -97,10 +97,10 @@ export function ChristmasGiftDrop() {
     const { signedIn: isSignedIn, remainingToday } = eligibilityRef.current;
     if (isSignedIn && remainingToday !== undefined && remainingToday <= 0) return; // all caught today
 
-    // Flash a brief "Grab the gifts!" cue just before the shower begins, then hide it in ~1.2s.
+    // Glide a "Grab the New Year gifts!" cue from right to left over 3s as the shower begins.
     setShowCue(true);
     clearTimeout(cueTimer.current);
-    cueTimer.current = setTimeout(() => setShowCue(false), 1200);
+    cueTimer.current = setTimeout(() => setShowCue(false), 3050);
 
     clearTimeout(dropDelayTimer.current);
     dropDelayTimer.current = setTimeout(() => {
@@ -110,7 +110,7 @@ export function ChristmasGiftDrop() {
       const lifetime = Math.max(...wave.map((w) => w.delay + w.duration)) * 1000 + 500;
       clearTimeout(waveTimer.current);
       waveTimer.current = setTimeout(() => setItems([]), lifetime);
-    }, 450);
+    }, 550);
   }, []);
 
   useEffect(() => {
@@ -199,14 +199,14 @@ export function ChristmasGiftDrop() {
 
       {blast && <Blast key={blast.key} x={blast.x} y={blast.y} />}
 
-      {/* Brief "Grab the gifts!" cue that pops in right before gifts drop and disappears in ~1s */}
+      {/* Smooth 3s right-to-left "Grab the New Year gifts!" cue right as gifts drop */}
       {showCue && !result && (
         <div
           role="status"
-          className="pointer-events-none fixed top-20 left-1/2 z-40 -translate-x-1/2 animate-[pop-enter_200ms]"
+          className="pointer-events-none fixed inset-x-0 top-20 z-40 overflow-hidden"
         >
-          <span className="inline-flex items-center gap-2 rounded-full border border-gold/60 bg-gradient-to-r from-[#4a0f28] via-button to-[#4a0f28] px-5 py-2 text-sm font-semibold tracking-wide text-gold shadow-soft">
-            <span aria-hidden>🎁</span> Grab the gifts!
+          <span className="gift-cue-slide inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-gold/60 bg-gradient-to-r from-[#4a0f28] via-button to-[#4a0f28] px-5 py-2 text-sm font-semibold tracking-wide text-gold shadow-soft">
+            <span aria-hidden>🎁</span> Grab the New Year gifts!
           </span>
         </div>
       )}
