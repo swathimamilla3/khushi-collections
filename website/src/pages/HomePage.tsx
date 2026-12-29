@@ -10,8 +10,6 @@ import { Link } from 'react-router';
 import { type HomeData, homeQuery } from '../api/home';
 import { categoriesQuery } from '../api/store';
 import { ProductRow } from '../catalogue/ProductRow';
-import { HeroSlider } from '../home/HeroSlider';
-import { MobileHero } from '../home/MobileHero';
 // import { StoreRails } from '../home/StoreRails'; // Stores near you — hidden for now
 import { SectionBoundary } from '../home/SectionBoundary';
 import { CategoryTicker } from '../home/Tickers';
@@ -86,15 +84,6 @@ export function HomePage() {
       {data.prices && hasGoods && (
         <SectionBoundary>
           <PriceStrip data={data.prices} />
-        </SectionBoundary>
-      )}
-      {data.slides.length > 0 && (
-        <SectionBoundary>
-          {/* Phones get the pre-composed festive banners; md+ keeps the dynamic slider. */}
-          <MobileHero />
-          <div className="max-md:hidden lg:hidden">
-            <HeroSlider slides={data.slides} />
-          </div>
         </SectionBoundary>
       )}
       {data.categories && (
