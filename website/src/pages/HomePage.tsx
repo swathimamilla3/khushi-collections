@@ -164,10 +164,10 @@ function NewYearBannerCarousel() {
               src={banner.src}
               alt={banner.alt}
               width={1344}
-              height={560}
+              height={440}
               fetchPriority={i === 0 ? 'high' : 'auto'}
               loading={i === 0 ? 'eager' : 'lazy'}
-              className="block aspect-[1344/560] w-full object-cover object-center"
+              className="block aspect-[1344/440] w-full object-cover object-center"
             />
           </Link>
         ))}
