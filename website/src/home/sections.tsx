@@ -20,8 +20,8 @@ import {
   MoreHorizontal,
   Send,
   Shirt,
+  Sparkles,
   Tag,
-  TreePine,
   Truck,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -220,8 +220,8 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
 
   return (
     <section className="reveal page-container py-6 md:py-10">
-      {/* Corner pine + ornament accents. */}
-      <TreePine aria-hidden className="mx-auto mb-1 size-5 text-gold" />
+      {/* New Year sparkle accent. */}
+      <Sparkles aria-hidden className="mx-auto mb-1 size-5 text-gold" />
       <div className="mb-4 flex items-center justify-center gap-3">
         <span aria-hidden className="h-px w-8 bg-gradient-to-r from-transparent to-gold sm:w-14" />
         <h2 className="font-heading text-xl font-bold tracking-tight text-button wrap-anywhere md:text-3xl">{data.title}</h2>
