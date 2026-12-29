@@ -164,10 +164,10 @@ function NewYearBannerCarousel() {
               src={banner.src}
               alt={banner.alt}
               width={1344}
-              height={440}
+              height={560}
               fetchPriority={i === 0 ? 'high' : 'auto'}
               loading={i === 0 ? 'eager' : 'lazy'}
-              className="block aspect-[1344/440] w-full object-cover object-center"
+              className="block aspect-[1344/560] w-full object-cover object-center"
             />
           </Link>
         ))}
@@ -192,7 +192,7 @@ function NewYearBannerCarousel() {
       </button>
 
       {/* Gold dot indicators */}
-      <div className="absolute inset-x-0 bottom-2.5 flex items-center justify-center gap-2 sm:bottom-4">
+      <div className="absolute inset-x-0 bottom-1.5 flex items-center justify-center gap-2 sm:bottom-2.5">
         {HERO_BANNERS.map((banner, i) => (
           <button
             key={banner.src}
