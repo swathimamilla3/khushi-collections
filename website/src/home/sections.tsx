@@ -274,63 +274,79 @@ export function Categories({ data, ...retry }: { data: Present<'categories'> } &
       ) : data.items.length <= 4 ? (
         <ul
           className={cx(
-            'mx-auto grid gap-5 lg:gap-7',
+            'mx-auto grid items-end gap-6 pt-3 sm:pt-6 lg:gap-8',
             data.items.length === 1 && 'max-w-md grid-cols-1',
             data.items.length === 2 && 'max-w-3xl grid-cols-1 sm:grid-cols-2',
             data.items.length === 3 && 'max-w-5xl grid-cols-1 sm:grid-cols-3',
             data.items.length === 4 && 'max-w-6xl grid-cols-2 lg:grid-cols-4',
           )}
         >
-          {data.items.map((category, idx) => (
-            <li
-              key={category.slug}
-              className="reveal"
-              style={{ animationDelay: `${idx * 90}ms` }}
-            >
-              <Link
-                to={categoryPath(category.slug)}
-                className="group relative block rounded-3xl bg-gradient-to-br from-[#f6e3a1] via-[#d4af37] to-[#b58420] p-[2px] shadow-soft transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_24px_48px_rgb(90_24_52/0.24)]"
+          {data.items.map((category, idx) => {
+            const isCenter = data.items.length === 3 && idx === 1;
+            const num = String(idx + 1).padStart(2, '0');
+            return (
+              <li
+                key={category.slug}
+                className={cx('reveal relative', isCenter && 'sm:-translate-y-4')}
+                style={{ animationDelay: `${idx * 100}ms` }}
               >
-                <span className="relative block aspect-[4/5] overflow-hidden rounded-[calc(1.5rem-2px)] bg-[#1a0812]">
-                  <SafeImage
-                    src={category.image}
-                    alt=""
-                    sizes="(min-width: 64rem) 340px, (min-width: 40rem) 33vw, 92vw"
-                    className="size-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-108"
-                  />
-                  {/* Subtle top vignette + floating gold badge */}
+                {/* Soft golden halo behind the featured center arch */}
+                {isCenter && (
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/45 to-transparent"
+                    className="pointer-events-none absolute -inset-3 -z-10 rounded-t-[10rem] rounded-b-[2rem] bg-gradient-to-b from-gold/25 via-gold/10 to-transparent blur-xl"
                   />
-                  {category.badge && (
-                    <span className="absolute top-3.5 right-3.5 rounded-full bg-gold px-3 py-1 text-[11px] font-bold tracking-wider text-button uppercase shadow-md ring-1 ring-white/40">
-                      {category.badge}
-                    </span>
-                  )}
-                  {/* Rich maroon-noir bottom gradient */}
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-[#240612]/95 via-[#240612]/55 to-transparent"
-                  />
-                  <span className="absolute inset-x-5 bottom-5 flex flex-col items-start text-left">
-                    <span className="font-heading text-xl font-bold tracking-wide text-white drop-shadow-sm wrap-anywhere sm:text-2xl">
-                      {category.name}
-                    </span>
-                    {category.offerText && (
-                      <span className="mt-1 text-xs font-medium text-cream/90 wrap-anywhere sm:text-sm">
-                        {category.offerText}
+                )}
+                <Link
+                  to={categoryPath(category.slug)}
+                  className="group relative block rounded-t-[9rem] rounded-b-3xl bg-gradient-to-b from-[#f9e7a8] via-[#d4af37] to-[#8c5d14] p-[2.5px] shadow-[0_14px_34px_rgb(74_15_40/0.14)] transition-all duration-500 hover:-translate-y-2.5 hover:shadow-[0_28px_56px_rgb(74_15_40/0.26)]"
+                >
+                  <span className="relative block aspect-[3/4] overflow-hidden rounded-t-[calc(9rem-2.5px)] rounded-b-[calc(1.5rem-2.5px)] bg-[#1a0812]">
+                    <SafeImage
+                      src={category.image}
+                      alt=""
+                      sizes="(min-width: 64rem) 340px, (min-width: 40rem) 33vw, 92vw"
+                      className="size-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-110"
+                    />
+                    {/* Inner delicate gold filigree arch border */}
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-2.5 rounded-t-[calc(8.4rem)] rounded-b-[1.15rem] border border-gold/40 transition-colors duration-300 group-hover:border-gold/75"
+                    />
+                    {/* Hover gold sheen sweep */}
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-1000 ease-out group-hover:translate-x-full"
+                    />
+                    {/* Top-center floating royal offer ribbon */}
+                    {category.badge && (
+                      <span className="absolute top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#fff2c2]/60 bg-gradient-to-r from-[#5a1230]/95 via-[#7b1941]/95 to-[#5a1230]/95 px-3.5 py-1 text-[10px] font-bold tracking-[0.14em] text-gold uppercase shadow-lg backdrop-blur-md">
+                        ✦ {category.badge} ✦
                       </span>
                     )}
-                    <span className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-gold/60 bg-white/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-gold backdrop-blur-sm transition-all duration-300 group-hover:border-gold group-hover:bg-gold group-hover:text-button">
-                      Shop Collection
-                      <ArrowRight aria-hidden className="size-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                    {/* Frosted maroon-velvet editorial plaque at bottom */}
+                    <span className="absolute inset-x-3 bottom-3 overflow-hidden rounded-2xl border border-gold/35 bg-[#230613]/82 px-4 py-3.5 text-center backdrop-blur-md transition-all duration-300 group-hover:border-gold/70 group-hover:bg-[#2a0717]/92">
+                      <span className="block text-[10px] font-semibold tracking-[0.22em] text-gold/80 uppercase">
+                        Edit {num}
+                      </span>
+                      <span className="mt-0.5 block font-heading text-xl font-bold tracking-wide text-white wrap-anywhere sm:text-2xl">
+                        {category.name}
+                      </span>
+                      {category.offerText && (
+                        <span className="mt-0.5 block text-xs font-medium text-cream/85 wrap-anywhere">
+                          {category.offerText}
+                        </span>
+                      )}
+                      <span className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#f6e3a1] via-gold to-[#e2b944] px-4 py-1.5 text-xs font-bold tracking-wide text-button shadow-sm transition-all duration-300 group-hover:gap-2.5 group-hover:brightness-105">
+                        Shop Collection
+                        <ArrowRight aria-hidden className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                      </span>
                     </span>
                   </span>
-                </span>
-              </Link>
-            </li>
-          ))}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <ul
